@@ -45,5 +45,4 @@ The third tab is called **Garden**.
 - Done for a task that came from Structured.
 - The Day and Week pages: earlier days, context shifts per day, change from last week per
   app, and the kinds of work Research and Communication.
-- The Garden tab as one land. Today the app calls this page Forest and shows the plants
-  month by month.
+- The Garden tab as one land. Today the app shows the plants month by month.

@@ -440,7 +440,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
   <section class="panel">
     <div class="tabs" role="tablist" aria-label="Time map views" id="tabs">
       <button class="tab" role="tab" type="button" id="tabToday" aria-controls="viewToday" aria-selected="true">Today</button>
-      <button class="tab" id="tabForest" type="button" role="tab" aria-controls="viewForest" aria-selected="false" tabindex="-1">Forest</button>
+      <button class="tab" id="tabForest" type="button" role="tab" aria-controls="viewForest" aria-selected="false" tabindex="-1">Garden</button>
       <button class="tab" role="tab" type="button" id="tabApps" aria-controls="viewApps" aria-selected="false" tabindex="-1">Topics</button>
       <button class="tab" role="tab" type="button" id="tabRules" aria-controls="viewRules" aria-selected="false" tabindex="-1">Week</button>
     </div>
@@ -2292,11 +2292,11 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
     $('wNoTips').hidden = !!deepest;
   }
 
-  // --------------------------------------------------------------- the Forest page
+  // --------------------------------------------------------------- the Garden page
   // Every tree ever planted: one for each task, dead where the task was lost.
   const { ANIMALS, PLANTS, deadSprite, growPlants, herd, renderLand, setAnimal, setSprite, treeSize } = window.Garden;
   // Reached by plants kept alive, all months together. A dead one takes none away.
-  const STAGES = [['First tree', 0], ['Garden', 3], ['Grove', 12], ['Wood', 32], ['Forest', 85]];
+  const STAGES = [['Stage 1', 0], ['Stage 2', 3], ['Stage 3', 12], ['Stage 4', 32], ['Stage 5', 85]];
   const plantsText = (count, more = '') => `${count} ${more}${count === 1 ? 'plant' : 'plants'}`;
   function landBox(trees) {
     const box = el('div', 'f-land');

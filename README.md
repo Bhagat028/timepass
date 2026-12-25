@@ -53,13 +53,13 @@ it gets its plant when you tick it off.
 
 **Plants open one by one.** There are 18, in five stages. Pine and daisy are there from
 the start; each plant kept alive counts towards the next one, and a dead one takes none
-away. A plant that has just opened goes to the next task that fits. The **Forest** page of
+away. A plant that has just opened goes to the next task that fits. The **Garden** page of
 the time map shows what is open and how far the next one is.
 
 **Animals move in with the stages.** A butterfly comes with the first plant kept alive, a
 rabbit at 3, an owl at 12, a deer at 32 and a fox at 85. While the last three plants in a
 row are dead the newest one stays away; the next plant kept alive brings it back. The
-panel shows the newest one, the **Forest** page all of them. Nothing about them is saved:
+panel shows the newest one, the **Garden** page all of them. Nothing about them is saved:
 they are worked out from the plants.
 
 **Each task remembers its apps.** The first time a task runs, the panel asks which apps
@@ -73,7 +73,8 @@ random the ring turns yellow, the tree dries and the Mac beeps once. After ten t
 turns red, the sky dulls and it beeps twice; going back still saves the tree. On a short
 task the red comes sooner, when half of what the tree can take is gone. If a quarter of
 a task's time is lost, its tree is dead for good. **Warning sounds** in the menu turns the
-beeps off. There are three answers:
+beeps off. The minutes it names are the ones in a row; when the whole day there is at
+least five more, that is named beside them ("1h 41m today"). There are three answers:
 
 - **Go back** hides that app and brings your last other app forward.
 - **It's work** adds the app to the task, if the task has its apps. A distraction also
@@ -105,7 +106,7 @@ The time map (`···`) has four tabs:
   dots beside a visit delete it, or stop saving that app, site or its page names.
   Its green button blocks everything marked as a distraction, for as long as the task
   needs; **Add a task** opens the panel's own form.
-- **Forest** has every tree of this month and the months before, as far back as the
+- **Garden** has every tree of this month and the months before, as far back as the
   saved plans go, the animals, and all plants by stage.
 - **Topics** shows what the last hour, today or the last seven days went to, by topic,
   then by app and website. Click an app there to change its topic,
@@ -186,7 +187,7 @@ Open `index.html`. No build step, no dependencies.
 
 ```
 index.html                        the panel: plain JavaScript, no build step
-time-map.html                     the time map: Today, Forest, Topics and Week
+time-map.html                     the time map: Today, Garden, Topics and Week
 block.html                        the page shown in place of a blocked site
 garden.js  story.js  icons.js     shared by the panel and the time map
 habits.js  planner.js             the numbers behind the Week page and planning

@@ -820,6 +820,9 @@ function renderDayOverview(now, minute, list, unfinished, current, next) {
     doing = `${timeWords(off).replace('About ', '')} on ${place}`;
     const plant = things.find(thing => thing.current);
     since = current ? `The ${plant.flower ? 'flower' : 'tree'} ${plant.dead ? 'died' : mood === 'asking' ? 'is wilting' : 'is dying'}` : 'Is this what you want now?';
+    // All of today there. The count above starts again after any work, so alone it can hide hours.
+    const today = Math.round(dayLog.reduce((sum, x) => placeName(x.name) === place ? sum + x.end - x.start : sum, 0));
+    if (today >= off + 5) since = `${durationLabel(today)} today · ${since}`;
     answers = [['Go back', () => answerSlip('back')], ["It's work", () => answerSlip('work', current), current?.id], ['A break', () => answerSlip('break')]];
   } else if (block.kind === 'task') {
     // Structured's own tasks can only be ticked off in Structured.

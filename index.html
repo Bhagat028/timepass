@@ -240,7 +240,7 @@ html[data-garden][data-theme="dark"] .editor {--muted: #b1b6bf; --line: #474a52}
 .face-sky .light {position: absolute; width: 17%; height: 17%; border-radius: 50%; background: #fffaf0; transform: translate(-50%, -50%)}
 .face-sky[data-moon] .light {background: #dbe3ee; box-shadow: inset -.3em -.1em 0 #aab6c6}
 .face-sky .stars {position: absolute; left: 0; top: 0; width: 2px; height: 2px; border-radius: 50%; opacity: var(--night)}
-html:is([data-garden="asking"], [data-garden="lost"]) .face-sky {filter: saturate(.35) brightness(.8)}
+html[data-garden="lost"] .face-sky {filter: saturate(.35) brightness(.8)}
 .garden-land svg {filter: brightness(var(--daylight, 1))}
 :is(.garden-tree:not([data-state="drying"]), .garden-animal) {filter: brightness(calc(.45 + .55 * var(--daylight, 1)))}
 .garden-tree[data-state="dead"] {filter: brightness(1.15)}
@@ -248,6 +248,9 @@ html:is([data-garden="asking"], [data-garden="lost"]) .face-sky {filter: saturat
 html[data-hurry="task"] .day-overview {--left: #ffffff}
 html[data-hurry="task"] :is(#faceLeft, #faceKnob), html[data-hurry="day"] .hours-row i:not([data-hour="gone"]) {animation: breathe 2.6s ease-in-out infinite}
 @keyframes breathe {50% {opacity: .62}}
+/* The two warnings: the ring turns yellow, then red. Nothing else takes these colours. */
+html[data-garden="asking"] .day-overview {--left: #ffc800}
+html[data-garden="lost"] .day-overview {--left: #ff4b4b}
 .garden-land {position: absolute; left: 16%; top: 13%; width: 68%}
 .garden-left strong {display: block; font-size: 21px; font-weight: 700; line-height: 1.25}
 .garden-note { font-size: 14px; font-weight: 600}
@@ -652,10 +655,6 @@ function renderAnswers(answers) {
   }));
 }
 const BREAK_AFTER_MINUTES = 90;
-// Long enough that answering one message is not an accusation.
-const ASK_AFTER_MINUTES = 2;
-// From here the time is gone, not slipping.
-const LOST_AFTER_MINUTES = 10;
 const SAID_FOR_MS = 8000;
 // What is on now, how long the slip has lasted and the day's log, pushed by the Mac app.
 let activity = null;
@@ -681,7 +680,7 @@ function answerSlip(answer, plan) {
     say(`${place} counts as work`, kept ? `for ${plan.name}, from now on` : plan ? `as ${plan.name}, just this once` : 'for the next hour');
   }
   // The app's next reading replaces this; the panel need not wait for it.
-  activity = {...activity, distractedFor: 0, breakUntil: answer === 'break' ? Date.now() + 600000 : null};
+  activity = {...activity, distractedFor: 0, warning: 0, breakUntil: answer === 'break' ? Date.now() + 600000 : null};
   post('slipAnswer', {answer});
   render();
 }
@@ -786,7 +785,7 @@ function lostTo(dead) {
 let toldMore = false;
 function plantWords(thing, mood) {
   if (!thing) return ['', ''];
-  if (thing.current && !thing.dead) return [mood === 'calm' ? 'I am growing' : 'Go back, or I will wither', ''];
+  if (thing.current && !thing.dead) return [mood === 'calm' ? 'I am growing' : mood === 'asking' ? 'Come back to me' : 'Go back, or I will wither', ''];
   const places = lostTo(thing);
   return [`Lost to ${places[0] || 'other apps'}`, `The ${thing.flower ? 'flower' : 'tree'} of ${thing.name} died. Its time went to ${places.slice(0, 2).join(' and ') || 'other apps'}.`];
 }
@@ -815,11 +814,12 @@ function renderDayOverview(now, minute, list, unfinished, current, next) {
   } else if (breakLeft > 0) {
     [doing, since] = ['Break', `${timeWords(breakLeft)} left`];
     answers = [['Back to work', () => answerSlip('back')]];
-  } else if (off >= ASK_AFTER_MINUTES) {
-    mood = off >= LOST_AFTER_MINUTES || things.some(thing => thing.current && thing.dead) ? 'lost' : 'asking';
+  } else if (activity?.warning) {
+    // The app says when: yellow after two minutes away, red after ten, or sooner on a short task.
+    mood = activity.warning > 1 || things.some(thing => thing.current && thing.dead) ? 'lost' : 'asking';
     doing = `${timeWords(off).replace('About ', '')} on ${place}`;
     const plant = things.find(thing => thing.current);
-    since = current ? `The ${plant.flower ? 'flower' : 'tree'} ${plant.dead ? 'died' : 'is dying'}` : 'Is this what you want now?';
+    since = current ? `The ${plant.flower ? 'flower' : 'tree'} ${plant.dead ? 'died' : mood === 'asking' ? 'is wilting' : 'is dying'}` : 'Is this what you want now?';
     answers = [['Go back', () => answerSlip('back')], ["It's work", () => answerSlip('work', current), current?.id], ['A break', () => answerSlip('break')]];
   } else if (block.kind === 'task') {
     // Structured's own tasks can only be ticked off in Structured.

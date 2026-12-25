@@ -37,6 +37,9 @@ defaults.set(0, forKey: "dayStartMin")
 defaults.set(1440, forKey: "dayEndMin")
 let app = AppDelegate()
 app.presence = AlwaysHere()
+// The warnings are counted, not heard.
+var beeps = 0
+app.beep = { beeps += 1 }
 
 // MARK: - Helpers
 
@@ -285,6 +288,8 @@ agree("The same task, on an app that is not one of its own")
 let mood = ask(app.webView, "document.documentElement.dataset.garden") as? String ?? ""
 check(mood == "asking" || mood == "lost", "the widget asks or says it is lost, though the app is work elsewhere (\(mood))")
 check(text(app.webView, "gardenDoing").contains("Antigravity"), "and names the app")
+wait(1.2) { beeps > 0 }
+check(beeps > 0, "and beeps (\(beeps))")
 equal(text(timeMap, "fOpensLeft"), "4 of 5 plants alive", "the count waits for the end of the task")
 
 app.handleSlipAnswer("work")

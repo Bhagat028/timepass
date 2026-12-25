@@ -333,15 +333,24 @@ extension AppDelegate {
 
     func pushActivity() {
         timeMapWindow.pushScreenTime()
-        guard tracksActivity else { callPage("__tpSetActivity", json: "null"); return }
+        guard tracksActivity else { sound(.none); callPage("__tpSetActivity", json: "null"); return }
         let kinds = activityKinds
         let now = currentActivity
         let distracted = now?.slip == true ? now : nil
         let log = dayLog(kinds: kinds)
+        let slots = labeledToday.slots(kinds: kinds, plan: plannedToday, taskApps: taskApps)
+        let task = plannedTask
+        // A break that was asked for is not warned about.
+        let onBreak = slipAnswer.map { $0.kind == .planned && $0.until > Date() } ?? false
+        let warning = onBreak ? DriftWarning.none : DriftWarning.level(
+            drift: distracted?.seconds ?? 0, taskMinutes: task.map { $0.end - $0.start },
+            treeDead: task.map { ActivityDay.killsTree(Array(slots), start: $0.start, end: $0.end) } ?? false)
+        sound(warning)
         var state: [String: Any] = [
             "stretch": Int(activity.stretch),
             "distractedBy": distracted?.name ?? "", "distractedFor": Int(distracted?.seconds ?? 0),
-            "slots": labeledToday.slots(kinds: kinds, plan: plannedToday, taskApps: taskApps),
+            "warning": warning.rawValue,
+            "slots": slots,
             "log": log.rows, "logKeys": log.keys, "paused": pausedUntil != nil,
             // Which plants are open, and which a task grows, follows from all of these.
             "grown": treesBefore(kinds: kinds).flatMap { $0.1.map { [$0.name, $0.minutes, $0.dead] as [Any] } },
@@ -350,7 +359,7 @@ extension AppDelegate {
             state["beside"] = ["name": siteReader.displayName(site: site), "seconds": Int(activity.today.besideSeconds[site] ?? 0)] as [String: Any]
         }
         if let now { state["now"] = ["name": now.name] }
-        if let task = plannedTask { state["task"] = taskState(task, front: now?.key, kinds: kinds) }
+        if let task { state["task"] = taskState(task, front: now?.key, kinds: kinds) }
         if let answer = slipAnswer, answer.kind == .planned, answer.until > Date() {
             state["breakUntil"] = Int(answer.until.timeIntervalSince1970 * 1000)
         }

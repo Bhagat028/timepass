@@ -8,6 +8,7 @@ private let kDayEndMin = "dayEndMin"
 private let kGreyWeekends = "greyWeekends"
 private let kShowText = "showCountdownText"
 private let kVisualCue = "fiveMinuteVisualCue"
+private let kWarningSounds = "warningSounds"
 private let kGlassBackground = "glassBackground"
 private let kKeepStructuredRunning = "keepStructuredRunning"
 private let kPanelOrigin = "panelOrigin"
@@ -94,6 +95,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let siteReader = SiteReader()
     /// The last answer to the panel's "is this work?", while it still holds.
     var slipAnswer: SlipAnswer?
+    /// The warning the panel last showed, so that it sounds once as it gets worse.
+    private var warned = DriftWarning.none
+    /// One beep. The tests put their own here, to stay quiet and to count.
+    var beep: () -> Void = {
+        // A copy, as the shared sound will not start again while it still plays.
+        if let sound = NSSound(named: "Ping")?.copy() as? NSSound { sound.play() } else { NSSound.beep() }
+    }
     /// Where "Go back" leads, and what it puts away.
     var lastUsefulApp: NSRunningApplication?
     var lastDistractingApp: NSRunningApplication?
@@ -134,6 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var greyWeekends: Bool { defaults.bool(forKey: kGreyWeekends) }
     private var showText: Bool { defaults.bool(forKey: kShowText) }
     private var visualCue: Bool { defaults.bool(forKey: kVisualCue) }
+    /// On unless turned off.
+    private var warningSounds: Bool { (defaults.object(forKey: kWarningSounds) as? Bool) ?? true }
     /// On unless turned off: the panel is only as current as Structured's local copy.
     private var keepStructuredRunning: Bool {
         (defaults.object(forKey: kKeepStructuredRunning) as? Bool) ?? true
@@ -520,6 +530,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         cueItem.state = visualCue ? .on : .off
         menu.addItem(cueItem)
 
+        let soundItem = NSMenuItem(title: "Warning sounds",
+                                   action: #selector(toggleWarningSounds), keyEquivalent: "")
+        soundItem.target = self
+        soundItem.state = warningSounds ? .on : .off
+        menu.addItem(soundItem)
+
         let glassItem = NSMenuItem(title: reduceTransparency ? "Glass background (override Reduce Transparency)" : "Glass background",
                                    action: #selector(toggleGlassBackground), keyEquivalent: "")
         glassItem.target = self
@@ -689,6 +705,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleVisualCue() {
         defaults.set(!visualCue, forKey: kVisualCue)
         pushVisualCuePreference()
+    }
+
+    @objc private func toggleWarningSounds() {
+        defaults.set(!warningSounds, forKey: kWarningSounds)
+    }
+
+    /// One beep when the ring turns yellow, two when it turns red, none on the way back.
+    func sound(_ warning: DriftWarning) {
+        defer { warned = warning }
+        guard warning.rawValue > warned.rawValue, warningSounds else { return }
+        for index in 0..<warning.beeps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.45) { [weak self] in self?.beep() }
+        }
     }
 
     private func pushVisualCuePreference() {

@@ -69,9 +69,11 @@ browser whose site can't be read are never held against a task. Until a task has
 apps, only distractions count.
 
 **When you slip**, the tree suffers and the panel asks. After two minutes on something
-random the tree dries and the sky dulls. After ten it is bare; going back still saves
-it. If a quarter of a task's time is lost, its tree is dead for good. There are three
-answers:
+random the ring turns yellow, the tree dries and the Mac beeps once. After ten the ring
+turns red, the sky dulls and it beeps twice; going back still saves the tree. On a short
+task the red comes sooner, when half of what the tree can take is gone. If a quarter of
+a task's time is lost, its tree is dead for good. **Warning sounds** in the menu turns the
+beeps off. There are three answers:
 
 - **Go back** hides that app and brings your last other app forward.
 - **It's work** adds the app to the task, if the task has its apps. A distraction also

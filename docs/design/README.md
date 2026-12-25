@@ -37,12 +37,11 @@ The third tab is called **Garden**.
 
 ## Not built yet
 
-- A sound at each warning.
 - A moment when a new stage opens.
 - Saving each plant once, with its kind and what took it. Today plants are worked out
   again from old days, so an old plant can change.
-- The earlier red on short tasks. Today the app asks after 2 minutes of drifting and
-  calls the time lost after 10, whatever the length of the task.
+- Warnings that add up over a whole task. Today the warning follows the drift that is
+  going on now, and starts again after any work in between.
 - Done for a task that came from Structured.
 - The Day and Week pages: earlier days, context shifts per day, change from last week per
   app, and the kinds of work Research and Communication.

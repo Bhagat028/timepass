@@ -247,6 +247,12 @@ everyone cares about them. Timepass is not connected to Forest.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The garden pictures stay under CC BY 4.0, as
-their makers ask: keep [garden-trees-CREDITS.md](garden-trees-CREDITS.md) with them. The
-icons keep their own licences, noted at the top of `icons.js`.
+Copyright (c) 2026 inatom.surya
+
+The code is under the [GNU General Public License, version 3](LICENSE). You may use it,
+change it and sell it. If you pass on a changed version, you must publish your source under
+the same licence, so every improvement comes back to everyone.
+
+The garden pictures stay under CC BY 4.0, as their makers ask: keep
+[garden-trees-CREDITS.md](garden-trees-CREDITS.md) with them. The icons keep their own
+licences, noted at the top of `icons.js`.

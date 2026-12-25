@@ -28,6 +28,14 @@
          terminates the app outright if the key is missing. It deliberately does
          not name browsers: it would read oddly in each individual prompt, and
          would need editing every time a browser is added. -->
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Timepass Panel reads the events in your calendar that have a time, to show them as tasks. It never changes your calendar.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Timepass Panel reads the events in your calendar that have a time, to show them as tasks. It never changes your calendar.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Timepass Panel reads your reminders that have a time of day, to show them as tasks. It never changes them.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>Timepass Panel reads your reminders that have a time of day, to show them as tasks. It never changes them.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>Timepass Panel checks the front tab of your browser to count time per website and to send blocked sites to your focus page. Only the site name is kept, on this Mac.</string>
 </dict>

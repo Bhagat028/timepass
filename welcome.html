@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Timepass</title>
+<style>
+/* The first run: what the app is, what it asks the Mac for and why, and a first task.
+   Three steps, each with its words on the left and something of the app on the right. */
+:root { --green: #58CC02; --green-ink: #58A700; --pale: #D7FFB8; --ink: #4B4B4B; --soft: #777777; --faint: #AFAFAF; --line: #E5E5E5; --wash: #F7F7F7; --blue: #1CB0F6; --red: #EA2B2B; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--ink); background: #fff; -webkit-user-select: none; user-select: none; cursor: default; }
+button { font: inherit; cursor: pointer; }
+.win { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); height: 100%; min-height: 480px; }
+.left { display: flex; flex-direction: column; padding: 30px 32px 22px; min-width: 0; min-height: 0; height: 100vh; }
+.left section { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.right { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; background: var(--pale); }
+.right p { margin: 0; max-width: 260px; font-size: 13px; font-weight: 600; text-align: center; color: var(--green-ink); }
+[hidden] { display: none !important; }
+.tag { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--green-ink); }
+h1 { margin: 6px 0 0; font-size: 27px; line-height: 1.15; }
+.sub { margin: 8px 0 0; color: var(--soft); }
+.why { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
+.why li { display: flex; gap: 10px; }
+.why li::before { content: "✓"; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.private { max-width: 270px; margin-top: 10px; padding: 11px 14px; border-radius: 12px; background: #fff; font-size: 13px; color: var(--soft); }
+.private b { color: var(--ink); }
+.rows { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; }
+.row { flex: none; }
+.row { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.row .icon { flex: none; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--wash); color: var(--soft); font-weight: 700; overflow: hidden; }
+.row .icon img { width: 100%; height: 100%; }
+.row .words { flex: 1; min-width: 0; }
+.row b { display: block; font-size: 14px; }
+.row span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--soft); }
+.row .ok { flex: none; font-size: 13px; font-weight: 700; color: var(--green-ink); }
+.row .no { flex: none; max-width: 120px; font-size: 12px; font-weight: 600; text-align: right; color: var(--red); }
+.grant { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--pale); color: var(--green-ink); font-size: 13px; font-weight: 700; }
+.field { margin-top: 18px; width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; color: var(--ink); outline: 0; -webkit-user-select: text; user-select: text; }
+.field:focus { border-color: var(--green); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chips button { padding: 7px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--soft); font-size: 13px; font-weight: 600; }
+.chips button[aria-pressed="true"] { border-color: var(--green); background: var(--pale); color: var(--green-ink); }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 18px; }
+.prog { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--faint); }
+.prog path { fill: none; stroke: var(--line); stroke-width: 6; stroke-linecap: round; transition: stroke .3s; }
+.prog path.on { stroke: var(--green); }
+.btns { display: flex; gap: 8px; }
+.go { border: 0; border-radius: 999px; padding: 12px 24px; background: var(--green); color: #fff; font-weight: 700; }
+.go:disabled { opacity: .4; cursor: default; }
+.back { border: 2px solid var(--line); border-radius: 999px; padding: 10px 20px; background: #fff; color: var(--soft); font-weight: 700; }
+/* The land, drawn by garden.js as in the panel. */
+.land { position: relative; width: min(100%, 250px); aspect-ratio: 1; }
+.land svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.garden-tree { position: absolute; background: url(garden-trees.webp) 0 0 / 600% 500%; transform-origin: 50% 96%; }
+.sites { width: min(100%, 270px); padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(75, 75, 75, .16); }
+.sites h2 { margin: 0 0 8px; font-size: 13px; color: var(--soft); }
+.sites div { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.sites i { flex: none; width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line); }
+.sites small { margin-left: auto; color: var(--soft); font-size: 13px; }
+@media (max-width: 620px) { .win { grid-template-columns: 1fr; } .right { display: none; } }
+</style>
+</head>
+<body>
+<main class="win">
+  <div class="left">
+    <section id="step1">
+      <p class="tag">Welcome to Timepass</p>
+      <h1>See where your time goes</h1>
+      <ul class="why">
+        <li>It shows the task you planned and how much time is left.</li>
+        <li>A plant grows while you stay on the task.</li>
+        <li>Everything stays on this Mac.</li>
+      </ul>
+    </section>
+    <section id="step2" hidden>
+      <p class="tag">Last step</p>
+      <h1>Permissions</h1>
+      <p class="sub">Allow what you want. You can change each one later.</p>
+      <div class="rows" id="rows"></div>
+    </section>
+    <section id="step3" hidden>
+      <p class="tag">You are ready</p>
+      <h1>What will you work on now?</h1>
+      <p class="sub">Your first plant starts as a sprout.</p>
+      <input class="field" id="taskName" type="text" maxlength="80" placeholder="Reply to reviews" aria-label="The task">
+      <div class="chips" id="chips" role="group" aria-label="How long"></div>
+    </section>
+    <div class="foot">
+      <div class="prog" aria-hidden="true"><svg viewBox="0 0 52 52" width="44" height="44" id="ring"></svg><span id="count"></span></div>
+      <div class="btns"><button class="back" id="back" type="button">Back</button><button class="go" id="next" type="button">Get started</button></div>
+    </div>
+  </div>
+  <div class="right" aria-hidden="true">
+    <div class="land" id="land"><svg viewBox="0 0 200 200"></svg><div></div></div>
+    <div class="sites" id="sites" hidden></div>
+    <p id="caption"></p>
+    <div class="private" id="private" hidden><b>Private by design.</b> Timepass never records your screen, keyboard, camera or microphone. It only notes which app or site is in front.</div>
+  </div>
+</main>
+<script src="garden.js"></script>
+<script src="icons.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function post(body) { const handler = window.webkit?.messageHandlers?.welcome; if (handler) handler.postMessage(body); }
+function el(tag, name, text) { const node = document.createElement(tag); if (name) node.className = name; if (text) node.textContent = text; return node; }
+
+// What can be allowed, as the app last said: {browsers: [{id, name, state}], planners: [{id, name, state, note}]}.
+// A state is 'on', 'off' or 'denied'.
+let state = { browsers: [], planners: [] };
+let step = 1, minutes = 25;
+const WHY = {
+  structured: 'So your tasks show up by themselves.',
+  calendar: 'Events with a time become tasks. Google and Outlook too, if they are in Calendar.',
+  reminders: 'Reminders with a time of day become tasks.',
+  todoist: 'Tasks with a time of day become tasks here. Needs your API token.',
+};
+const ASK = { structured: 'Connect', todoist: 'Connect' };
+
+function row(kind, item, title, why) {
+  const line = el('div', 'row'), icon = el('span', 'icon', item.name[0]), words = el('div', 'words');
+  line.dataset.id = item.id;
+  if (item.app) {
+    const image = new Image();
+    image.alt = '';
+    image.onload = () => icon.replaceChildren(image);
+    image.src = `timepass-icon://app/${encodeURIComponent(item.app)}`;
+  }
+  words.append(el('b', '', title), el('span', '', item.note || why));
+  line.append(icon, words);
+  if (item.state === 'on') line.append(el('span', 'ok', '✓ Granted'));
+  else if (item.state === 'denied') line.append(el('span', 'no', 'Turn it on in System Settings'));
+  else {
+    const button = el('button', 'grant', ASK[item.id] || 'Grant');
+    button.type = 'button';
+    button.onclick = () => post({ action: kind, id: item.id });
+    line.append(button);
+  }
+  return line;
+}
+
+const { PLANTS, renderLand } = window.Garden;
+function land(sprites) {
+  renderLand($('land'), sprites.map((sprite, index) => ({ dead: false, size: sprite === 13 ? .7 : .8 + (index % 3) * .12, sprite, label: '' })), {});
+}
+function sites() {
+  const box = $('sites');
+  box.replaceChildren(el('h2', '', 'Where you drifted'), ...[['youtube', 'YouTube', '25m'], ['reddit', 'Reddit', '12m'], ['x', 'X', '3m']].map(([slug, name, time]) => {
+    const line = el('div'), tile = el('i'), [color, path] = window.Icons.brands[slug];
+    tile.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14"><path d="${path}" fill="${color}"/></svg>`;
+    line.append(tile, name, el('small', '', time));
+    return line;
+  }));
+}
+
+function render() {
+  [1, 2, 3].forEach(each => { $(`step${each}`).hidden = each !== step; });
+  $('back').hidden = step === 1;
+  $('back').textContent = step === 3 ? 'Not now' : 'Back';
+  $('next').textContent = ['Get started', 'Next', 'Plant it'][step - 1];
+  $('next').disabled = false;
+  $('count').textContent = `${step} of 3`;
+  $('ring').replaceChildren(...[0, 1, 2].map(index => {
+    const turn = at => { const angle = (-90 + at) * Math.PI / 180; return `${(26 + 20 * Math.cos(angle)).toFixed(1)} ${(26 + 20 * Math.sin(angle)).toFixed(1)}`; };
+    const part = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    part.setAttribute('d', `M${turn(index * 120 + 9)}A20 20 0 0 1 ${turn(index * 120 + 111)}`);
+    if (index < step) part.setAttribute('class', 'on');
+    return part;
+  }));
+  $('rows').replaceChildren(
+    ...state.browsers.map(item => row('browser', item, `Websites in ${item.name}`, `So YouTube counts as YouTube, not as ${item.name}.`)),
+    ...state.planners.map(item => row('planner', item, `Your plan from ${item.name}`, WHY[item.id] || '')));
+  $('land').hidden = step === 2;
+  $('sites').hidden = $('private').hidden = step !== 2;
+  if (step === 1) land(PLANTS.slice(0, 7).map(plant => plant.sprite));
+  if (step === 2) sites();
+  if (step === 3) land([13]);
+  $('caption').textContent = ['Every task grows a plant.', 'With websites allowed, you see which site took your time.', 'Every plant you keep alive stays in your garden.'][step - 1];
+  $('chips').replaceChildren(...[15, 25, 45, 60].map(length => {
+    const chip = el('button', '', length === 60 ? '1 hour' : `${length} min`);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(length === minutes));
+    chip.onclick = () => { minutes = length; render(); };
+    return chip;
+  }));
+}
+
+$('next').onclick = () => {
+  if (step < 3) { step++; render(); if (step === 3) $('taskName').focus(); return; }
+  const name = $('taskName').value.trim();
+  // With no name there is nothing to plant; the app opens as it is.
+  post(name ? { action: 'task', name, minutes } : { action: 'done' });
+};
+$('back').onclick = () => {
+  if (step === 3) return post({ action: 'done' });
+  step--;
+  render();
+};
+$('taskName').onkeydown = event => { if (event.key === 'Enter') $('next').click(); };
+window.__tpWelcome = value => { state = { browsers: value?.browsers || [], planners: value?.planners || [] }; render(); };
+render();
+post({ action: 'ready' });
+</script>
+</body>
+</html>

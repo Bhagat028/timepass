@@ -402,9 +402,14 @@ extension AppDelegate {
         case "back":
             slipAnswer = nil
             goBack()
-        case "structured":
-            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.leomehlig.today") else { return }
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        case "structured", "reminders", "todoist":
+            // Where the task can be ticked off. Todoist need not be installed: it has a page too.
+            let app = ["structured": "com.leomehlig.today", "reminders": "com.apple.reminders", "todoist": "com.todoist.mac.Todoist"][answer] ?? ""
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            } else if answer == "todoist", let page = URL(string: "https://app.todoist.com/app/today") {
+                NSWorkspace.shared.open(page)
+            }
             return
         default: return
         }

@@ -179,6 +179,47 @@ the **Open at login** menu item turns that off and on again.
 Run it from `/Applications` rather than from `build/`: the login item records the path
 it was registered from, so an app that later moves or gets rebuilt away won't launch.
 
+## Where your plan comes from
+
+Add tasks in the panel, or let Timepass read them from a planner you already use. It
+only reads: nothing is ever written to any of these. All are under **Other planners** in
+the menu, except Structured, which has its own.
+
+| Planner | What becomes a task | How to connect |
+| --- | --- | --- |
+| Structured | Every task with a time | **Structured Sync → Connect Structured data folder…** |
+| Calendar | Every event with a start and an end. Not whole-day events, and not ones you declined | **Tasks from Calendar**. The Mac asks once |
+| Reminders | Every reminder with a time of day, as half an hour | **Tasks from Reminders**. The Mac asks once |
+| Todoist | Every task with a time of day, with its own length, or half an hour if it has none | **Connect Todoist…**, then paste your API token (Todoist → Settings → Integrations → Developer). It is kept in the Keychain |
+
+Calendar on the Mac also shows Google and Outlook calendars once the account is added in
+System Settings, so those come in the same way. A task that two planners hold (the same
+name at the same time) is one task and one plant. A task from Reminders or Todoist is
+ticked off there; an event just ends. Todoist is asked every five minutes.
+
+## What the Mac will ask you
+
+The first time it opens, Timepass shows three screens: what it is, what it would like
+to read and why, and a first task. Nothing there is required, and **Set up again…** in
+the menu brings the screens back.
+
+Timepass never records the screen, the keyboard, the camera or the microphone. It asks
+the Mac for this, and you can say no to each one:
+
+| To do this | It needs | When the Mac asks |
+| --- | --- | --- |
+| See which app is in front | Nothing | Never |
+| See which website is open | Automation, for each browser | The first time it reads that browser |
+| Read your plan from Structured | Data from other apps | When you pick **Connect Structured data folder…** under **Structured Sync** |
+| Read your plan from Calendar or Reminders | Calendars, or Reminders | When you turn it on under **Other planners** |
+| Fill in past days | Full Disk Access | Only if you press **Fill in past days**. You can turn it off again afterwards |
+| Open at login | A login item | The first time it runs |
+
+Todoist needs no permission from the Mac, only its token. Without Automation it still
+counts the browser, only not the site. Without Structured it
+uses the tasks you add in the panel. You can change every answer later in System Settings
+→ Privacy & Security.
+
 ## Run in a browser
 
 Open `index.html`. No build step, no dependencies.
@@ -189,6 +230,7 @@ Open `index.html`. No build step, no dependencies.
 index.html                        the panel: plain JavaScript, no build step
 time-map.html                     the time map: Today, Garden, Topics and Week
 block.html                        the page shown in place of a blocked site
+welcome.html                      the first run: what it is, permissions, a first task
 garden.js  story.js  icons.js     shared by the panel and the time map
 habits.js  planner.js             the numbers behind the Week page and planning
 add-task.js                       the form that adds a task
@@ -199,7 +241,7 @@ mac/Sources/                      AppKit + WKWebView host (main.swift, AppDelega
 mac/Info.plist                    LSUIElement bundle: menu bar only, no Dock icon
 mac/build.sh                      builds the menu bar app
 mac/test.sh                       runs every test, beside the app and without its data
-tests/                            the tests of the pages, and of the whole chain
+tests/                            the tests of the pages, of plans from other planners, and of the whole chain
 ```
 
 The Mac app doesn't reimplement the panel — it bundles the same `index.html` and

@@ -142,6 +142,25 @@ final class SiteReader {
         return URL(fileURLWithPath: String(path[..<end.lowerBound])).lastPathComponent
     }
 
+    /// Whether a browser's websites can be read: nil while the Mac has not asked yet,
+    /// which it can only do while the browser runs.
+    func allowed(_ bundleID: String) -> Bool? {
+        switch Self.permission(for: bundleID, ask: false) {
+        case noErr: return true
+        case OSStatus(errAEEventNotPermitted): return false
+        default: return nil
+        }
+    }
+
+    /// Asks now, and says when the question has been answered.
+    func ask(_ bundleID: String, then: @escaping () -> Void) {
+        asked.insert(bundleID)
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = Self.permission(for: bundleID, ask: true)
+            DispatchQueue.main.async(execute: then)
+        }
+    }
+
     func wasRefused(_ target: BrowserTarget) -> Bool {
         Self.permission(for: target.bundleID, ask: false) == OSStatus(errAEEventNotPermitted)
     }

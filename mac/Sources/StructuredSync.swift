@@ -53,6 +53,9 @@ final class StructuredSync {
         return FileManager.default.fileExists(atPath: path) ? URL(fileURLWithPath: path) : nil
     }
 
+    /// Whether Structured's tasks have been read.
+    var isConnected: Bool { lastError == nil && storeURL != nil && lastRefreshDate != nil }
+
     var statusDescription: String {
         if let lastError { return lastError }
         guard storeURL != nil else { return "Structured data not found" }

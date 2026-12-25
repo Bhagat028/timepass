@@ -525,10 +525,12 @@ document.documentElement.style.setProperty('--panel',PANEL+'px');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 let theme = systemTheme.matches ? 'dark' : 'light';
 let themeOverride = false;
+// The planners a task can come from, by the name the user knows. Such a task is only read here.
+const PLANNERS={structured:'Structured',calendar:'Calendar',reminders:'Reminders',todoist:'Todoist'};
 let tasks=normalise(window.TIMEPASS_TASKS||[]),draftColor=0,draftEmoji='⚡',emojiCustomized=false,editingID=null,drag=null,hoverID=null,mode='garden';
 function guessEmoji(name){if(/learn|study|read|book|course/i.test(name))return'📖';if(/code|build|app|design|work/i.test(name))return'💻';if(/write|plan|note|journal/i.test(name))return'✍️';if(/coffee|break/i.test(name))return'☕';if(/lunch|dinner|food|breakfast/i.test(name))return'🍽️';if(/yoga|meditat/i.test(name))return'🧘';if(/run|gym|walk|workout/i.test(name))return'🏃';if(/clean|bath|shower|wash/i.test(name))return'🧹';if(/plant|water/i.test(name))return'🌱';if(/call|meet|sync/i.test(name))return'📞';if(/sleep|rest|night/i.test(name))return'🌙';return'⚡'}
 function firstGrapheme(value){const text=String(value||'').trim();if(!text)return'';try{const segment=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)][0];return segment?segment.segment:''}catch(_){return Array.from(text)[0]||''}}
-function normalise(input){return(Array.isArray(input)?input:[]).map((t,i)=>{const d=t.date||dateKey(new Date());return{id:String(t.id||makeID()),name:String(t.name||t.title||'Task'),start:clamp(Number(t.start)||0,0,1439),duration:clamp(Number(t.duration||t.dur)||60,5,720),color:typeof t.color==='string'?t.color:PALETTE[((Number.isFinite(Number(t.color))?Number(t.color):i)%PALETTE.length+PALETTE.length)%PALETTE.length],date:d,weekday:Number.isFinite(t.weekday)?t.weekday:new Date(d+'T12:00:00').getDay(),repeat:t.repeat==='weekly'?'weekly':'none',lane:t.lane==='subtask'?'subtask':'major',scheduled:t.scheduled!==false,emoji:firstGrapheme(t.emoji)||guessEmoji(t.name||t.title||'Task'),done:!!t.done,completions:Array.isArray(t.completions)?t.completions:[],subs:Array.isArray(t.subs)?t.subs:[],source:t.source==='structured'?'structured':'local',readOnly:t.readOnly===true||t.source==='structured'}})}
+function normalise(input){return(Array.isArray(input)?input:[]).map((t,i)=>{const d=t.date||dateKey(new Date());return{id:String(t.id||makeID()),name:String(t.name||t.title||'Task'),start:clamp(Number(t.start)||0,0,1439),duration:clamp(Number(t.duration||t.dur)||60,5,720),color:typeof t.color==='string'?t.color:PALETTE[((Number.isFinite(Number(t.color))?Number(t.color):i)%PALETTE.length+PALETTE.length)%PALETTE.length],date:d,weekday:Number.isFinite(t.weekday)?t.weekday:new Date(d+'T12:00:00').getDay(),repeat:t.repeat==='weekly'?'weekly':'none',lane:t.lane==='subtask'?'subtask':'major',scheduled:t.scheduled!==false,emoji:firstGrapheme(t.emoji)||guessEmoji(t.name||t.title||'Task'),done:!!t.done,completions:Array.isArray(t.completions)?t.completions:[],subs:Array.isArray(t.subs)?t.subs:[],source:PLANNERS[t.source]?t.source:'local',readOnly:t.readOnly===true||!!PLANNERS[t.source]}})}
 if(!tasks.length){try{const old=JSON.parse(localStorage.getItem('timepass.clock.tasks.v1')||'[]');if(old.length){tasks=normalise(old);save()}}catch(_){}}
 function post(name,body){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers[name];if(h)h.postMessage(body)}
 function save(){post('taskStore',{action:'save',tasks})}
@@ -825,10 +827,10 @@ function renderDayOverview(now, minute, list, unfinished, current, next) {
     if (today >= off + 5) since = `${durationLabel(today)} today · ${since}`;
     answers = [['Go back', () => answerSlip('back')], ["It's work", () => answerSlip('work', current), current?.id], ['A break', () => answerSlip('break')]];
   } else if (block.kind === 'task') {
-    // Structured's own tasks can only be ticked off in Structured.
-    answers = current.readOnly
-      ? [['Tick it off in Structured', () => post('slipAnswer', {answer: 'structured'})]]
-      : [['Done', () => finish(current, next), current.id]];
+    // A task from a planner can only be ticked off there. An event in a calendar just ends.
+    answers = !current.readOnly ? [['Done', () => finish(current, next), current.id]]
+      : current.source === 'calendar' ? []
+      : [[`Tick it off in ${PLANNERS[current.source] || 'Structured'}`, () => post('slipAnswer', {answer: PLANNERS[current.source] ? current.source : 'structured'})]];
     if (activity?.task?.name === current.name && activity.task.choices.length) answers.push(['Its apps', () => { choosing = current.name; render(); }, current.id]);
   } else if (on && block.kind === 'free') {
     answers = [['Make this a task', () => addTask.open({name: placeName(on.name), start: Math.floor(minute / 15) * 15}), on.name, true]];

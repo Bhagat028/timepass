@@ -39,10 +39,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Last size the page reported, in CSS pixels — scaled by `zoom` for the window.
     private var lastReportedSize: NSSize?
     private var headerDragSize = NSSize.zero
-    private lazy var structuredSync = StructuredSync(defaults: defaults) { [weak self] in
+    // Not private: Welcome.swift is a separate file.
+    lazy var structuredSync = StructuredSync(defaults: defaults) { [weak self] in
         self?.settleSentTasks()
         self?.pushMergedPlannerTasks()
     }
+    /// The Mac's Calendar and Reminders, and Todoist. Not private: the tests reach in.
+    lazy var outsidePlans = OutsidePlans(defaults: defaults) { [weak self] in
+        self?.pushMergedPlannerTasks()
+    }
+    /// The first run. Not private: Welcome.swift is a separate file.
+    lazy var welcomeWindow = WelcomeWindowController(stateJSON: { [weak self] in self?.welcomeStateJSON ?? "{}" },
+                                                     onMessage: { [weak self] in self?.handleWelcome($0) })
     // Not private: AppDelegate+Structured.swift is a separate file.
     lazy var structuredAccount = makeStructuredAccount()
     /// Tasks on their way to Structured, the first one now.
@@ -202,7 +210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Pushing them afterwards instead races the page load — __tpSetTasks isn't
         // defined until the script runs, so that push silently does nothing.
         structuredSync.start()
+        outsidePlans.start()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.finishImportIfWaiting() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.showWelcomeIfNew() }
         structuredKeepAlive.isEnabled = keepStructuredRunning
         // Also before buildWebView(), and for the same reason: the page's
         // document-start injection is synchronous, so rules loaded afterwards
@@ -245,6 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         timer?.invalidate()
         structuredSync.stop()
+        outsidePlans.stop()
         if let activityToken { ProcessInfo.processInfo.endActivity(activityToken) }
     }
 
@@ -264,6 +275,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         structuredSync.refresh()
+        outsidePlans.refresh()
     }
 
     /// Earlier builds stored whole hours under dayStart/dayEnd.
@@ -512,6 +524,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let structuredItem = NSMenuItem(title: "Structured Sync", action: nil, keyEquivalent: "")
         structuredItem.submenu = structuredSyncMenu()
         menu.addItem(structuredItem)
+
+        let plannersItem = NSMenuItem(title: "Other planners", action: nil, keyEquivalent: "")
+        plannersItem.submenu = otherPlannersMenu()
+        menu.addItem(plannersItem)
         menu.addItem(.separator())
 
         let startItem = NSMenuItem(title: "Day starts", action: nil, keyEquivalent: "")
@@ -566,6 +582,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(login)
 
         menu.addItem(.separator())
+        let again = NSMenuItem(title: "Set up again…", action: #selector(showWelcome), keyEquivalent: "")
+        again.target = self
+        menu.addItem(again)
         menu.addItem(NSMenuItem(title: "Quit Timepass Panel",
                                 action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return menu
@@ -605,6 +624,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         return menu
     }
+
+    /// Calendar, Reminders and Todoist: each with what it holds now, or why it holds nothing.
+    private func otherPlannersMenu() -> NSMenu {
+        let menu = NSMenu()
+        for source in [PlanSource.calendar, .reminders] {
+            let item = NSMenuItem(title: "Tasks from \(source.name)", action: #selector(togglePlanner(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = source.rawValue
+            item.state = outsidePlans.isOn(source) ? .on : .off
+            item.toolTip = source == .calendar ? "Events with a time become tasks. Nothing is written to your calendar."
+                : "Reminders with a time of day become tasks of half an hour. Nothing is written to Reminders."
+            menu.addItem(item)
+            if outsidePlans.isOn(source) || outsidePlans.access(to: source) == .denied { menu.addItem(note(outsidePlans.status(of: source))) }
+        }
+        menu.addItem(.separator())
+        let connected = outsidePlans.isOn(.todoist)
+        let todoist = NSMenuItem(title: connected ? "Disconnect Todoist" : "Connect Todoist…",
+                                 action: connected ? #selector(disconnectTodoist) : #selector(connectTodoist), keyEquivalent: "")
+        todoist.target = self
+        menu.addItem(todoist)
+        if connected { menu.addItem(note(outsidePlans.status(of: .todoist))) }
+        menu.addItem(.separator())
+        let refresh = NSMenuItem(title: "Refresh now", action: #selector(refreshOtherPlanners), keyEquivalent: "")
+        refresh.target = self
+        menu.addItem(refresh)
+        return menu
+    }
+
+    private func note(_ text: String) -> NSMenuItem {
+        let item = NSMenuItem(title: "  \(text)", action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        return item
+    }
+
+    @objc private func togglePlanner(_ sender: NSMenuItem) {
+        guard let source = (sender.representedObject as? String).flatMap(PlanSource.init) else { return }
+        let on = !outsidePlans.isOn(source)
+        outsidePlans.turn(source, on: on) { [weak self] isOn in
+            // Asked for and not given: the Mac only asks once, so the way on from here is its settings.
+            guard on, !isOn, self?.outsidePlans.access(to: source) == .denied else { return }
+            let alert = NSAlert()
+            alert.messageText = "The Mac does not let Timepass read \(source.name)"
+            alert.informativeText = "Turn it on in System Settings → Privacy & Security → \(source == .calendar ? "Calendars" : "Reminders"), then pick this again."
+            alert.addButton(withTitle: "Open System Settings")
+            alert.addButton(withTitle: "Cancel")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn,
+                  let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(source == .calendar ? "Calendars" : "Reminders")") else { return }
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc func connectTodoist() {
+        let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.placeholderString = "Your Todoist API token"
+        let alert = NSAlert()
+        alert.messageText = "Connect Todoist"
+        alert.informativeText = "Paste your API token. You find it in Todoist under Settings → Integrations → Developer. It is kept in your Mac's Keychain. Timepass only reads your tasks: those with a time of day become tasks here."
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Connect")
+        alert.addButton(withTitle: "Open Todoist settings")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            guard Secrets.saveTodoistToken(field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                let failed = NSAlert()
+                failed.messageText = "That token could not be saved"
+                failed.informativeText = "Check that you copied all of it."
+                failed.runModal()
+                return
+            }
+            outsidePlans.refresh()
+        case .alertSecondButtonReturn:
+            if let url = URL(string: "https://app.todoist.com/app/settings/integrations/developer") { NSWorkspace.shared.open(url) }
+        default: break
+        }
+    }
+
+    @objc private func disconnectTodoist() {
+        Secrets.saveTodoistToken(nil)
+        outsidePlans.refresh()
+    }
+
+    @objc private func refreshOtherPlanners() { outsidePlans.refresh() }
 
     @objc private func toggleKeepStructuredRunning() {
         defaults.set(!keepStructuredRunning, forKey: kKeepStructuredRunning)
@@ -887,7 +992,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Tasks made here, tasks on their way to this Mac's copy of Structured, and
     /// Structured's own.
-    private var allPlannerTasks: [[String: Any]] { localPlannerTasks + waitingTasks + structuredSync.projectedTasks }
+    private var allPlannerTasks: [[String: Any]] {
+        OutsidePlan.merged([localPlannerTasks + waitingTasks + structuredSync.projectedTasks, outsidePlans.projectedTasks])
+    }
 
     var structuredTasks: [[String: Any]] { structuredSync.projectedTasks }
 

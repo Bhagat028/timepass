@@ -43,6 +43,29 @@ enum Secrets {
         _ = run(["-i"], input: "add-generic-password -U -s \"\(structured)\" -a structured -w \(key)\n")
     }
 
+    // MARK: - Todoist
+
+    private static let todoist = "TimepassPanel Todoist"
+
+    static func todoistToken() -> String? {
+        let key = run(["find-generic-password", "-s", todoist, "-a", "todoist", "-w"])?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return key?.isEmpty == false ? key : nil
+    }
+
+    /// Nil takes the token away. False when it is not one, or was not kept.
+    @discardableResult
+    static func saveTodoistToken(_ token: String?) -> Bool {
+        guard let token else {
+            _ = run(["delete-generic-password", "-s", todoist, "-a", "todoist"])
+            return true
+        }
+        // Only letters and digits, because this becomes a command line.
+        guard !token.isEmpty, token.count < 200, token.unicodeScalars.allSatisfy(CharacterSet.alphanumerics.contains) else { return false }
+        _ = run(["-i"], input: "add-generic-password -U -s \"\(todoist)\" -a todoist -w \(token)\n")
+        return todoistToken() == token
+    }
+
     private static func run(_ arguments: [String], input: String? = nil) -> String? {
         let task = Process(), out = Pipe(), stdin = Pipe()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/security")

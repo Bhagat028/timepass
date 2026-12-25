@@ -162,7 +162,7 @@ html:not(.kbd) .tab:focus, html:not(.kbd) .today :focus { outline: none; }
 .n-head span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .n-next { max-width: 640px; margin-top: 8px !important; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
 .n-next b { font-weight: 650; }
-.n-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.n-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 .n-btn { height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #fff; color: #22352c; box-shadow: inset 0 -3px 0 #c3cec6; font: 650 17px/1 var(--sans); white-space: nowrap; cursor: pointer; }
 .n-btn.go { background: var(--go); color: var(--go-ink); box-shadow: inset 0 -3px 0 #6d9739; }
 .n-btn:hover { filter: brightness(1.05); }
@@ -457,6 +457,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
             <button class="t-link" id="tEnd" type="button">end early</button>
           </div>
           <button class="n-btn" id="nAdd" type="button">Add a task</button>
+          <button class="n-btn" id="nSetup" type="button" title="Calendar, Reminders, Todoist, and what the Mac allows">Planners and permissions</button>
         </div>
       </section>
       <div class="card" id="nStory">
@@ -2418,6 +2419,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
 
     $('nFocus').onclick = () => startBlock(focusPlan.minutes, focusPlan.task);
     $('nAdd').onclick = () => post('screenTime', { action: 'addTask' });
+    $('nSetup').onclick = () => post('screenTime', { action: 'setup' });
     [...$('aRange').children].forEach(button => {
       button.onclick = () => { range = button.value; showAllTopics = false; openItem = ''; openTopics.clear(); paintToday(); };
     });

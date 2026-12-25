@@ -198,7 +198,14 @@ $('back').onclick = () => {
   render();
 };
 $('taskName').onkeydown = event => { if (event.key === 'Enter') $('next').click(); };
-window.__tpWelcome = value => { state = { browsers: value?.browsers || [], planners: value?.planners || [] }; render(); };
+let placed = false;
+window.__tpWelcome = value => {
+  state = { browsers: value?.browsers || [], planners: value?.planners || [] };
+  // Opened again from the time map: go straight to what can be allowed.
+  if (!placed && value?.returning && step === 1) step = 2;
+  placed = true;
+  render();
+};
 render();
 post({ action: 'ready' });
 </script>

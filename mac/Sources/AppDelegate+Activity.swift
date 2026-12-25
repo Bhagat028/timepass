@@ -698,6 +698,10 @@ extension AppDelegate {
 
     func handleScreenTime(_ body: [String: Any]) {
         switch body["action"] as? String {
+        // The time map is where people look first, so the way back to the
+        // planners and to what the Mac allows starts there too.
+        case "setup":
+            showWelcome()
         case "kind":
             guard let key = body["key"] as? String, let raw = body["kind"] as? String,
                   let kind = ActivityKind(rawValue: raw) else { return }

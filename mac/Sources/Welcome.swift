@@ -98,7 +98,9 @@ extension AppDelegate {
             }
             return row
         }
-        return ["browsers": browsers, "planners": planners]
+        // Someone who has been through it once is back for the permissions, not the hello.
+        return ["browsers": browsers, "planners": planners,
+                "returning": UserDefaults.standard.bool(forKey: Self.welcomedKey)]
     }
 
     var welcomeStateJSON: String {

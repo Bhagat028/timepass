@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timepass Time Map</title>
+<style>
+/* The look of the app Forest's own Overview: a deep green room, the land on top,
+   plain light cards below. Green is work, lilac a planned break, grey-brown a
+   distraction, grey not sorted yet. Each has a tint to sit on and a text shade
+   that reads at 4.5:1 or better on that tint. */
+:root { color-scheme: light dark;
+  --sans: -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  --ground:#304c3e; --low:#3c6c5c; --head:#436e5a; --well:#365949; --on:#fff; --on-soft:#d9e8df;
+  --paper:#f4f6f3; --field:#fff; --ink:#22352c; --soft:#40554a; --muted:#5a6d62;
+  --line:#dfe5df; --edge:#c3cec6; --track:#e6ebe6; --shadow:#22352c; --go:#8dbc50; --go-ink:#132e25;
+  --work:#5a9a80; --work-tint:#dcebe3; --work-text:#27614a;
+  --break:#a5a6d3; --break-tint:#e7e7f4; --break-text:#4f4f8a;
+  --lost:#7d7364; --lost-tint:#e9e6df; --lost-text:#655c4e;
+  --none:#b7c1ba; --none-tint:#e6ebe6; --none-text:#516157;
+  --weekend:#b7c1ba; }
+@media (prefers-color-scheme: dark) { :root {
+  --ground:#1f352b; --low:#28473b; --head:#2f4f40; --well:#274236;
+  --paper:#2a4438; --field:#1f352b; --ink:#f0f6f2; --soft:#d0dfd6; --muted:#a9bfb2;
+  --line:#3a5749; --edge:#567465; --track:#355144; --shadow:#0c1712;
+  --work:#6fb497; --work-tint:#365d4c; --work-text:#bfe6d4;
+  --break:#a5a6d3; --break-tint:#454a6b; --break-text:#d8d8f3;
+  --lost:#8f8575; --lost-tint:#4b4a40; --lost-text:#dbd5c8;
+  --none:#7f9488; --none-tint:#3a5749; --none-text:#cbd9d0;
+  --weekend:#7f9488; } }
+/* Forest lays its numbers on white cards over the green, in deep green ink. */
+.card:empty { display: none; }
+.card { --on: #2b4a40; --on-soft: #5b7168; --on-lost: #6b6254; --well: #e6f0ea; padding: 20px 24px 24px; border-radius: 8px; background: #fff; color: var(--on); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+html { overflow-y: auto; }
+body { font-family: var(--sans); color: var(--ink); }
+.stage { position: relative; width: 798px; min-height: 430px; display: flex; align-items: flex-start; justify-content: center; padding: 28px 24px 24px; border-radius: 26px; background: linear-gradient(var(--head) 80px, var(--ground) 80px, var(--low)); }
+.grip { position: absolute; left: 50%; top: 10px; width: 38px; height: 4px; transform: translateX(-50%); border-radius: 8px; background: rgba(255,255,255,.45); }
+/* Fixed, not absolute: once the page is taller than the capped window it scrolls,
+   and the only way out must not scroll away with it. 750 = 798 - 24 - 24, in line with the cards. */
+.close { position: fixed; z-index: 4; left: 750px; top: 33px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--well); color: var(--on); font: 600 14px/22px var(--sans); cursor: pointer; }
+/* Further down it moves to the edge beside the cards, so it covers no times. */
+.close.down { left: 776px; top: 8px; width: 20px; height: 20px; font-size: 13px; line-height: 18px; }
+.close:hover { background: var(--ground); }
+.panel { width: 750px; display: flex; flex-direction: column; gap: 12px; animation: tp-fade .5s ease; }
+.line { font: 400 13px/1.45 var(--sans); color: var(--ink); }
+.muted { color: var(--muted); }
+#viewRules .card { --paper: #fff; --field: #fff; --ink: #2b4a40; --muted: #5b7168; --line: #dfe5df; --edge: #c3cec6;
+  --work: #5a9a80; --weekend: #b7c1ba; --none: #b7c1ba; color-scheme: light; }
+#viewRules .line { font-size: 15px; }
+.grid { display: flex; flex-direction: column; gap: 2px; }
+.month-row { display: flex; align-items: center; gap: 6px; }
+.month-row:nth-child(3n+1) { margin-top: 3px; }
+.month-name { width: 30px; flex: none; color: var(--muted); font: 500 13px/1 var(--sans); }
+.week { display: flex; align-items: center; gap: 1px; }
+.cell { position: relative; flex: none; width: 15px; height: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--edge); border-radius: 4px; color: var(--muted); font: 500 8.5px/1 var(--sans); letter-spacing: -.3px; transition: background-color .75s ease,border-color .75s ease,color .75s ease,opacity .75s ease; }
+.cell.s { border-color: var(--work); background: var(--work); color: #fff; }
+.cell.n { border-color: var(--go); background: var(--go); color: var(--go-ink); animation: tp-pulse 2.8s ease-in-out infinite; }
+.cell.x { border-color: transparent; color: transparent; }
+.cell.we { border-color: var(--weekend); }
+.cell.we.s { border-color: var(--work); background: var(--work); opacity: .6; }
+.cell.we.n { border-color: var(--go); background: var(--go); }
+.hours { display: flex; align-items: center; gap: 2px; }
+.hour-cell { width: 27px; height: 26px; border-radius: 7px; }
+.drain { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; background: var(--paper); transition: width 1.2s linear; }
+.hour-label { position: relative; z-index: 2; }
+.off-hours { display: flex; align-items: center; gap: 1px; margin-left: 8px; opacity: .3; }
+.off-hours .cell { width: 5px; height: 9px; }
+.caret-row, .number-row { display: flex; align-items: center; gap: 2px; height: 9px; }
+.caret, .hour-number { width: 27px; flex: none; text-align: center; font: 400 7px/1 var(--sans); }
+.caret { color: var(--go); }
+.hour-number { color: var(--muted); font-size: 13px; }
+.number-row { height: 16px; }
+.caret { font-size: 10px; }
+/* The focus sessions, one small tree each. */
+.forest { display: flex; flex-direction: column; gap: 4px; }
+.groves { display: flex; flex-direction: column; gap: 2px; }
+.grove { display: flex; align-items: flex-end; gap: 6px; }
+.grove-label { width: 46px; flex: none; padding-bottom: 4px; color: var(--muted); font: 500 11px/1 var(--sans); }
+.grove svg { display: block; }
+.grove .soil { stroke: var(--ink); stroke-width: 1; opacity: .28; }
+.grove .seg { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.grove .leaf { fill: var(--break); }
+/* A crash cannot be told from a deliberate quit, so it is drawn as absence
+   rather than as a mark somebody made. */
+.grove .ghost .seg { stroke-dasharray: 1.4 2; opacity: .45; }
+.beast { fill: var(--ink); opacity: .8; }
+.forest-nav { display: flex; gap: 10px; align-items: baseline; }
+.forest [hidden] { display: none; }
+.navbtn { border: 0; padding: 0; background: none; color: var(--ink); font: 400 13px/1.45 var(--sans); cursor: pointer; }
+.navbtn[disabled] { color: var(--muted); cursor: default; }
+/* Scheduled site rules. */
+.rules { display: flex; flex-direction: column; gap: 6px; }
+.rules-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rule-list { display: flex; flex-direction: column; gap: 3px; max-height: 200px; overflow-y: auto; }
+.rule { display: flex; align-items: flex-start; gap: 9px; padding: 2px 0; }
+.rule-text { flex: 1; min-width: 0; }
+.rule-title { display: block; font: 700 14px/1.4 var(--sans); color: var(--ink); }
+.rule.off .rule-title { font-weight: 400; color: var(--muted); }
+.rule-desc { display: block; font: 400 12px/1.4 var(--sans); color: var(--muted); }
+.rule-live { color: var(--go); animation: tp-pulse 2.8s ease-in-out infinite; }
+.sw { position: relative; flex: none; width: 36px; height: 21px; margin-top: 1px; padding: 0; border: 0; border-radius: 11px; background: var(--none); cursor: pointer; }
+.sw:after { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: left .18s ease; }
+.sw[aria-checked="true"] { background: var(--work); }
+.sw[aria-checked="true"]:after { left: 18px; }
+.icon { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 400 14px/1 var(--sans); cursor: pointer; }
+.icon:hover { color: var(--ink); background: var(--ground); }
+.icon.del:hover, .icon.arm { color: var(--lost); }
+.btn { height: 28px; padding: 0 12px; border: 1.5px solid var(--edge); border-radius: 9px; background: var(--paper); color: var(--ink); font: 600 13px/1 var(--sans); cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.solid { border-color: var(--go); background: var(--go); color: var(--go-ink); }
+.btn.quiet { border-color: transparent; color: var(--muted); }
+.btn.quiet:hover { border-color: var(--ink); color: var(--ink); }
+/* display:none rather than [hidden] — display:flex would beat [hidden] otherwise. */
+.form { display: none; flex-direction: column; gap: 8px; margin-top: 2px; padding: 14px; border: 1.5px solid var(--edge); border-radius: 16px; background: var(--paper); }
+.form.open { display: flex; }
+.form-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field > span { color: var(--muted); font: 500 12px/1 var(--sans); }
+.in { height: 28px; padding: 0 9px; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--field); color: var(--ink); font: 400 13px/1 var(--sans); }
+.in:focus { outline: none; border-color: var(--work); }
+.days { display: flex; gap: 3px; }
+.day { width: 28px; height: 28px; padding: 0; border: 1.5px solid var(--edge); border-radius: 50%; background: var(--field); color: var(--muted); font: 600 12px/1 var(--sans); cursor: pointer; }
+.day[aria-pressed="true"] { border-color: var(--work); background: var(--work-tint); color: var(--work-text); }
+.sites { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; min-height: 30px; padding: 3px 6px; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--field); }
+.sites:focus-within { border-color: var(--work); }
+.sites input { flex: 1; min-width: 110px; height: 20px; border: 0; outline: none; background: transparent; color: var(--ink); font: 400 13px/1 var(--sans); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 1px solid transparent; border-radius: 10px; background: var(--work-tint); font: 500 12px/1.7 var(--sans); }
+.chip.bad { border-style: dashed; border-color: var(--lost); color: var(--lost); }
+.chip button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; opacity: .5; }
+.chip button:hover { opacity: 1; }
+.note { font: 400 12px/1.4 var(--sans); color: var(--lost); }
+/* The window has two views. Today is what opens; the year and the rules editor
+   are the second tab, so the one question asked every time is not buried. */
+.tabs { display: flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
+.tab { height: 28px; padding: 0 17px; border: 0; border-radius: 8px; background: transparent; color: var(--on); font: 600 14px/1 var(--sans); cursor: pointer; }
+.tab[aria-selected="true"] { background: #f4f6f3; color: #22352c; }
+.tab:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+/* WebKit focuses the first control when the panel becomes key, and draws that as
+   a keyboard ring. Rings are only for someone actually using the keyboard. */
+html:not(.kbd) .tab:focus, html:not(.kbd) .today :focus { outline: none; }
+.view { display: flex; flex-direction: column; gap: 10px; }
+.view[hidden] { display: none; }
+/* Today is read by someone who is short on attention, so it trades the page's
+   small monospace for a large system sans, and says things in words. */
+.today { gap: 12px; color: var(--ink); font: 400 13px/1.4 var(--sans); }
+.today [hidden] { display: none !important; }
+.today h1, .today h2 { margin: 0; }
+/* The Today page: big sentences first, and one row of trees that shows the day. */
+/* One set of gaps on every page: 4 between lines that belong together, 8 and 12
+   between small things and cards, 16 between rows, 24 around them. */
+#viewToday, #viewForest, #viewRules { gap: 12px; padding: 24px 0 0; color: var(--on); font-size: 16px; }
+#viewToday p, #viewForest :is(h1, p), #viewRules p { margin: 0; }
+.n-now, #viewRules > :first-child { margin-bottom: 12px; }
+.n-head { font: 650 28px/1.2 var(--sans); letter-spacing: -.01em; }
+.n-date { margin-bottom: 4px !important; color: var(--on-soft); font-size: 15px; }
+/* A card has a small title and one plain line, as on Forest's own Overview. */
+.card-top { margin-bottom: 20px; }
+.card-top p { color: var(--on-soft); font-size: 16px; line-height: 1.4; }
+.card-top .bad { color: var(--on-lost); font-weight: 600; }
+.n-head span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.n-next { max-width: 640px; margin-top: 8px !important; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.n-next b { font-weight: 650; }
+.n-actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.n-btn { height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #fff; color: #22352c; box-shadow: inset 0 -3px 0 #c3cec6; font: 650 17px/1 var(--sans); white-space: nowrap; cursor: pointer; }
+.n-btn.go { background: var(--go); color: var(--go-ink); box-shadow: inset 0 -3px 0 #6d9739; }
+.n-btn:hover { filter: brightness(1.05); }
+.n-btn:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+.view .card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+#viewRules .card > h2 { margin-bottom: 16px; }
+.garden-tree { position: absolute; background: url(garden-trees.webp) 0 0 / 600% 500%; transform-origin: 50% 96%; }
+.garden-animal { position: absolute; background: url(garden-animals.webp) 0 0 / 500% 100%; }
+.f-land { position: relative; aspect-ratio: 1; }
+.f-land svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.f-month { display: grid; grid-template-columns: 430px 1fr; gap: 24px; align-items: center; }
+.f-month { margin-bottom: 12px; }
+.f-month .f-land { margin: -58px 0 0; }
+.f-month h2 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -.01em; }
+.f-month p { margin: 4px 0 24px !important; color: var(--on-soft); font-size: 16px; }
+.f-tasks { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.f-tasks li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 12px; }
+.f-tasks .garden-tree { position: static; grid-row: 1 / 3; align-self: start; width: 40px; height: 40px; }
+.f-tasks b { overflow-wrap: anywhere; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.f-tasks span { color: var(--on-soft); font-size: 14px; }
+/* The plant that opens next, in a ring that fills. */
+.f-next { display: flex; align-items: center; gap: 24px; }
+.f-next[hidden] { display: none; }
+.f-ring { position: relative; flex: none; width: 152px; height: 152px; }
+.f-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.f-ring circle { fill: var(--well); stroke: #cfe0d5; stroke-width: 12; }
+.f-ring #fArc { fill: none; stroke: var(--go); }
+.f-ring #fKnob { fill: var(--go); stroke: none; transform-origin: 100px 100px; }
+.f-ring .garden-tree { left: 20%; top: 17%; width: 60%; height: 60%; }
+.f-next small { display: block; margin-bottom: 4px; color: var(--on-soft); font-size: 15px; }
+#viewForest .card.f-next h2 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.01em; line-height: 1.2; }
+.f-next p { font-size: 17px; line-height: 1.4; }
+/* All plants on one sheet, the next one on its own tile. */
+.f-stage { padding-top: 16px; }
+.f-stage + .f-stage { margin-top: 16px; border-top: 1px solid #e3ebe5; }
+.f-stage h3 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+.f-stage h3 span { margin-left: 8px; color: var(--on-soft); font-size: 14px; font-weight: 400; }
+.f-plants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.f-plants li { padding: 12px 8px; border-radius: 8px; text-align: center; }
+.f-plants :is(.garden-tree, .garden-animal) { position: static; display: block; width: 84px; height: 84px; margin: 0 auto 8px; }
+.f-plants b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.f-plants span { color: var(--on-soft); font-size: 14px; }
+.f-plants :is(.next, .away) { background: var(--well); }
+.f-plants .locked :is(.garden-tree, .garden-animal) { filter: brightness(0) opacity(.18); }
+.f-plants .away .garden-animal { filter: grayscale(1) opacity(.4); }
+#fAnimals { grid-template-columns: repeat(5, 1fr); margin-top: 16px; }
+.f-plants .locked b { color: var(--on-soft); font-weight: 500; }
+.f-past { display: flex; justify-content: space-evenly; gap: 24px; }
+.f-past figure { flex: 0 1 230px; margin: 0; text-align: center; }
+.f-past figcaption { font-size: 15px; } .f-past small { display: block; color: var(--on-soft); font-size: 14px; }
+/* The day is one chain, as in a day planner: round links, joined in the order they came. */
+.d-row { position: relative; display: grid; grid-template-columns: 78px 44px 1fr auto; column-gap: 16px; min-height: 44px; margin-bottom: 12px; }
+.d-row:last-child { margin-bottom: 0; }
+.d-row > * { min-width: 0; }
+.d-at { padding-top: 12px; color: var(--on-soft); font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.d-pill { position: relative; display: flex; align-items: flex-start; justify-content: center; padding-top: 11px; border-radius: 22px; color: #fff; }
+.d-pill::after { content: ""; position: absolute; top: 100%; left: calc(50% - 1.5px); width: 3px; height: 12px; background: #cfe0d5; }
+:is(.d-row:last-child, .d-row.away, .d-row.left) .d-pill::after, .d-row:has(+ :is(.away, .left)) .d-pill::after { display: none; }
+.d-pill svg { width: 22px; height: 22px; }
+.d-text { padding: 10px 0 8px; }
+.d-text b { display: block; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.d-small { display: block; margin-top: 4px; color: var(--on-soft); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.d-side { display: flex; align-items: flex-start; gap: 8px; }
+.d-bit { flex: none; color: var(--on-soft); display: flex; align-items: center; gap: 4px; height: 24px; margin-top: 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.d-side .d-long { min-width: 92px; text-align: right; }
+.d-sums { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; } .d-sums > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; color: var(--on-soft); font-size: 15px; }
+.d-sums > div:empty { display: none; } .d-sums > #nLost { gap: 8px; } .d-sums p { flex-basis: 100%; }
+.d-sum b { color: var(--on); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.d-bit, .v-long, .v-tag).bad, .bad > i { color: var(--on-lost); }
+.d-long { padding-top: 10px; padding-right: 24px; font-size: 17px; font-variant-numeric: tabular-nums; }
+/* The whole row opens it. */
+button.d-long { align-self: start; min-height: 32px; border: 0; background: none; color: inherit; font: inherit; font-size: 17px; line-height: inherit; text-align: right; cursor: pointer; }
+button.d-long::before { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+button.d-long:focus-visible { outline: none; } button.d-long:focus-visible::before { outline: 2px solid var(--on); outline-offset: 4px; }
+button.d-long::after { content: ""; position: absolute; top: 17px; right: 4px; width: 7px; height: 7px; border: solid var(--on-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+button.d-long[aria-expanded="true"]::after { top: 21px; transform: rotate(225deg); }
+.d-row.lost b { color: var(--on-lost); }
+.d-row.live .d-text b::after { content: "now"; display: inline-block; margin-left: 8px; padding: 2px 8px 2px 20px; border-radius: 8px; background: radial-gradient(circle at 12px 50%, var(--go) 4px, transparent 4.5px) var(--well); font-size: 13px; line-height: 1.4; vertical-align: 2px; }
+.d-row.away, .d-row.left { min-height: 34px; align-items: center; }
+:is(.d-row.away, .d-row.left) :is(.d-at, .d-pill, .d-text, .d-long) { padding-top: 0; padding-bottom: 0; }
+.d-row.away .d-side { align-items: center; }
+.d-row.away .d-long { padding-right: 24px; }
+.d-row.away b, .d-row.away .d-long { color: var(--on-soft); font-size: 15px; font-weight: 400; }
+.d-row.away .d-pill { align-self: stretch; width: 4px; justify-self: center; border-radius: 2px; background: repeating-linear-gradient(var(--on-soft) 0 4px, transparent 4px 10px); opacity: .6; }
+.d-row.left { margin: 16px 0; }
+.d-row.left .d-at { color: var(--on); font-weight: 650; }
+.d-row.left .d-pill { height: 3px; border-radius: 2px; background: var(--on); }
+.d-row.ahead .d-pill { background: none; box-shadow: inset 0 0 0 2px var(--on-soft); color: var(--on-soft); }
+.d-row.ahead b { font-weight: 500; }
+.d-pill .a-app { width: 26px; height: 26px; margin-top: -2px; color: inherit; }
+.d-pill .a-app.letter { background: #fff; color: #2b4a40; font-size: 15px; }
+.d-pill .a-app img { width: 26px; height: 26px; } .d-pill .a-app svg { width: 22px; height: 22px; } .d-pill .a-app.brand svg { width: 18px; height: 18px; }
+.d-row:has(.v-list) > .d-at { grid-area: 1 / 1; } .d-row:has(.v-list) > .d-pill { grid-area: 1 / 2 / 3; } .d-row:has(.v-list) > .d-text { grid-area: 1 / 3; } .d-row:has(.v-list) > .d-side { grid-area: 1 / 4; }
+.d-row > .v-list { position: relative; grid-area: 2 / 3 / 3 / 5; }
+/* The whole day, one line for each stay. */
+.v-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 20px; }
+.v-bar p { color: var(--on-soft); font-size: 15px; } .v-bar p:empty { display: none; }
+#viewToday .v-bar .t-link { font-size: 15px; }
+.v-tabs { display: flex; padding: 3px; border-radius: 8px; background: var(--well); }
+.v-tabs button { height: 34px; padding: 0 16px; border: 0; border-radius: 6px; background: none; color: var(--on-soft); font: 600 15px/1 var(--sans); cursor: pointer; }
+.v-tabs button[aria-pressed="true"] { background: #fff; color: #22352c; }
+.v-list { font-size: 15px; }
+.v-row { display: grid; grid-template-columns: 88px 24px 1fr auto 28px; column-gap: 12px; align-items: center; min-height: 36px; padding: 4px 0; }
+.v-row.place { grid-template-columns: 24px 1fr auto; }
+.v-at { color: var(--on-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-name { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; } .v-name span { margin-left: 8px; color: var(--on-soft); }
+.v-long { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .v-tag { margin-right: 12px; color: var(--on-soft); font-size: 14px; }
+.v-dots { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--on-soft); cursor: pointer; }
+.v-dots:hover, .v-dots[aria-expanded="true"] { background: var(--well); color: var(--on); } .v-dots svg { display: block; width: 16px; height: 16px; margin: auto; }
+.v-menu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 4px 0 12px; }
+.v-menu button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--well); color: var(--on); font: 600 14px/1.2 var(--sans); cursor: pointer; }
+.v-hour { display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 28px 0 0; border: 0; background: none; color: var(--on); font: 400 15px/44px var(--sans); text-align: left; position: relative; }
+.v-hour b { min-width: 48px; font-size: 17px; font-weight: 650; } .v-hour span { flex: 1; color: var(--on-soft); } .v-hour i { font-style: normal; font-variant-numeric: tabular-nums; }
+button.v-hour { cursor: pointer; }
+button.v-hour[aria-expanded]::after { content: ""; position: absolute; top: 16px; right: 10px; width: 7px; height: 7px; border: solid var(--on-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg); }
+:is(.v-tabs button, .v-dots, .v-menu button, .v-hour):focus-visible { outline: 2px solid var(--on); outline-offset: 1px; }
+.v-places { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+.v-note { margin: 12px 0 0 !important; color: var(--on-soft); font-size: 14px; line-height: 1.45; }
+#viewToday .v-more { margin-top: 8px; font-size: 15px; }
+.t-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--track); color: var(--ink); font: 600 14px/1 var(--sans); white-space: nowrap; cursor: pointer; }
+.t-btn:hover { filter: brightness(1.06); }
+.t-btn.solid { background: var(--go); color: var(--go-ink); box-shadow: inset 0 -3px 0 rgba(19,46,37,.2); }
+.t-btn.blue { background: var(--work-tint); color: var(--work-text); }
+.t-btn.lost { background: var(--lost-tint); color: var(--lost-text); }
+.t-btn[disabled] { opacity: .45; cursor: default; }
+.t-btn:focus-visible, .t-link:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+.t-link { padding: 0; border: 0; background: none; color: var(--muted); font: 400 13px/1.4 var(--sans); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.t-link:hover { color: var(--ink); }
+#viewToday .t-link { color: var(--on-soft); }
+#viewToday .t-link:hover { color: var(--on); }
+/* While blocking, the time left is the loud part and leaving is the quiet part. */
+.t-on { width: 250px; display: flex; flex-direction: column; gap: 6px; }
+.t-on-text { font: 700 17px/1.2 var(--sans); }
+.t-live { color: var(--go); animation: tp-pulse 2.8s ease-in-out infinite; }
+.t-prog { height: 8px; overflow: hidden; border-radius: 4px; background: var(--well); }
+.t-prog i { display: block; height: 100%; background: var(--go); }
+.t-on .t-link { align-self: flex-end; }
+.t-card { margin-top: 24px; display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: 8px; background: var(--paper); }
+.t-card[hidden] { display: none; }
+.t-card-text { flex: 1; min-width: 0; }
+.t-card-title { overflow-wrap: anywhere; font: 700 17px/1.3 var(--sans); }
+.t-card-body { margin-top: 4px; color: var(--soft); font-size: 14px; }
+.t-card-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.t-ask { display: flex; flex-wrap: wrap; gap: 8px; }
+.t-ask[hidden] { display: none; }
+.t-ask-in { flex: 1; min-width: 0; height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: #22352c; font: 400 14px/1 var(--sans); }
+.t-ask-in:focus { outline: none; border-color: var(--work); }
+.t-ask-in::placeholder { color: #5a6d62; }
+.t-answer { flex-basis: 100%; padding: 12px 16px; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.45; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+.t-answer.bad { background: var(--lost-tint); }
+.t-ask-note { flex-basis: 100%; font-size: 12px; }
+.t-ask:not(:focus-within) .t-ask-note { display: none; }
+/* The Apps page: one row for each topic, in its colour, with its apps under it. */
+#viewApps { gap: 12px; padding: 24px 0 0; color: var(--on); font-size: 16px; }
+#viewApps p { margin: 0; }
+#viewApps .t-link { align-self: flex-start; color: var(--on-soft); font-size: 14px; }
+#viewApps .t-link:hover { color: var(--on); }
+/* One track with the chosen part in white, like Forest's Day, Week, Month, Year. */
+.a-range { display: flex; padding: 3px; margin-bottom: 12px; border-radius: 8px; background: var(--well); }
+.a-range button { flex: 1; height: 34px; padding: 0 16px; border: 0; border-radius: 6px; background: none; color: var(--on-soft); font: 600 15px/1 var(--sans); cursor: pointer; }
+.a-range button[aria-pressed="true"] { background: #fff; color: #22352c; }
+.a-topic { display: grid; grid-template-columns: 36px 1fr auto; column-gap: 16px; align-items: center; padding: 0 0 24px; }
+.a-topic:last-child { padding-bottom: 0; }
+.a-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 46px; height: 46px; color: var(--topic); }
+[aria-pressed="true"] .a-icon { color: inherit; }
+.a-topic > .a-icon { grid-row: 1 / 3; width: 36px; height: 36px; }
+.a-icon svg { width: 100%; height: 100%; }
+.a-name { font-size: 17px; font-weight: 600; }
+.a-time { font-size: 17px; font-variant-numeric: tabular-nums; }
+.a-time .bad { margin-right: 12px; color: var(--on-lost); font-size: 16px; font-weight: 650; }
+.a-bar { grid-column: 2 / 4; display: flex; gap: 2px; height: 8px; margin-top: 8px; }
+.a-bar i { height: 100%; min-width: 4px; }
+.a-bar i:first-child { border-radius: 4px 0 0 4px; }
+.a-bar i:last-child { border-radius: 0 4px 4px 0; }
+.a-bar i:only-child { border-radius: 4px; }
+.a-apps { grid-column: 2 / 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.a-apps .t-link { align-self: center !important; }
+.a-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 8px; background: var(--well); color: var(--on); font: 400 15px/1 var(--sans); cursor: pointer; }
+.a-chip::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 1px 0 0; border: solid var(--on-soft); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.a-chip:hover, .a-chip[aria-expanded="true"] { background: #d3e4da; }
+#viewApps #aHint { margin: -12px 0 24px; color: var(--on-soft); font-size: 15px; }
+.a-chip b { overflow: hidden; padding: 3px 0; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.a-chip > span:last-child { color: var(--on-soft); font-variant-numeric: tabular-nums; }
+.a-chip.lost b, .a-chip.lost > span:last-child { color: var(--on-lost); }
+.a-app { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--on-soft); }
+.a-app img { width: 24px; height: 24px; }
+.a-app svg { width: 19px; height: 19px; }
+.a-app.brand { border-radius: 6px; background: #fff; }
+.a-app.brand svg { width: 16px; height: 16px; }
+.a-app.letter { border-radius: 6px; background: var(--well); color: var(--on); font: 700 13px/1 var(--sans); }
+.a-kind { grid-column: 2 / 4; display: grid; gap: 16px; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--well); font-size: 15px; }
+.a-kind > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.a-kind > div > span { margin-right: 8px; overflow-wrap: anywhere; }
+.a-kind > div:last-child > span { flex-basis: 100%; }
+.a-kind button.topic { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 8px; }
+.a-kind .a-icon { width: 20px; height: 20px; }
+.a-kind button { height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: #fff; color: #22352c; font: 600 14px/1 var(--sans); cursor: pointer; }
+.a-kind button[aria-pressed="true"] { background: var(--go); color: var(--go-ink); }
+.a-kind button.lost[aria-pressed="true"] { background: var(--lost); color: #fff; }
+.a-past { display: flex; align-items: center; gap: 16px; color: var(--on-soft); }
+.a-past[hidden] { display: none; }
+:is(.a-range, .a-kind) button:focus-visible, .a-chip:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+.t-ask-note { color: var(--on-soft); }
+/* Minutes lost in each hour, drawn like Forest's Focused Time Distribution. */
+.h-chart { position: relative; height: 150px; margin: 0 0 24px 48px; }
+.h-line { position: absolute; left: 0; right: 0; border-top: 1px solid #e3ebe5; }
+.h-line span { position: absolute; right: calc(100% + 12px); top: -9px; color: var(--on-soft); font-size: 13px; line-height: 18px; white-space: nowrap; }
+.h-bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; }
+.h-bars i { position: relative; justify-self: center; width: 12px; min-height: 3px; border-radius: 2px 2px 0 0; background: var(--lost); }
+.h-bars i.none { background: #cfe0d5; }
+.h-bars span { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); color: var(--on-soft); font: 400 13px/18px var(--sans); white-space: nowrap; }
+/* The Week page: last week in pictures, and two buttons. Then the rules, folded away. */
+#viewRules .card.w { padding: 12px 24px 16px; }
+.w-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 4px; }
+.w-stats b { margin-right: 6px; font-size: 26px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.w-stats span { font-size: 16px; opacity: .8; }
+.w-tip { display: grid; grid-template-columns: 1fr 208px; gap: 24px; align-items: center; min-height: 48px; }
+.w-tip + .w-tip { margin-top: 16px; }
+.w-tip b { display: block; overflow-wrap: anywhere; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.w-tip p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 24px; color: var(--on-soft); font-size: 15px; line-height: 1.3; }
+.w-tip .n-btn { width: 100%; padding: 0; }
+.w-tip .n-btn:not(.go) { background: var(--well); }
+.w-set { font-size: 15px; line-height: 1.35; text-align: center; }
+.w-set .t-link { margin-left: 8px; }
+.w-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.w-title h2 { flex: 1; }
+.w-title > span { width: 44px; color: var(--on-soft); font-size: 13px; text-align: center; }
+.w-info { width: 20px; height: 20px; padding: 0; border: 1.5px solid var(--on-soft); border-radius: 50%; background: none; color: var(--on-soft); font: 600 13px/1 var(--sans); cursor: pointer; }
+/* One row a day. A stretch of deep work is as wide as it was long, and what ended it comes after. */
+.w-days { display: grid; grid-template-columns: 44px 1fr; gap: 8px 0; align-items: center; color: var(--on-soft); font-size: 15px; }
+.w-days > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; min-height: 28px; }
+.w-days > .none { grid-column: 1 / 3; }
+.w-block { position: relative; display: flex; flex: none; align-items: center; gap: 6px; height: 28px; padding: 0 3px; border: 0; border-radius: 8px; background: #bfdccd; color: #22352c; font: 600 14px/1 var(--sans); white-space: nowrap; cursor: default; }
+.w-block .a-app { width: 22px; height: 22px; background: #fff; border-radius: 6px; }
+.w-end { display: flex; flex: none; margin: 0 14px 0 4px; }
+.w-end .a-app { width: 22px; height: 22px; }
+.w-block:not(:has(+ .w-end)) { margin-right: 14px; }
+.w-bubble { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 6px); display: none; padding: 8px 12px; border-radius: 8px; background: #22352c; color: #fff; font: 500 14px/1.4 var(--sans); text-align: left; white-space: nowrap; pointer-events: none; }
+.w-block:is(:hover, :focus-visible) .w-bubble { display: block; }
+.w-block:focus-visible, .w-info:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+/* The bar behind a name is as long as the time it took. */
+.w-pull { position: relative; display: grid; grid-template-columns: 24px 1fr 76px 72px 44px; gap: 12px; align-items: center; min-height: 32px; padding-left: 8px; font-size: 16px; }
+.w-pull + .w-pull { margin-top: 4px; }
+.w-pull > * { position: relative; }
+.w-pull i { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 8px; background: var(--well); }
+.w-pull .n { text-align: right; font-variant-numeric: tabular-nums; }
+.w-pull .n.soft { color: var(--on-soft); }
+.w-pull b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.w-pull .sw { justify-self: center; margin: 0; background: #b7c1ba; }
+.w-pull .sw[aria-checked="true"] { background: #5a9a80; }
+.w-pull .sw:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+.w-more > summary { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; color: var(--ink); font-size: 15px; list-style: none; cursor: pointer; }
+.w-more > summary::-webkit-details-marker { display: none; }
+.w-more > summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.w-more[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.w-more > summary:focus-visible { outline: 3px solid var(--ink); border-radius: 8px; }
+.w-more > .card { margin-top: 12px; }
+#viewRules .t-link { color: var(--on-soft); font-size: 15px; }
+#viewRules .t-link:hover { color: var(--on); }
+#viewRules .w-note { margin-top: 12px; color: var(--on-soft); font-size: 15px; }
+#viewRules .w-note + .w-note { margin-top: 8px; }
+#viewRules :not(:empty) + .w-note { margin-top: 16px; }
+:root { --on-lost: #bfc6bd; }
+@keyframes tp-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes tp-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="grip"></div>
+  <button class="close" id="closeMap" aria-label="Close time map">×</button>
+  <section class="panel">
+    <div class="tabs" role="tablist" aria-label="Time map views" id="tabs">
+      <button class="tab" role="tab" type="button" id="tabToday" aria-controls="viewToday" aria-selected="true">Today</button>
+      <button class="tab" id="tabForest" type="button" role="tab" aria-controls="viewForest" aria-selected="false" tabindex="-1">Forest</button>
+      <button class="tab" role="tab" type="button" id="tabApps" aria-controls="viewApps" aria-selected="false" tabindex="-1">Topics</button>
+      <button class="tab" role="tab" type="button" id="tabRules" aria-controls="viewRules" aria-selected="false" tabindex="-1">Week</button>
+    </div>
+    <div class="view today" id="viewToday" role="tabpanel" aria-labelledby="tabToday">
+      <section class="n-now">
+        <p class="n-date" id="nDate"></p>
+        <h1 class="n-head"><span id="nHead">Counting your time…</span></h1>
+        <p class="n-next" id="nNext"></p>
+        <div class="n-actions">
+          <button class="n-btn go" id="nFocus" type="button"></button>
+          <div class="t-on" id="tOn" hidden>
+            <div class="t-on-text"><span class="t-live">●</span> Blocking · <span id="tLeft"></span></div>
+            <div class="t-prog" id="tProgWrap"><i id="tProg"></i></div>
+            <button class="t-link" id="tEnd" type="button">end early</button>
+          </div>
+          <button class="n-btn" id="nAdd" type="button">Add a task</button>
+        </div>
+      </section>
+      <div class="card" id="nStory">
+        <div class="card-top d-sums"><h2 class="unseen">Your day</h2><div id="nMost"></div><div id="nLost"></div><p id="nUsual"></p></div>
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="How much of the day to show">
+            <button type="button" id="vShort" aria-pressed="true">In short</button><button type="button" id="vAll" aria-pressed="false">Every visit</button>
+          </div>
+          <p id="vPause"></p>
+          <button class="t-link" type="button" id="vPauseButton"></button>
+        </div>
+        <div id="nDay" role="list" aria-label="Your day in order"></div>
+        <div id="nVisits" hidden></div>
+      </div>
+    </div>
+    <div class="t-card" id="tCard" hidden>
+      <div class="t-card-text">
+        <div class="t-card-title" id="tCardTitle"></div>
+        <div class="t-card-body" id="tCardBody"></div>
+      </div>
+      <div class="t-card-actions">
+        <button class="t-btn blue" id="tAskWork" type="button">Work</button>
+        <button class="t-btn lost" id="tAskDist" type="button">Distraction</button>
+        <button class="t-link" id="tAskSkip" type="button">Skip</button>
+        <button class="t-btn solid" id="tAllow" type="button">Allow</button>
+      </div>
+    </div>
+    <section class="view today" id="viewForest" role="tabpanel" aria-labelledby="tabForest" hidden>
+      <div class="f-month">
+        <div class="f-land" id="fLand"><svg viewBox="0 0 200 200" aria-hidden="true"></svg><div aria-hidden="true"></div></div>
+        <div><h2 id="fMonth"></h2><p id="fHead"></p><ul class="f-tasks" id="fTasks"></ul></div>
+      </div>
+      <div class="card f-next" id="fOpens">
+        <div class="f-ring" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92"/><circle id="fArc" cx="100" cy="100" r="92" pathLength="100" transform="rotate(-90 100 100)"/><circle id="fKnob" cx="100" cy="8" r="10"/></svg>
+          <i class="garden-tree" id="fOpensPlant"></i>
+        </div>
+        <div><small>Next to open</small><h2 id="fOpensName"></h2><p id="fOpensLeft"></p></div>
+      </div>
+      <div class="card"><h2>Your animals</h2><p id="fHerd"></p><ul class="f-plants" id="fAnimals"></ul></div>
+      <div class="card"><h2>Your plants</h2><p>A task under 25 minutes grows a flower. A longer one grows a tree, and more time makes it bigger.</p><div id="fStages"></div></div>
+      <div class="card" id="fBefore"><h2>Past months</h2><div class="f-past" id="fPast"></div></div>
+    </section>
+    <div class="view today" id="viewApps" role="tabpanel" aria-labelledby="tabApps" hidden>
+      <div class="a-range" id="aRange" role="group" aria-label="Which time to show">
+        <button type="button" value="hour">Last hour</button><button type="button" value="day">Today</button><button type="button" value="week">Last 7 days</button>
+      </div>
+      <div class="card">
+        <div class="card-top"><h2>Time by topic</h2><p><span id="aHead"></span> <span id="aLost"></span> <span id="aNext"></span></p></div>
+        <p id="aHint" role="status">Click an app to change its topic, or to say if it is work or a distraction.</p>
+        <div id="aTopics" role="list"></div>
+      </div>
+      <button class="t-link" id="aMore" type="button" hidden></button>
+      <div class="card" id="aWhen" hidden><div class="card-top"><h2>When you lost time</h2><p id="aPeak"></p></div><div class="h-chart" id="aHours" aria-hidden="true"></div></div>
+      <div class="a-past" id="tPast" hidden>
+        <button class="n-btn" id="tPastGo" type="button">Fill in past days</button>
+        <span>Your Mac may remember the days from before Timepass started counting.</span>
+      </div>
+      <form class="t-ask" id="tAskForm" hidden>
+        <input class="t-ask-in" id="tAskIn" type="text" maxlength="500" autocomplete="off"
+               aria-label="Ask about your time" placeholder="Ask about your time: “Where did my afternoon go?”">
+        <button class="t-btn" id="tAskGo" type="submit">Ask</button>
+        <div class="t-answer" id="tAnswer" role="status" hidden></div>
+        <div class="t-ask-note">Sends your app, site and task names to OpenRouter.</div>
+      </form>
+    </div>
+    <div class="view today" id="viewRules" role="tabpanel" aria-labelledby="tabRules" hidden>
+    <div><p class="n-date" id="wDate"></p><h1 class="n-head"><span id="wHead">Counting your time…</span></h1><p class="n-next" id="wNext"></p><div class="w-stats" id="wStats" hidden></div></div>
+    <div class="card w" id="wDo" hidden><div id="wTips"></div><p class="w-note" id="wNoTips">Your best hours are not clear yet.</p></div>
+    <div class="card w" id="wDeep" hidden>
+      <div class="w-title"><h2>Deep work, and what ended it</h2></div>
+      <div class="w-days" id="wLong"></div>
+    </div>
+    <div class="card w" id="wPulls" hidden>
+      <div class="w-title"><h2>What pulled you away</h2><button class="w-info" id="wInfo" type="button" aria-label="About these numbers" aria-controls="wNotes" aria-expanded="false">i</button><span id="wBlockName">Block</span></div>
+      <div id="wPlaces"></div>
+      <div id="wNotes" hidden>
+        <p class="w-note" id="wBlocked">Switched on means blocked during the deep work you add above.</p>
+        <p class="w-note" id="wBoth"></p>
+        <p class="w-note" id="wLeast">You lost at least this much. Before 24 December, videos you watched without touching the Mac were not counted.</p>
+      </div>
+    </div>
+    <details class="w-more" id="wRest"><summary>Rules, year and focus history</summary>
+    <section class="card rules">
+      <div class="rules-head">
+        <h2>Site rules <span class="muted" id="rulesCount"></span></h2>
+        <button class="btn" id="newRule" type="button">New rule</button>
+      </div>
+      <div class="rule-list" id="ruleList"></div>
+      <div class="line muted" id="rulesEmpty">No rules yet. A rule shuts a set of sites for a stretch of the day.</div>
+      <form class="form" id="ruleForm" autocomplete="off">
+        <div class="form-row">
+          <label class="field" style="flex:1"><span>Name</span><input class="in" id="ruleName" maxlength="32" placeholder="Learning"></label>
+          <label class="field"><span>From</span><input class="in" id="ruleFrom" type="time" step="900"></label>
+          <label class="field"><span>To</span><input class="in" id="ruleTo" type="time" step="900"></label>
+          <div class="field"><span>Days</span><div class="days" id="ruleDays"></div></div>
+          <button class="btn quiet" id="ruleWeekdays" type="button">Mon–Fri</button>
+          <button class="btn quiet" id="ruleEveryday" type="button">every day</button>
+        </div>
+        <div class="form-row">
+          <label class="field"><span>What</span><select class="in" id="ruleMode"><option value="allow">Only these sites load</option><option value="deny">Block these sites</option></select></label>
+          <label class="field"><span>When</span><select class="in" id="ruleActivation"><option value="inside">during that window</option><option value="outside">except during that window</option></select></label>
+        </div>
+        <label class="field"><span>Sites</span><div class="sites" id="ruleSites"><input id="ruleSiteInput" placeholder="arxiv.org, youtube.com/shorts …"></div></label>
+        <div class="line muted" id="ruleSummary"></div>
+        <div class="note" id="ruleWarn" hidden></div>
+        <div class="form-row" style="justify-content:flex-end">
+          <button class="btn quiet" id="ruleDelete" type="button">Delete</button>
+          <button class="btn" id="ruleCancel" type="button">Cancel</button>
+          <button class="btn solid" type="submit">Save rule</button>
+        </div>
+      </form>
+    </section>
+    <div class="card"><div class="card-top"><h2 id="yearName"></h2><p><span id="yearLeft"></span> <span id="yearGone"></span></p></div><div class="grid" id="yearGrid"></div></div>
+    <div class="card">
+      <h2 id="dayWinLine"></h2>
+      <div style="display:flex;align-items:center">
+        <div class="hours" id="winCells"></div>
+        <div class="off-hours" id="offCells"></div>
+      </div>
+      <div class="caret-row" id="carets"></div>
+      <div class="number-row" id="hourNumbers"></div>
+    </div>
+    <div class="card forest" id="focusCard">
+      <h2>Focus sessions</h2>
+      <div class="line" id="forestLine"></div>
+      <div class="groves" id="groves"></div>
+      <div class="forest-nav">
+        <button class="navbtn" id="forestPrev" type="button">◀</button>
+        <span class="line muted" id="forestRange"></span>
+        <button class="navbtn" id="forestNext" type="button">▶</button>
+      </div>
+      <div class="line muted" id="forestFauna"></div>
+    </div>
+    </details>
+    </div>
+  </section>
+</main>
+<script src="icons.js"></script>
+<script src="story.js"></script>
+<script src="garden.js"></script>
+<script src="habits.js"></script>
+<script>
+(() => {
+  'use strict';
+  const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const WD = ['Su','M','Tu','W','Th','F','Sa'];
+  const $ = id => document.getElementById(id);
+  const props = () => window.TIMEPASS_PROPS || {};
+  const post = (name, body) => {
+    const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[name];
+    if (handler) handler.postMessage(body);
+  };
+
+  // The native window is sized from this message and from nothing else. Anything
+  // that changes the page's height has to say so, or the new content is simply cut
+  // off at the window edge. Coalesced to one report a frame, because a validation
+  // line appearing under the form would otherwise resize a real window on every
+  // single keystroke.
+  let sizePending = false;
+  const report = () => {
+    if (sizePending) return;
+    sizePending = true;
+    requestAnimationFrame(() => {
+      sizePending = false;
+      const rect = document.querySelector('.stage').getBoundingClientRect();
+      post('timeMapSize', { w: Math.ceil(rect.width), h: Math.ceil(rect.height) });
+    });
+  };
+
+  const dayKey = (year, month, day) => year * 10000 + month * 100 + day;
+  const durationText = minutes => {
+    const value = Math.max(0, Math.round(minutes));
+    const hours = Math.floor(value / 60);
+    const rest = value % 60;
+    return `${hours}h ${String(rest).padStart(2,'0')}m`;
+  };
+  const timeText = minutes => {
+    const value = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    const hour = Math.floor(value / 60);
+    const minute = value % 60;
+    return `${hour % 12 || 12}${minute ? ':' + String(minute).padStart(2,'0') : ''}${hour < 12 ? 'am' : 'pm'}`;
+  };
+
+  function cell(kind, weekend, weekday) {
+    const span = document.createElement('span');
+    span.className = `cell ${kind}${weekend ? ' we' : ''}`;
+    span.textContent = weekday;
+    return span;
+  }
+
+  function renderYear(now, greyWeekends) {
+    const year = now.getFullYear();
+    const currentMonth = now.getMonth();
+    const currentDay = now.getDate();
+    const currentKey = dayKey(year, currentMonth + 1, currentDay);
+    const grid = $('yearGrid');
+    grid.replaceChildren();
+
+    MN.forEach((name, month) => {
+      const row = document.createElement('div');
+      row.className = 'month-row';
+      const label = document.createElement('span');
+      label.className = 'month-name';
+      label.textContent = name;
+      row.appendChild(label);
+
+      const length = new Date(year, month + 1, 0).getDate();
+      const padding = new Date(year, month, 1).getDay();
+      const values = Array.from({ length: padding }, () => ({ kind:'x', weekend:false, weekday:'' }));
+      for (let day = 1; day <= length; day++) {
+        const weekday = new Date(year, month, day).getDay();
+        const key = dayKey(year, month + 1, day);
+        values.push({
+          kind: key < currentKey ? 'h' : key === currentKey ? 'n' : 's',
+          weekend: greyWeekends && (weekday === 0 || weekday === 6),
+          weekday: WD[weekday]
+        });
+      }
+      while (values.length % 7) values.push({ kind:'x', weekend:false, weekday:'' });
+      while (values.length < 42) values.push({ kind:'x', weekend:false, weekday:'' });
+      for (let offset = 0; offset < 42; offset += 7) {
+        const week = document.createElement('span');
+        week.className = 'week';
+        values.slice(offset, offset + 7).forEach(value => week.appendChild(cell(value.kind, value.weekend, value.weekday)));
+        row.appendChild(week);
+      }
+      grid.appendChild(row);
+    });
+  }
+
+  function renderWindow(now, startMinute, endMinute) {
+    const nowMinute = now.getHours() * 60 + now.getMinutes();
+    const length = Math.max(1, Math.ceil((endMinute - startMinute) / 60));
+    const cells = $('winCells');
+    const carets = $('carets');
+    const numbers = $('hourNumbers');
+    cells.replaceChildren();
+    carets.replaceChildren();
+    numbers.replaceChildren();
+
+    for (let index = 0; index < length; index++) {
+      const segmentStart = startMinute + index * 60;
+      const segmentEnd = Math.min(endMinute, segmentStart + 60);
+      const current = nowMinute >= segmentStart && nowMinute < segmentEnd;
+      const past = nowMinute >= segmentEnd;
+      const span = document.createElement('span');
+      span.className = `cell hour-cell ${past ? 'h' : current ? 'n' : 's'}`;
+      const drain = document.createElement('span');
+      drain.className = 'drain';
+      const segmentLength = Math.max(1, segmentEnd - segmentStart);
+      const fraction = past ? 1 : current ? Math.max(0, Math.min(1, (nowMinute - segmentStart) / segmentLength)) : 0;
+      drain.style.width = `${(fraction * 100).toFixed(1)}%`;
+      const label = document.createElement('span');
+      label.className = 'hour-label';
+      span.append(drain, label);
+      cells.appendChild(span);
+
+      const caret = document.createElement('span');
+      caret.className = 'caret';
+      caret.textContent = current ? '▲' : '';
+      carets.appendChild(caret);
+
+      const number = document.createElement('span');
+      number.className = 'hour-number';
+      const hour = Math.floor(segmentStart / 60) % 24;
+      number.textContent = hour % 12 || 12;
+      numbers.appendChild(number);
+    }
+
+    const off = $('offCells');
+    off.replaceChildren();
+    const offStarts = [];
+    for (let minute = endMinute; minute < 1440; minute += 60) offStarts.push(minute);
+    for (let minute = 0; minute < startMinute; minute += 60) offStarts.push(minute);
+    offStarts.forEach(minute => {
+      const current = nowMinute >= minute && nowMinute < minute + 60;
+      const chronologicallyPast = nowMinute >= endMinute ? minute >= endMinute && minute < nowMinute : nowMinute < startMinute && minute < nowMinute;
+      off.appendChild(cell(current ? 'n' : chronologicallyPast ? 'h' : 's', false, ''));
+    });
+
+    const left = Math.max(0, endMinute - nowMinute);
+    // "0h 00m gone" at two in the morning scores a day that has not begun.
+    $('dayWinLine').textContent = nowMinute < startMinute ? `Your day starts in ${durationText(startMinute - nowMinute)}`
+      : left ? `${durationText(left)} left today, until ${timeText(endMinute)}` : 'Your day is done';
+  }
+
+  // ------------------------------------------------------------------- forest
+  // The tree geometry below is deliberately in step with the copy in block.html.
+  // There is no build step and no shared script in the bundle, so it lives twice —
+  // as this page and index.html already keep their own copies of timeText and
+  // durationText. Change one, change the other.
+  const NS = 'http://www.w3.org/2000/svg', RAD = Math.PI / 180;
+  const svg = (n, a) => { const x = document.createElementNS(NS, n);
+    for (const k in (a || {})) x.setAttribute(k, a[k]); return x; };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const hash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 233280; return h; };
+  const stream = seed => { let s = ((seed * 1013 + 71) % 233280 + 233280) % 233280;
+    return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; };
+
+  const SPECIES = [
+    { id:'oak',    len:16.5, taper:.78, spread:32, lean:0, depth:5, leaf:'round',  crown:1.25 },
+    { id:'pine',   len:13.0, taper:.86, spread:14, lean:0, depth:5, leaf:'needle', crown:.70 },
+    { id:'birch',  len:18.0, taper:.74, spread:20, lean:3, depth:4, leaf:'round',  crown:.85 },
+    { id:'fan',    len:15.0, taper:.72, spread:46, lean:2, depth:4, leaf:'frond',  crown:.95 },
+    { id:'banyan', len:14.0, taper:.80, spread:40, lean:0, depth:6, leaf:'round',  crown:1.35 },
+    { id:'acacia', len:17.0, taper:.76, spread:48, lean:0, depth:4, leaf:'flat',   crown:1.30 },
+  ];
+
+  function buildTree(spec, seed, depthBonus, heightFactor) {
+    const rnd = stream(seed), segs = [], leaves = [];
+    const maxD = spec.depth + depthBonus, step = 0.88 / (maxD + 1);
+    (function branch(x, y, ang, len, wid, d) {
+      const birth = Math.max(0, 0.06 + 0.88 * Math.pow(d / (maxD + 1), .85) + (rnd() - .5) * step * .5);
+      const span = step * 1.8;
+      const ex = x + Math.sin(ang * RAD) * len, ey = y - Math.cos(ang * RAD) * len;
+      const bow = (rnd() - .5) * len * .22;
+      const mx = (x + ex) / 2 + Math.cos(ang * RAD) * bow;
+      const my = (y + ey) / 2 + Math.sin(ang * RAD) * bow;
+      segs.push({ x, y, mx, my, ex, ey, wid: Math.max(.55, wid), birth, span });
+      if (d >= maxD) {
+        leaves.push({ x: ex, y: ey, r: spec.crown * (2.1 + rnd() * 1.4), kind: spec.leaf,
+                      ang: ang + (rnd() - .5) * 40,
+                      birth: Math.min(.94, birth + span * .6), span: .26 });
+        return;
+      }
+      const kids = d === 0 ? 1 : (rnd() < .18 ? 3 : 2);
+      for (let k = 0; k < kids; k++) {
+        const side = kids === 1 ? 0 : (k / (kids - 1) - .5) * 2;
+        branch(ex, ey, ang + side * spec.spread * (.6 + rnd() * .8) + spec.lean,
+               len * spec.taper * (.85 + rnd() * .3), wid * .68, d + 1);
+      }
+    })(0, 0, 0, spec.len * heightFactor, 3.4 * (.7 + .3 * heightFactor), 0);
+    const end = Math.max(1e-6,
+      ...segs.map(s => s.birth + s.span), ...leaves.map(l => l.birth + l.span));
+    segs.forEach(s => { s.birth /= end; s.span /= end; });
+    leaves.forEach(l => { l.birth /= end; l.span /= end; });
+    return { segs, leaves, spec };
+  }
+
+  function cutQuad(s, t) {
+    const u = 1 - t;
+    return [s.x + (s.mx - s.x) * t, s.y + (s.my - s.y) * t,
+            u * u * s.x + 2 * u * t * s.mx + t * t * s.ex,
+            u * u * s.y + 2 * u * t * s.my + t * t * s.ey];
+  }
+
+  function leafShape(l) {
+    if (l.kind === 'needle') return svg('path', { class:'leaf', d:'M0 0 l-1.6 3 h3.2 z' });
+    if (l.kind === 'frond') return svg('path', { class:'leaf', d:'M0 0 q4 -1 8 1 q-4 2 -8 -1 z' });
+    if (l.kind === 'flat') return svg('ellipse', { class:'leaf', rx:(l.r*1.6).toFixed(2), ry:(l.r*.45).toFixed(2) });
+    return svg('ellipse', { class:'leaf', rx:l.r.toFixed(2), ry:(l.r*.78).toFixed(2) });
+  }
+
+  /// One finished tree as a <g>, drawn at progress p and never animated here.
+  function treeNode(record) {
+    const minutes = record.active / 60000;
+    const spec = SPECIES[hash(record.name) % SPECIES.length];
+    const heightFactor = .5 + .5 * Math.min(1, Math.log(1 + Math.max(0, minutes) / 15) / Math.log(9));
+    const seed = (hash(record.name) + Math.floor(record.start / 60000)) % 233280;
+    const tree = buildTree(spec, seed, minutes >= 120 ? 2 : minutes >= 60 ? 1 : 0, heightFactor);
+    const alive = record.outcome === 'completed';
+    // A dead tree is your own tree frozen where it stopped, with the canopy taken
+    // off — so how much trunk you see is exactly how far you got. A generic
+    // tombstone would carry no information at all.
+    const p = alive ? 1 : clamp(minutes / Math.max(1, (record.end - record.start) / 60000), .08, .85);
+
+    const g = svg('g', { class: alive ? '' : (record.outcome === 'interrupted' ? 'ghost' : 'stump') });
+    tree.segs.forEach(s => {
+      const t = clamp((p - s.birth) / s.span, 0, 1);
+      if (t <= 0) return;
+      const c = cutQuad(s, t);
+      g.appendChild(svg('path', { class:'seg',
+        d:`M${s.x.toFixed(2)} ${s.y.toFixed(2)}Q${c[0].toFixed(2)} ${c[1].toFixed(2)} ${c[2].toFixed(2)} ${c[3].toFixed(2)}`,
+        'stroke-width': (s.wid * (.55 + .45 * t)).toFixed(2) }));
+    });
+    if (alive) {
+      tree.leaves.forEach(l => {
+        const k = clamp((p - l.birth) / l.span, 0, 1);
+        if (k <= 0) return;
+        const n = leafShape(l);
+        n.setAttribute('opacity', (k * .58).toFixed(3));
+        n.setAttribute('transform', `translate(${l.x.toFixed(2)} ${l.y.toFixed(2)}) rotate(${l.ang.toFixed(1)}) scale(${k.toFixed(3)})`);
+        g.appendChild(n);
+      });
+    } else if (record.outcome === 'userStopped' || record.outcome === 'user_stopped') {
+      // Somebody cut this one. A flat cap across the highest grown limb.
+      let top = null;
+      tree.segs.forEach(s => { if ((p - s.birth) / s.span > 0 && (!top || s.ey < top.ey)) top = s; });
+      if (top) g.appendChild(svg('path', { class:'seg',
+        d:`M${(top.ex-2.2).toFixed(2)} ${top.ey.toFixed(2)}L${(top.ex+2.2).toFixed(2)} ${top.ey.toFixed(2)}`,
+        'stroke-width':'1.2' }));
+    }
+    return g;
+  }
+
+  // Milestones, not drops. Every test reads a number that only ever goes up, so an
+  // animal that has arrived can never leave — there is nothing to persist and
+  // nothing to lose on a bad week. Few, and far apart: a jungle filling in over a
+  // year, not a slot machine.
+  const FAUNA = [
+    { id:'ant',    at:'ground', has:s => s.trees   >= 10,  goal:'10 trees',
+      gap:s => `${10 - s.trees} trees to go` },
+    { id:'beetle', at:'ground', has:s => s.hours   >= 25,  goal:'25h',
+      gap:s => `${Math.ceil(25 - s.hours)}h to go` },
+    { id:'bird',   at:'canopy', has:s => s.streak  >= 5,   goal:'5 weekdays running' },
+    { id:'frog',   at:'ground', has:s => s.hours   >= 100, goal:'100h',
+      gap:s => `${Math.ceil(100 - s.hours)}h to go` },
+    { id:'parrot', at:'canopy', has:s => s.ruleMax >= 50,  goal:'50h in one block' },
+    { id:'snake',  at:'branch', has:s => s.longest >= 180, goal:'one 3h session' },
+    { id:'monkey', at:'canopy', has:s => s.hours   >= 300, goal:'300h',
+      gap:s => `${Math.ceil(300 - s.hours)}h to go` },
+    { id:'tiger',  at:'ground', has:s => s.hours   >= 750, goal:'750h',
+      gap:s => `${Math.ceil(750 - s.hours)}h to go` },
+  ];
+
+  // At 10-16 units these are silhouettes: filled ink, no stroke, no eyes, no
+  // colour, recognisable by outline alone. Origin at the feet.
+  const BEAST = {
+    ant: g => { [[-4,-1.4,1.3],[0,-1.9,1.7],[4,-1.5,1.4]].forEach(c =>
+                  g.appendChild(svg('ellipse',{class:'beast',cx:c[0],cy:c[1],rx:c[2],ry:c[2]*.8})));
+                g.appendChild(svg('path',{class:'beast',d:'M-3 -2.6l-1.4 -2M0 -3.6l0 -2.4M3 -2.6l1.4 -2',
+                  stroke:'currentColor','stroke-width':.5,fill:'none'})) },
+    beetle: g => { g.appendChild(svg('ellipse',{class:'beast',cx:0,cy:-2.6,rx:4.2,ry:2.6}));
+                   g.appendChild(svg('ellipse',{class:'beast',cx:4.4,cy:-2.6,rx:1.6,ry:1.4}));
+                   g.appendChild(svg('path',{class:'beast',d:'M-3 -5l-1 -2M0 -5.2l0 -2.2M3 -5l1 -2',
+                     stroke:'currentColor','stroke-width':.5,fill:'none'})) },
+    bird: g => { g.appendChild(svg('path',{class:'beast',d:'M0 0q1 -4 5 -4.4q4 -.4 5.6 2.6l-4.4 1.6q-2.6 2.4 -5.4 1.2z'}));
+                 g.appendChild(svg('path',{class:'beast',d:'M10.6 -1.8l3.2 -.8l-3 -1.2z'}));
+                 g.appendChild(svg('path',{class:'beast',d:'M-4.4 2.6l4.6 -2.6',stroke:'currentColor','stroke-width':.8,fill:'none'})) },
+    frog: g => { g.appendChild(svg('ellipse',{class:'beast',cx:0,cy:-2.4,rx:4,ry:2.4}));
+                 g.appendChild(svg('circle',{class:'beast',cx:-2.6,cy:-4.6,r:1.1}));
+                 g.appendChild(svg('circle',{class:'beast',cx:.2,cy:-4.8,r:1.1}));
+                 g.appendChild(svg('path',{class:'beast',d:'M3.4 -1q2.6 .4 3 -2.4',stroke:'currentColor','stroke-width':1,fill:'none'})) },
+    parrot: g => { g.appendChild(svg('ellipse',{class:'beast',cx:0,cy:-4,rx:2.6,ry:3.8}));
+                   g.appendChild(svg('circle',{class:'beast',cx:.6,cy:-8,r:1.9}));
+                   g.appendChild(svg('path',{class:'beast',d:'M2.4 -8.4l2.6 .6l-2.4 1.4z'}));
+                   g.appendChild(svg('path',{class:'beast',d:'M-1.4 -1.6l-3.6 5.4',stroke:'currentColor','stroke-width':1.4,fill:'none'})) },
+    snake: g => g.appendChild(svg('path',{class:'beast',d:'M0 0q4 -4 8 -1t8 -1',fill:'none',
+                  stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round'})),
+    monkey: g => { g.appendChild(svg('ellipse',{class:'beast',cx:0,cy:-4,rx:2.8,ry:3.6}));
+                   g.appendChild(svg('circle',{class:'beast',cx:0,cy:-8.4,r:2.2}));
+                   g.appendChild(svg('path',{class:'beast',d:'M2.6 -2.6q4.4 1 3.4 -5.4',stroke:'currentColor','stroke-width':1,fill:'none'}));
+                   g.appendChild(svg('path',{class:'beast',d:'M-2.6 -6l-2.6 3M2.6 -6l2.6 3',stroke:'currentColor','stroke-width':1,fill:'none'})) },
+    tiger: g => { g.appendChild(svg('ellipse',{class:'beast',cx:0,cy:-4.4,rx:6.4,ry:3}));
+                  g.appendChild(svg('circle',{class:'beast',cx:6,cy:-6.4,r:2.4}));
+                  g.appendChild(svg('path',{class:'beast',d:'M-4.6 -1.6l0 1.6M-1.4 -1.6l0 1.6M2 -1.6l0 1.6M4.8 -1.6l0 1.6',
+                    stroke:'currentColor','stroke-width':1.1,fill:'none'}));
+                  g.appendChild(svg('path',{class:'beast',d:'M-6.2 -5.4q-4 -1.4 -3 -4.6',stroke:'currentColor','stroke-width':1.1,fill:'none'})) },
+  };
+
+  const forestSessions = () => Array.isArray(props().sessions) ? props().sessions : [];
+  let forestPage = 0;                       // 0 = the six most recent weeks
+  const GROVE_W = 680, GROVE_H = 62, WEEKS = 6;
+
+  const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+
+  // Quits forfeit their minutes. The stump is symbolic; this is the one real cost,
+  // and it is what stops the stump being free.
+  const isAlive = r => r.outcome === 'completed';
+
+  function forestStats(records) {
+    const live = records.filter(isAlive), byRule = {};
+    const mins = r => Math.max(0, r.active) / 60000;
+    live.forEach(r => { byRule[r.name] = (byRule[r.name] || 0) + mins(r); });
+    // Longest ever run of weekdays with a completed session — longest ever, not
+    // current, precisely so an earned animal cannot be lost on a bad week.
+    const days = [...new Set(live.map(r => { const d = new Date(r.start);
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }))]
+      .map(k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m, d); })
+      .filter(d => d.getDay() !== 0 && d.getDay() !== 6)
+      .sort((a, b) => a - b);
+    let streak = days.length ? 1 : 0, run = streak;
+    for (let i = 1; i < days.length; i++) {
+      // Any gap that is only a weekend keeps the run going.
+      const gap = Math.round((days[i] - days[i - 1]) / 864e5);
+      run = (gap === 1 || (gap === 3 && days[i].getDay() === 1)) ? run + 1 : 1;
+      streak = Math.max(streak, run);
+    }
+    return {
+      trees: live.length,
+      stumps: records.length - live.length,
+      hours: live.reduce((a, r) => a + mins(r), 0) / 60,
+      // Minutes, because the threshold that reads it is written in minutes.
+      longest: live.reduce((a, r) => Math.max(a, mins(r)), 0),
+      // Hours, because its threshold is written in hours. byRule accumulates
+      // minutes, and forgetting this /60 handed out a 50-hour animal for 50
+      // minutes' worth of work.
+      ruleMax: Object.values(byRule).reduce((a, v) => Math.max(a, v), 0) / 60,
+      streak,
+    };
+  }
+
+  function renderForest(now) {
+    const records = forestSessions();
+    const stats = forestStats(records);
+    const groves = $('groves');
+    groves.replaceChildren();
+
+    $('focusCard').hidden = records.length === 0;
+    $('forestLine').textContent = records.length
+      ? `${stats.trees} finished · ${durationText(stats.hours * 60)} focused`
+        + (stats.stumps ? ` · ${stats.stumps} given up` : '')
+      : '';
+
+    const thisMonday = mondayOf(now);
+    const firstShown = new Date(thisMonday);
+    firstShown.setDate(firstShown.getDate() - 7 * (WEEKS - 1 + forestPage * WEEKS));
+
+    // Built oldest first so "the newest week" is unambiguously the last element,
+    // then rendered in reverse so the current week sits at the top where the eye
+    // lands. Keeping those two orders separate is what stops the animals turning
+    // up in a grove from six weeks ago.
+    const weeks = [];
+    for (let i = 0; i < WEEKS; i++) {
+      const from = new Date(firstShown);
+      from.setDate(from.getDate() + 7 * i);
+      const to = new Date(from);
+      to.setDate(to.getDate() + 7);
+      weeks.push({ from, to, records: records.filter(r => r.start >= +from && r.start < +to) });
+    }
+    const newest = weeks.length - 1;
+
+    // Empty weeks are not rows. Six blank strips for a young forest is a wall
+    // of dead paper that doubles the window's height to say "nothing" — show
+    // the weeks that hold trees, and always the current one, so the scene grows
+    // downward as history accumulates instead of starting life full of gaps.
+    const shown = weeks.map((week, index) => ({ week, index }))
+      .filter(({ week, index }) => index === newest || week.records.length);
+
+    shown.slice().reverse().forEach(({ week, index }) => {
+      const row = document.createElement('div');
+      row.className = 'grove';
+      const label = document.createElement('span');
+      label.className = 'grove-label';
+      label.textContent = `${week.from.getDate()} ${MN[week.from.getMonth()]}`;
+      row.appendChild(label);
+
+      const canvas = svg('svg', { width: GROVE_W, height: GROVE_H,
+                                  viewBox: `0 0 ${GROVE_W} ${GROVE_H}` });
+      canvas.appendChild(svg('line', { class:'soil', x1:0, y1:GROVE_H - 4.5,
+                                       x2:GROVE_W, y2:GROVE_H - 4.5 }));
+
+      // Two depth ranks, drawn back first. Crowns overlap freely — the overlap IS
+      // the jungle. A third rank reads as fog rather than as depth.
+      const planted = week.records.slice().sort((a, b) => a.start - b.start);
+      const squeeze = Math.min(1, 24 / Math.max(1, planted.length));
+      const ranked = planted.map((r, i) => ({ r, back: stream(hash(r.name) + i)() < .45, i }));
+      ranked.sort((a, b) => (a.back === b.back) ? a.i - b.i : (a.back ? -1 : 1));
+      // Where the trees actually stand, so the animals can be put among them
+      // rather than out in the weekend, which is always empty.
+      let treeMin = GROVE_W, treeMax = 0;
+
+      ranked.forEach(({ r, back, i }) => {
+        const rnd = stream(hash(r.name) + Math.floor(r.start / 60000));
+        const dayFrac = clamp((r.start - +week.from) / (7 * 864e5), 0, 1);
+        const x = 26 + dayFrac * (GROVE_W - 52) + (rnd() - .5) * 26;
+        treeMin = Math.min(treeMin, x); treeMax = Math.max(treeMax, x);
+        const g = treeNode(r);
+        const scale = (back ? .82 : 1) * squeeze * 1.05;
+        g.setAttribute('transform', `translate(${x.toFixed(1)} ${back ? GROVE_H - 10 : GROVE_H - 6}) scale(${scale.toFixed(3)})`);
+        if (back) g.setAttribute('opacity', '.42');
+        const title = svg('title');
+        title.textContent = `${r.name} · ${new Date(r.start).toLocaleDateString()} · `
+          + `${durationText(Math.max(0, r.active) / 60000)} focused`
+          + (isAlive(r) ? '' : r.outcome === 'interrupted' ? ' · interrupted' : ' · ended early');
+        g.appendChild(title);
+        canvas.appendChild(g);
+      });
+
+      // Animals live in the most recent grove only — the jungle you are in now,
+      // not a museum wall.
+      if (index === newest && forestPage === 0) {
+        const earned = FAUNA.filter(f => f.has(stats));
+        earned.forEach((f, n) => {
+          const rnd = stream(hash(f.id));
+          const g = svg('g');
+          (BEAST[f.id] || (() => {}))(g);
+          // Inside the grove's own span. Scattered across the full width they
+          // ended up standing alone out where the weekend is, which reads as an
+          // animal beside the jungle rather than one living in it.
+          const lo = treeMax > treeMin ? treeMin : 40;
+          const hi = treeMax > treeMin ? treeMax : GROVE_W - 90;
+          const x = lo + rnd() * Math.max(40, hi - lo);
+          const y = f.at === 'ground' ? GROVE_H - 5
+                  : f.at === 'canopy' ? 14 + rnd() * 8
+                  : GROVE_H - 26;
+          g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+          const title = svg('title');
+          title.textContent = `${f.id} · ${f.goal}`;
+          g.appendChild(title);
+          canvas.appendChild(g);
+        });
+      }
+
+      row.appendChild(canvas);
+      groves.appendChild(row);
+    });
+
+    const first = weeks[0].from, last = new Date(weeks[newest].to);
+    last.setDate(last.getDate() - 1);
+    $('forestRange').textContent =
+      `${first.getDate()} ${MN[first.getMonth()]} — ${last.getDate()} ${MN[last.getMonth()]} ${last.getFullYear()}`;
+    $('forestNext').disabled = forestPage === 0;
+    // Nothing older than the first tree, so paging cannot wander into empty years.
+    const oldest = records.length ? Math.min(...records.map(r => r.start)) : +now;
+    $('forestPrev').disabled = +weeks[0].from <= oldest;
+    // No history at all means nothing to page through — the arrows would only
+    // ever say no.
+    document.querySelector('.forest-nav').hidden = records.length === 0;
+    // An empty grove is ~90px of blank soil in a window that is short of height.
+    groves.hidden = records.length === 0;
+    $('forestFauna').hidden = records.length === 0;
+
+    // Name what you have, and exactly one thing you do not, with its distance.
+    // Never a list of everything unearned — that is what makes a gallery of empty
+    // slots feel like a machine asking for another coin.
+    const earned = FAUNA.filter(f => f.has(stats));
+    const next = FAUNA.find(f => !f.has(stats));
+    const names = earned.map(f => f.id).join(' · ') || 'no animals yet';
+    $('forestFauna').textContent = next
+      ? `${names} — next: ${next.id} at ${next.goal}${next.gap ? `, ${next.gap(stats)}` : ''}`
+      : `${names} — the jungle is full`;
+  }
+
+  // ---------------------------------------------------------------- site rules
+  // The enforcement copy of this logic lives in FocusCore/SiteRule.swift and is
+  // the one that counts; everything here is display and editing. Keep the two
+  // agreeing — a rule this page draws as live but Swift does not arm is the worst
+  // failure this feature can have, which is why the Swift side is the tested one.
+  const DAY_ALL = [0,1,2,3,4,5,6], WEEKDAYS = [1,2,3,4,5];
+  let editing = null, draftDays = [], draftSites = [], armDelete = null;
+
+  const newID = () => (window.crypto && window.crypto.randomUUID
+    ? window.crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () =>
+        Math.floor(Math.random() * 16).toString(16))).toUpperCase();
+  const clampMin = (value, fallback) =>
+    Number.isFinite(Number(value)) ? Math.max(0, Math.min(1440, Math.round(Number(value)))) : fallback;
+  const hhmm = minutes => `${String(Math.floor(minutes / 60) % 24).padStart(2,'0')}:${String(minutes % 60).padStart(2,'0')}`;
+  const minutesOf = text => {
+    const [h, m] = String(text || '').split(':').map(Number);
+    return Number.isFinite(h) ? h * 60 + (m || 0) : 0;
+  };
+
+  // Declared after the helpers above, not before: normaliseRules reaches for
+  // clampMin, and a `const` is in its temporal dead zone until its own line runs.
+  // Hoisting only covers the function, never what the function closes over.
+  let rules = normaliseRules(window.TIMEPASS_RULES || []);
+
+  function dateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+  function normaliseRules(input) {
+    return (Array.isArray(input) ? input : []).map(rule => {
+      const window_ = rule.window || {};
+      return {
+        id: String(rule.id || newID()),
+        name: String(rule.name || 'Rule').slice(0, 32),
+        enabled: rule.enabled !== false,
+        window: {
+          startMin: clampMin(window_.startMin, 540),
+          endMin: clampMin(window_.endMin, 720),
+          days: Array.isArray(window_.days) ? DAY_ALL.filter(d => window_.days.includes(d)) : DAY_ALL.slice()
+        },
+        activation: rule.activation === 'outside' ? 'outside' : 'inside',
+        mode: rule.mode === 'allow' ? 'allow' : 'deny',
+        sites: (Array.isArray(rule.sites) ? rule.sites : []).map(s => String(s).trim()).filter(Boolean),
+        blockedApps: Array.isArray(rule.blockedApps) ? rule.blockedApps : [],
+        tracksFocus: rule.tracksFocus === undefined
+          ? rule.activation !== 'outside'
+          : rule.tracksFocus === true,
+        // A rule for one date only, such as the block that comes with planned deep work.
+        ...(/^\d{4}-\d\d-\d\d$/.test(rule.onlyOn) ? { onlyOn: rule.onlyOn } : {})
+      };
+    }).filter(rule => !rule.onlyOn || rule.onlyOn >= dateKey(new Date())).sort((a, b) => a.window.startMin - b.window.startMin);
+  }
+
+  // Mirrors SitePattern.parse, then adds the two checks that parser does not make:
+  // a host with no dot, or one with a space in it, parses cleanly and then matches
+  // nothing for ever. A rule that silently does nothing is worse than one that
+  // refuses to save.
+  const siteOK = raw => {
+    const text = String(raw).trim().replace(/^https?:\/\//i, '');
+    const host = text.split('/')[0].toLowerCase().replace(/^www\./, '');
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(host);
+  };
+
+  // `activation` inverts the hours; `days` still scopes the whole rule, which is
+  // what stops an inverted rule being STRICTER on its off days. Half-open, and a
+  // window whose end is at or before its start wraps past midnight.
+  function coversDay(w, day) {
+    if (!w.days.length || w.startMin === w.endMin) return false;
+    if (w.days.includes(day)) return true;
+    return w.startMin > w.endMin && w.days.includes((day + 6) % 7);
+  }
+  function inWindow(w, minute, day) {
+    if (w.startMin === w.endMin || !w.days.length) return false;
+    if (w.startMin < w.endMin) return w.days.includes(day) && minute >= w.startMin && minute < w.endMin;
+    return (w.days.includes(day) && minute >= w.startMin)
+        || (w.days.includes((day + 6) % 7) && minute < w.endMin);
+  }
+  function ruleActive(rule, now) {
+    if (!rule.enabled || (rule.onlyOn && rule.onlyOn !== dateKey(now))) return false;
+    const day = now.getDay(), minute = now.getHours() * 60 + now.getMinutes();
+    if (!coversDay(rule.window, day)) return false;
+    return inWindow(rule.window, minute, day) !== (rule.activation === 'outside');
+  }
+
+  const dayText = days =>
+    days.length === 7 ? 'every day'
+    : days.length === 5 && WEEKDAYS.every(d => days.includes(d)) ? 'Mon–Fri'
+    : days.length ? days.slice().sort().map(d => WD[d]).join(' ') : 'never';
+  const siteText = (list, max) => list.length
+    ? list.slice(0, max).join(', ') + (list.length > max ? ` +${list.length - max}` : '')
+    : '—';
+
+  // The 2x2 of mode by activation is the one genuinely ambiguous thing in the
+  // model, so the form says out loud what it is about to do.
+  function ruleSentence(rule) {
+    const span = `${timeText(rule.window.startMin)}–${timeText(rule.window.endMin)}`;
+    const when = `${rule.onlyOn ? `only on ${new Date(`${rule.onlyOn}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')}` : dayText(rule.window.days)}, ${rule.activation === 'outside' ? 'outside' : 'inside'} ${span}`;
+    const apps = rule.blockedApps.length;
+    return rule.mode === 'allow'
+      ? `${when}: nothing loads but ${rule.sites.join(', ') || '— nothing at all, the whole web is shut'}.`
+      : `${when}: ${rule.sites.length ? `${rule.sites.join(', ')} will not load` : apps ? '' : '— no sites, so this rule does nothing'}${rule.sites.length && apps ? ' and ' : ''}${apps ? `${apps === 1 ? '1 app' : `${apps} apps`} will not open` : ''}.`;
+  }
+
+  function renderRules(now) {
+    const list = $('ruleList');
+    list.replaceChildren();
+    rules.forEach(rule => {
+      const row = document.createElement('div');
+      row.className = 'rule' + (rule.enabled ? '' : ' off');
+
+      const sw = document.createElement('button');
+      sw.type = 'button'; sw.className = 'sw'; sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(rule.enabled));
+      sw.setAttribute('aria-label', `${rule.name} on`);
+      sw.onclick = () => { rule.enabled = !rule.enabled; commitRules(); };
+
+      // One name, one sentence. The three-column form — "2:18a–2:25a Sa ·
+      // block example.com" — asked the reader to reassemble the rule in their
+      // head; ruleSentence already says the whole thing in English, so say it.
+      const text = document.createElement('div');
+      text.className = 'rule-text';
+      const name = document.createElement('span');
+      name.className = 'rule-title';
+      if (ruleActive(rule, now)) {
+        const dot = document.createElement('span');
+        dot.className = 'rule-live'; dot.textContent = '● ';
+        name.appendChild(dot);
+        name.appendChild(document.createTextNode(rule.name + ' — active now'));
+      } else {
+        name.appendChild(document.createTextNode(rule.name + (rule.enabled ? '' : ' — off')));
+      }
+      const desc = document.createElement('span');
+      desc.className = 'rule-desc';
+      desc.textContent = ruleSentence(rule);
+      text.append(name, desc);
+
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.className = 'icon'; edit.append(shape(Icons.shapes.edit, 256)); edit.title = 'Edit';
+      edit.onclick = () => openRule(rule);
+
+      // Deleting is not undoable and there is nowhere to put a dialog, so the
+      // button asks by changing rather than by interrupting.
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon del' + (armDelete === rule.id ? ' arm' : '');
+      del.append(shape(Icons.shapes.remove, 256));
+      if (armDelete === rule.id) del.append('?');
+      del.title = armDelete === rule.id ? 'Click again to delete' : 'Delete';
+      del.onclick = () => {
+        if (armDelete !== rule.id) { armDelete = rule.id; renderRules(new Date()); return; }
+        rules = rules.filter(r => r.id !== rule.id);
+        if (editing === rule.id) closeRule();
+        armDelete = null; commitRules();
+      };
+      del.onblur = () => { if (armDelete === rule.id) { armDelete = null; renderRules(new Date()); } };
+
+      row.append(sw, text, edit, del);
+      list.appendChild(row);
+    });
+
+    const on = rules.filter(r => r.enabled).length;
+    $('rulesCount').textContent = rules.length
+      ? (on === rules.length ? `· ${on} on` : `· ${on} of ${rules.length} on`) : '';
+    $('rulesEmpty').hidden = rules.length > 0;
+  }
+
+  function openRule(rule) {
+    editing = rule ? rule.id : '';
+    draftDays = rule ? rule.window.days.slice() : WEEKDAYS.slice();
+    draftSites = rule ? rule.sites.slice() : [];
+    $('ruleName').value = rule ? rule.name : '';
+    $('ruleFrom').value = hhmm(rule ? rule.window.startMin : 9 * 60);
+    $('ruleTo').value = hhmm(rule ? rule.window.endMin : 12 * 60);
+    $('ruleMode').value = rule ? rule.mode : 'allow';
+    $('ruleActivation').value = rule ? rule.activation : 'inside';
+    $('ruleSiteInput').value = '';
+    $('ruleDelete').style.visibility = rule ? 'visible' : 'hidden';
+    warn(''); paintDays(); paintSites();
+    $('ruleForm').classList.add('open');
+    // A text field inside a WKWebView does not reliably make a borderless panel
+    // key on click, so ask for it explicitly.
+    post('timeMapAction', { action: 'focus' });
+    requestAnimationFrame(() => { $('ruleName').focus(); report(); });
+  }
+  function closeRule() { editing = null; armDelete = null; $('ruleForm').classList.remove('open'); report(); }
+  const warn = text => { const n = $('ruleWarn'); n.textContent = text; n.hidden = !text; report(); };
+
+  function draftFromForm() {
+    const existing = rules.find(r => r.id === editing);
+    const activation = $('ruleActivation').value === 'outside' ? 'outside' : 'inside';
+    return {
+      id: editing || newID(),
+      name: $('ruleName').value.trim().slice(0, 32),
+      enabled: existing ? existing.enabled : true,
+      window: {
+        startMin: minutesOf($('ruleFrom').value),
+        endMin: minutesOf($('ruleTo').value),
+        days: draftDays.slice().sort((a, b) => a - b)
+      },
+      activation,
+      mode: $('ruleMode').value === 'allow' ? 'allow' : 'deny',
+      sites: draftSites.slice(),
+      blockedApps: existing ? existing.blockedApps : [],
+      // A window you sit down to do is work and grows a tree; a guardrail you
+      // live inside enforces but is not an achievement.
+      tracksFocus: existing ? existing.tracksFocus : activation === 'inside',
+      // Other days picked by hand make it a weekly rule.
+      ...(existing && existing.onlyOn && String(existing.window.days) === String(draftDays) ? { onlyOn: existing.onlyOn } : {})
+    };
+  }
+  const paintSummary = () => { $('ruleSummary').textContent = ruleSentence(draftFromForm()); };
+
+  function submitRule(event) {
+    event.preventDefault();
+    commitPendingSite();
+    const draft = draftFromForm(), bad = draft.sites.filter(s => !siteOK(s));
+    if (!draft.name) return warn('Give the rule a name.');
+    if (!draft.window.days.length) return warn('Pick at least one day.');
+    if (draft.window.startMin === draft.window.endMin) return warn('That window has no length.');
+    if (bad.length) return warn(`No host in ${bad.map(s => `“${s}”`).join(', ')}. Write it like arxiv.org or youtube.com/shorts.`);
+    if (draft.mode === 'allow' && !draft.sites.length)
+      return warn('An allow-list with no sites shuts the entire web. Add a site, or switch to “Block these sites”.');
+
+    const at = rules.findIndex(r => r.id === draft.id);
+    if (at >= 0) rules[at] = draft; else rules.push(draft);
+    rules.sort((a, b) => a.window.startMin - b.window.startMin);
+    closeRule(); commitRules();
+  }
+
+  function commitRules() { post('siteRules', { action: 'save', rules }); render(); paintWeek(); }
+
+  function paintSites() {
+    const box = $('ruleSites'), input = $('ruleSiteInput');
+    [...box.querySelectorAll('.chip')].forEach(node => node.remove());
+    draftSites.forEach((raw, index) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (siteOK(raw) ? '' : ' bad');
+      chip.textContent = raw;
+      if (!siteOK(raw)) chip.title = 'No host in this — it would never match anything. Write it like arxiv.org.';
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove ${raw}`);
+      x.onclick = () => { draftSites.splice(index, 1); paintSites(); };
+      chip.appendChild(x);
+      box.insertBefore(chip, input);
+    });
+    paintSummary();
+  }
+  function commitPendingSite() {
+    const input = $('ruleSiteInput');
+    input.value.split(',').map(s => s.trim()).filter(Boolean)
+      .forEach(s => { if (!draftSites.includes(s)) draftSites.push(s); });
+    input.value = '';
+    paintSites();
+  }
+  const paintDays = () => [...$('ruleDays').children]
+    .forEach((node, index) => node.setAttribute('aria-pressed', String(draftDays.includes(index))));
+
+  function wireRules() {
+    WD.forEach((label, index) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'day'; button.textContent = label;
+      button.onclick = () => {
+        const at = draftDays.indexOf(index);
+        if (at >= 0) draftDays.splice(at, 1); else draftDays.push(index);
+        paintDays(); paintSummary();
+      };
+      $('ruleDays').appendChild(button);
+    });
+    $('newRule').onclick = () => openRule(null);
+    $('ruleCancel').onclick = closeRule;
+    $('ruleDelete').onclick = () => {
+      rules = rules.filter(r => r.id !== editing);
+      closeRule(); commitRules();
+    };
+    $('ruleWeekdays').onclick = () => { draftDays = WEEKDAYS.slice(); paintDays(); paintSummary(); };
+    $('ruleEveryday').onclick = () => { draftDays = DAY_ALL.slice(); paintDays(); paintSummary(); };
+    $('ruleForm').addEventListener('submit', submitRule);
+    ['ruleName','ruleFrom','ruleTo','ruleMode','ruleActivation'].forEach(id => { $(id).oninput = paintSummary; });
+    // A lone text input in a form submits on Enter whether that was meant or not,
+    // so the site field takes Enter for itself.
+    $('ruleSiteInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); commitPendingSite(); }
+      else if (event.key === 'Backspace' && !event.target.value && draftSites.length) {
+        draftSites.pop(); paintSites();
+      }
+    });
+    $('ruleSiteInput').addEventListener('blur', commitPendingSite);
+    const page = step => () => { forestPage = Math.max(0, forestPage + step); render(); };
+    $('forestPrev').onclick = page(1);
+    $('forestNext').onclick = page(-1);
+    document.addEventListener('keydown', event => {
+      if (tab === 'rules' && event.key === '[') { page(1)(); return; }
+      if (tab === 'rules' && event.key === ']') { page(-1)(); return; }
+      if (event.key !== 'Escape') return;
+      if (editing !== null) closeRule(); else post('timeMapAction', { action: 'close' });
+    });
+  }
+
+  // -------------------------------------------------------------------- today
+  // Swift owns the counting; this only draws what it is handed and posts back
+  // the user's answers. Names are window titles, hostnames and task names, so
+  // they are untrusted and only ever reach the page through textContent.
+  const KINDS = ['work', 'break', 'personal', 'distraction', 'unsorted'];
+  const KIND_WORD = { work: 'Work', break: 'Planned break', personal: 'Personal', distraction: 'Distraction', unsorted: 'Not sorted' };
+  const RANGES = ['hour', 'day', 'week'];
+  const RANGE_TEXT = {
+    hour: { when: 'in the last hour', empty: 'Nothing recorded in the last hour.' },
+    day: { when: 'today', empty: 'Just started counting. Check back in 10 minutes.' },
+    week: { when: 'in the last 7 days', empty: 'Nothing counted this week yet.' }
+  };
+  const APPS_HINT = 'Click an app to change its topic, or to say if it is work or a distraction.';
+  const TOPICS_SHOWN = 6, APPS_SHOWN = 4;
+  let stRaw = null, stView = null, stAsk = null, stKey = '';
+  let range = 'day', showAllTopics = false, openItem = '', focusPlan = { minutes: 25, task: '' };
+  const openTopics = new Set();
+  // Optimistic answers, kept until a push agrees or a minute has passed, so a
+  // push that left Swift before the click cannot flip the control back.
+  const kindOverrides = new Map(), topicOverrides = new Map();
+  // A choice of topic is for the whole app or site, not for one verdict on it.
+  const plainKey = key => key.split('#')[0];
+  // YouTube and the like are sorted page by page: such a key ends in its topic.
+  const byPage = key => /#[^/]*\//.test(key);
+  const topicOverride = key => byPage(key) ? undefined : topicOverrides.get(plainKey(key));
+  const skippedAsks = new Set();
+  let blockOverride = null;
+
+  const secs = v => Math.max(0, Number(v) || 0);
+  const { TOPIC_COLOR, AWAY, UNSAVED, placeName, readItem, readLog, addTo, ranked, tellDay } = window.Story;
+  const kindOf = k => KINDS.includes(k) ? k : 'unsorted';
+  const arr = v => Array.isArray(v) ? v : [];
+  const minuteOfDay = d => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  const sumKinds = t => KINDS.reduce((sum, k) => sum + (t[k] || 0), 0);
+  // "25m" for amounts; "25 min" where it is read as a sentence.
+  const fmtC = s => {
+    const m = Math.round(secs(s) / 60);
+    if (m < 1) return s > 0 ? '<1m' : '0m';
+    if (m < 60) return `${m}m`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? `${h}h ${r}m` : `${h}h`;
+  };
+  const fmtMin = minutes => minutes < 59.5 ? `${Math.max(1, Math.round(minutes))} min` : fmtC(minutes * 60);
+  const joinAnd = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0];
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const normTotals = t => ({ work: secs(t && t.work), break: secs(t && t.break), personal: secs(t && t.personal), distraction: secs(t && t.distraction), unsorted: secs(t && t.unsorted) });
+  const normItem = i => ({ ...readItem(i), seconds: secs(i.seconds) });
+  function normRange(r) {
+    r = r && typeof r === 'object' ? r : {};
+    const log = readLog(r), totals = normTotals(r.totals);
+    let items = arr(r.items).filter(i => i && i.key).map(normItem);
+    // Where the day is told in order, its sums come from the same record, so a
+    // total always agrees with the rows under it.
+    if (log.length) {
+      const seconds = new Map(), known = new Map(items.map(i => [i.key, i]));
+      log.forEach(x => addTo(seconds, x.key, (x.end - x.start) * 60));
+      items = [...seconds].map(([key, sum]) => ({ ...(known.get(key) || normItem(log.find(x => x.key === key))), seconds: sum }));
+      KINDS.forEach(kind => { totals[kind] = items.filter(i => i.kind === kind).reduce((sum, i) => sum + i.seconds, 0); });
+    }
+    return {
+      totals, log, items: items.sort((x, y) => y.seconds - x.seconds),
+      unsaved: arr(r.unsaved).filter(x => Array.isArray(x) && x[1] > x[0]), exactFrom: Number(r.exactFrom) || 0,
+      pulls: String((r.pulls && r.pulls.text) || '')
+    };
+  }
+
+  function normaliseScreenTime(input) {
+    const d = input && typeof input === 'object' ? input : {};
+    const n = d.now && typeof d.now === 'object' ? d.now : null;
+    const b = d.blocker || {}, a = d.ask;
+    // An older Swift sends one day's worth at the top level; read it as the Day.
+    const ranges = d.ranges && typeof d.ranges === 'object' ? d.ranges
+      : { day: { totals: d.totals, items: d.items, reading: d.reading } };
+    return {
+      tracking: d.tracking !== false,
+      now: n && {
+        key: String(n.key || ''), name: String(n.name || n.app || 'something'),
+        kind: kindOf(n.kind), minutes: secs(n.minutes),
+        plan: n.plan ? String(n.plan) : '', planEnd: Number.isFinite(n.planEnd) ? n.planEnd : null
+      },
+      ranges: { hour: normRange(ranges.hour), day: normRange(ranges.day), week: normRange(ranges.week) },
+      plan: arr(d.plan).filter(p => p && Number.isFinite(Number(p.start)) && Number(p.end) > Number(p.start))
+        .map(p => ({ start: Number(p.start), end: Number(p.end), name: String(p.name || 'Untitled task'), done: p.done === true,
+                     work: secs(p.work), break: secs(p.break), personal: secs(p.personal), distraction: secs(p.distraction), unsorted: secs(p.unsorted) })),
+      forest: arr(d.forest).map(m => ({ name: String(m.name || ''), trees: arr(m.trees).map(x => ({ name: String(x.name || 'Untitled task'), color: String(x.color || ''),
+        minutes: secs(x.minutes), day: String(x.day || ''), dead: x.dead === true })) })),
+      ask: a && a.key ? { key: String(a.key), name: String(a.name || a.key), seconds: secs(a.seconds) } : null,
+      blocker: { active: b.active === true, endsAt: Number(b.endsAt) || 0, startedAt: Number(b.startedAt) || 0,
+        targets: arr(b.targets).map(String).filter(Boolean) },
+      pausedUntil: Number(d.pausedUntil) || 0, sendsPageNames: d.sendsPageNames !== false,
+      keptOut: arr(d.keptOut).filter(x => x && x.key).map(x => ({ key: String(x.key), name: String(x.name || x.key) })),
+      noPageNames: arr(d.noPageNames).map(String), chats: arr(d.chats).map(String),
+      needsAccess: arr(d.needsAccess).map(String).filter(Boolean),
+      // The tasks of the days to come, and which of them the Week page added.
+      ahead: Object.fromEntries(Object.entries(d.ahead || {}).map(([day, plan]) => [day, arr(plan).map(p => ({ start: Number(p.start), end: Number(p.end) }))])),
+      added: arr(d.added).map(String),
+      askWeek: arr(d.askWeek).filter(x => x && x.key).map(x => ({ key: String(x.key), name: String(x.name || x.key), seconds: secs(x.seconds) })),
+      canAsk: d.canAsk === true, canImport: d.canImport === true
+    };
+  }
+
+  function withOverrides(raw) {
+    const v = JSON.parse(JSON.stringify(raw));
+    RANGES.forEach(name => {
+      const r = v.ranges[name];
+      r.items.forEach(item => {
+        const o = kindOverrides.get(item.key);
+        if (!o || o.kind === item.kind) return;
+        r.totals[item.kind] = Math.max(0, r.totals[item.kind] - item.seconds);
+        r.totals[o.kind] += item.seconds;
+        item.kind = o.kind;
+      });
+      r.log.forEach(x => { if (kindOverrides.has(x.key)) x.kind = kindOverrides.get(x.key).kind; });
+      [...r.items, ...r.log].forEach(x => { x.topic = topicOverride(x.key)?.topic || x.topic; });
+    });
+    const nowOverride = v.now && kindOverrides.get(v.now.key);
+    if (nowOverride) v.now.kind = nowOverride.kind;
+    const open = q => !skippedAsks.has(q.key) && !kindOverrides.has(q.key);
+    if (v.ask && !open(v.ask)) v.ask = null;
+    v.askWeek = v.askWeek.filter(open);
+    if (blockOverride && !v.blocker.active) {
+      Object.assign(v.blocker, { active: true, startedAt: blockOverride.at, endsAt: blockOverride.endsAt });
+    }
+    return v;
+  }
+
+  function setScreenTime(input) {
+    stRaw = normaliseScreenTime(input);
+    const now = Date.now();
+    kindOverrides.forEach((o, key) => {
+      const items = RANGES.map(name => stRaw.ranges[name].items.find(i => i.key === key)).filter(Boolean);
+      if ((items.length && items.every(i => i.kind === o.kind)) || now - o.at > 60000) kindOverrides.delete(key);
+    });
+    topicOverrides.forEach((o, plain) => {
+      const items = RANGES.flatMap(name => stRaw.ranges[name].items).filter(i => plainKey(i.key) === plain && !byPage(i.key));
+      if ((items.length && items.every(i => i.topic === o.topic)) || now - o.at > 60000) topicOverrides.delete(plain);
+    });
+    if (blockOverride && (stRaw.blocker.active || now - blockOverride.at > 20000)) blockOverride = null;
+    paintToday();
+  }
+
+  function setKind(key, kind) {
+    kindOverrides.set(key, { kind, at: Date.now() });
+    skippedAsks.add(key);
+    post('screenTime', { action: 'kind', key, kind });
+    paintToday();
+  }
+
+  function setTopic(key, topic) {
+    topicOverrides.set(plainKey(key), { topic, at: Date.now() });
+    post('screenTime', { action: 'topic', key: plainKey(key), topic });
+    paintToday();
+  }
+
+  function startBlock(minutes, task) {
+    post('screenTime', { action: 'block', minutes, task });
+    blockOverride = { at: Date.now(), endsAt: Date.now() + minutes * 60000 };
+    paintToday();
+    $('tEnd').focus({ preventScroll: true });
+  }
+
+  function paintToday() {
+    if (!stRaw) return;
+    const v = withOverrides(stRaw);
+    const key = JSON.stringify(v) + range + showAllTopics + openItem + [...openTopics];
+    if (key === stKey) return;
+    stKey = key;
+    stView = v;
+    const focused = document.activeElement;
+    const r = v.ranges[range];
+    paintCard(v);
+    paintApps(v, r);
+    paintWeek();
+    paintClock(new Date());
+    if (focused && focused !== document.activeElement && focused.isConnected && focused.offsetParent) {
+      focused.focus({ preventScroll: true });
+    }
+    report();
+  }
+
+  // Only ever one card: a question that needs an answer, or a browser that must be
+  // allowed. Both decide how good the counting is, so both pages ask.
+  function paintCard(v) {
+    const browsers = v.needsAccess, isWeek = tab === 'apps' && range === 'week';
+    stAsk = (isWeek && v.askWeek[0]) || v.ask;
+    const mode = !v.tracking || tab === 'rules' ? '' : stAsk ? 'ask' : browsers.length ? 'access' : '';
+    $('tCard').hidden = !mode;
+    ['tAskWork', 'tAskDist', 'tAskSkip'].forEach(id => { $(id).hidden = mode !== 'ask'; });
+    $('tAllow').hidden = mode !== 'access';
+    if (mode === 'ask') {
+      $('tCardTitle').textContent = `Is ${stAsk.name} work or a distraction?`;
+      $('tCardBody').textContent = stAsk.seconds < 60 ? '' : isWeek && v.askWeek[0]
+        ? `${fmtC(stAsk.seconds)} this week${v.askWeek.length > 1 ? ` · ${v.askWeek.length} left to sort` : ''}`
+        : `${fmtC(stAsk.seconds)} on it today`;
+    } else if (mode === 'access') {
+      $('tCardTitle').textContent = browsers.length > 1
+        ? `${joinAnd(browsers)} are open, but I can't see which websites.`
+        : `${browsers[0]} is open, but I can't see which website.`;
+      $('tCardBody').textContent = 'Allow it, and each website is counted on its own.';
+    }
+    $('tCardBody').hidden = !$('tCardBody').textContent;
+  }
+
+  // ---------------------------------------------------------------- the Apps page
+  const shape = (path, size, color) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    node.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    node.setAttribute('aria-hidden', 'true');
+    node.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    node.firstChild.setAttribute('d', path);
+    node.firstChild.setAttribute('fill', color || 'currentColor');
+    return node;
+  };
+  const topicName = name => name === 'Other' ? 'Everything else' : name;
+  function topicIcon(name) {
+    const tile = el('span', 'a-icon');
+    tile.style.setProperty('--topic', TOPIC_COLOR[name] || TOPIC_COLOR.Other);
+    tile.append(shape(Icons.shapes[name] || Icons.shapes.Other, 256));
+    return tile;
+  }
+  // The brand of "mail.google.com" is Gmail; of "web.whatsapp.com", WhatsApp.
+  const HOST_BRAND = { 'mail.google.com': 'gmail', 'docs.google.com': 'googledocs', 'calendar.google.com': 'googlecalendar',
+    'drive.google.com': 'googledrive', 'meet.google.com': 'googlemeet', 'gemini.google.com': 'googlegemini', 'chatgpt.com': 'openai',
+    'twitter.com': 'x', 't.me': 'telegram' };
+  function brandOf(name) {
+    const plain = name.split(' · ')[0].toLowerCase();
+    const slug = HOST_BRAND[plain] || placeName(plain).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return Object.hasOwn(Icons.brands, slug) ? Icons.brands[slug] : null;
+  }
+  // A Mac app shows its own icon, handed over by the app itself. A website shows
+  // its brand if we carry it, else its first letter: asking the site for one would tell
+  // it we are here.
+  function itemIcon(item) {
+    const box = el('span', 'a-app'), brand = brandOf(item.name);
+    const drawn = () => {
+      const letter = !brand && !item.app;
+      box.replaceChildren(brand ? shape(brand[1], 24, brand[0]) : letter ? ([...placeName(item.name).replace(/^The /, '').trim()][0] || '?').toUpperCase() : shape(Icons.shapes.app, 256));
+      box.classList.toggle('letter', letter);
+      box.classList.toggle('brand', !!brand);
+    };
+    if (!item.app) { drawn(); return box; }
+    const image = el('img');
+    image.alt = '';
+    image.onerror = drawn;
+    image.src = `timepass-icon://app/${encodeURIComponent(item.app)}`;
+    box.append(image);
+    return box;
+  }
+
+  function paintApps(v, r) {
+    const { when, empty } = RANGE_TEXT[range], topics = new Map();
+    r.items.forEach(item => {
+      const topic = topics.get(item.topic) || { name: item.topic, seconds: 0, lost: 0, items: [] };
+      topic.seconds += item.seconds;
+      if (item.kind === 'distraction') topic.lost += item.seconds;
+      topic.items.push(item);
+      topics.set(item.topic, topic);
+    });
+    const rows = v.tracking ? [...topics.values()].sort((a, b) => (a.name === 'Other') - (b.name === 'Other') || b.seconds - a.seconds) : [];
+    const lost = r.totals.distraction;
+    $('aHead').textContent = !v.tracking ? 'Time tracking is off.' : rows.length ? `${fmtC(sumKinds(r.totals))} ${when}.` : empty;
+    $('aLost').textContent = rows.length && lost >= 60 ? `You lost ${fmtC(lost)}.` : '';
+    const places = new Map();
+    r.items.filter(i => i.kind === 'distraction').forEach(i => places.set(placeName(i.name), (places.get(placeName(i.name)) || 0) + i.seconds));
+    const worst = [...places].sort((a, b) => b[1] - a[1])[0];
+    $('aNext').textContent = !v.tracking ? 'Right-click the panel → My time today to turn it on.'
+      : !rows.length ? '' : lost < 60 || !worst ? 'Nothing lost to distractions.'
+      : `${worst[0]} took ${fmtC(worst[1])} of it.${r.pulls ? ` ${r.pulls}` : ''}`;
+    [...$('aRange').children].forEach(button => button.setAttribute('aria-pressed', String(button.value === range)));
+
+    const most = Math.max(...rows.map(t => t.seconds)), shown = showAllTopics ? rows : rows.slice(0, TOPICS_SHOWN);
+    const held = document.activeElement && document.activeElement.dataset.at;
+    $('aTopics').replaceChildren(...shown.map(topic => topicRow(topic, most, rows.length)));
+    // The rows are drawn afresh, so the keyboard is put back where it was.
+    if (held) [...$('aTopics').querySelectorAll('[data-at]')].find(node => node.dataset.at === held)?.focus({ preventScroll: true });
+    $('aHint').hidden = !rows.length;
+    paintHours(v, r);
+    $('aMore').hidden = rows.length <= TOPICS_SHOWN;
+    $('aMore').textContent = showAllTopics ? 'show fewer' : `show all ${rows.length}`;
+    $('aMore').setAttribute('aria-expanded', String(showAllTopics));
+    $('tAskForm').hidden = !v.canAsk;
+    $('tPast').hidden = !(v.canImport && range === 'week');
+  }
+
+  // Minutes lost in each hour of today. The last days are on the Week page.
+  function paintHours(v, r) {
+    const hours = Array.from({ length: 24 }, (_, hour) => r.log.filter(x => x.kind === 'distraction')
+      .reduce((sum, x) => sum + Math.max(0, Math.min(x.end, hour * 60 + 60) - Math.max(x.start, hour * 60)) * 60, 0));
+    const most = Math.max(...hours), at = hours.indexOf(most);
+    $('aWhen').hidden = !v.tracking || range !== 'day' || most < 600;
+    if ($('aWhen').hidden) return;
+    $('aPeak').textContent = `The most around ${timeText(at * 60)}: ${fmtC(most)}.`;
+    const step = [5, 10, 15, 30, 60, 120, 240].find(minutes => minutes * 4 >= most / 60) || Math.ceil(most / 14400) * 60, top = step * 4 * 60;
+    const lines = [0, 1, 2, 3, 4].map(index => {
+      const line = el('div', 'h-line');
+      line.style.bottom = `${index * 25}%`;
+      line.append(el('span', '', index ? fmtC(index * step * 60) : '0'));
+      return line;
+    });
+    const bars = el('div', 'h-bars');
+    bars.append(...hours.map((seconds, hour) => {
+      const cell = el('i', seconds < 30 ? 'none' : '');
+      cell.style.height = `${seconds / top * 100}%`;
+      if (hour % 6 === 0) cell.append(el('span', '', timeText(hour * 60)));
+      return cell;
+    }));
+    $('aHours').replaceChildren(...lines, bars);
+  }
+
+  function topicRow(topic, most, count) {
+    const row = el('div', 'a-topic'), bar = el('div', 'a-bar'), apps = el('div', 'a-apps');
+    row.setAttribute('role', 'listitem');
+    const part = (seconds, color) => {
+      const node = el('i');
+      node.style.width = `${seconds / most * 100}%`;
+      node.style.background = color;
+      return node;
+    };
+    if (topic.seconds - topic.lost > 0) bar.append(part(topic.seconds - topic.lost, TOPIC_COLOR[topic.name]));
+    if (topic.lost > 0) bar.append(part(topic.lost, 'var(--lost)'));
+    const time = el('span', 'a-time', fmtC(topic.seconds));
+    if (topic.lost >= 60) time.prepend(el('span', 'bad', topic.seconds - topic.lost < 60 ? 'all lost' : `${fmtC(topic.lost)} lost`));
+
+    const limit = count === 1 ? 12 : APPS_SHOWN, open = openTopics.has(topic.name);
+    const shown = open || topic.items.length <= limit + 1 ? topic.items : topic.items.slice(0, limit);
+    apps.append(...shown.map(item => {
+      const chip = el('button', 'a-chip' + (item.kind === 'distraction' ? ' lost' : ''));
+      chip.type = 'button';
+      chip.dataset.at = `item ${item.key}`;
+      chip.title = `${item.name} counts as ${KIND_WORD[item.kind].toLowerCase()}. Click to change that or its topic.`;
+      chip.setAttribute('aria-expanded', String(openItem === item.key));
+      chip.append(itemIcon(item), el('b', '', item.name), el('span', '', fmtC(item.seconds)));
+      chip.onclick = () => { $('aHint').textContent = APPS_HINT; openItem = openItem === item.key ? '' : item.key; paintToday(); };
+      return chip;
+    }));
+    if (shown.length < topic.items.length || open) {
+      const more = el('button', 't-link', open ? 'show fewer' : `${topic.items.length - shown.length} more`);
+      more.type = 'button';
+      more.dataset.at = `more ${topic.name}`;
+      more.onclick = () => { if (!openTopics.delete(topic.name)) openTopics.add(topic.name); paintToday(); };
+      apps.append(more);
+    }
+    row.append(topicIcon(topic.name), el('b', 'a-name', topicName(topic.name)), time, bar, apps);
+    const item = shown.find(each => each.key === openItem);
+    if (item) row.append(itemChoice(item));
+    return row;
+  }
+
+  // Asked for by a click, so the list itself stays free of menus.
+  function itemChoice(item) {
+    const box = el('div', 'a-kind'), name = placeName(item.name);
+    const group = (label, buttons) => {
+      const node = el('div');
+      node.setAttribute('role', 'group');
+      node.setAttribute('aria-label', label);
+      node.append(el('span', '', label), ...buttons);
+      return node;
+    };
+    const choice = (at, text, cls, pressed, pick) => {
+      const button = el('button', cls, text);
+      button.type = 'button';
+      button.dataset.at = at;
+      button.setAttribute('aria-pressed', String(pressed));
+      button.onclick = () => { openItem = ''; pick(); };
+      return button;
+    };
+    box.append(group(`${name} counts as`, ['work', 'break', 'personal', 'distraction'].map(kind =>
+      choice(`kind ${kind}`, KIND_WORD[kind], kind === 'distraction' ? 'lost' : '', item.kind === kind, () => setKind(item.key, kind)))));
+    box.append(byPage(item.key) ? el('p', '', `The topic of ${name} is picked page by page, from what each page is about.`)
+      : group(`${name} is about`, Object.keys(TOPIC_COLOR).map(topic => {
+        const button = choice(`topic ${topic}`, topicName(topic), 'topic', item.topic === topic, () => {
+          setTopic(item.key, topic);
+          $('aHint').textContent = `${name} is now under ${topicName(topic)}.`;
+        });
+        button.prepend(topicIcon(topic));
+        return button;
+      })));
+    return box;
+  }
+
+  // ---------------------------------------------------------------- the Today page
+  // The day told in order, from what the Mac saw. It works with no plan at all. A
+  // plan is shown where there is one, and never judged: most of life is not here.
+  const PLAN_SHOWN = 3;
+  // A row names what filled it, and beside that only what is worth knowing at a
+  // glance: lost time from LOST_SHOWN minutes on, and a gap that took BIG_PART of the row.
+  const BIG_PART = .25, LOST_SHOWN = 3, PARTS_SHOWN = 3, VISITS_SHOWN = 12, PLACES_SHOWN = 6;
+  // The starts of the rows opened to see every visit in them, and of those shown whole.
+  const opened = new Set(), whole = new Set();
+  // The hours of the full list the user opened or closed; the latest is open by itself.
+  const hoursTurned = new Map();
+  let dayView = 'short', menuAt = '', allPlaces = false;
+  function dayEdges() {
+    const { dayStartMin, dayEndMin } = props();
+    return { start: Number.isFinite(dayStartMin) ? dayStartMin : 360, end: Number.isFinite(dayEndMin) ? dayEndMin : 1260 };
+  }
+  const LOST_ICONS = 3;
+  const itemOf = (day, place) => day.items.find(item => placeName(item.name) === place);
+  const sum = (amount, word) => { const node = el('span', 'd-sum'); node.append(el('b', '', amount), ` ${word}`); return node; };
+  // A picture that says its words when pointed at, or read aloud.
+  const named = (node, text) => { node.title = text; node.setAttribute('role', 'img'); node.setAttribute('aria-label', text); return node; };
+  function paintHead(v, nowMin) {
+    const n = v.now, day = v.ranges.day, lost = day.totals.distraction, lostTo = new Map();
+    day.items.filter(i => i.kind === 'distraction').forEach(i => addTo(lostTo, placeName(i.name), i.seconds));
+    const [worst] = ranked(lostTo);
+    const seen = v.tracking && sumKinds(day.totals) >= 60;
+    $('nDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('nHead').textContent = !v.tracking ? 'Time tracking is off' : n ? `You are on ${placeName(n.name)}` : seen ? 'Your day so far' : 'Nothing counted yet today';
+    $('nLost').replaceChildren(...(!seen ? [] : lost < 60 || !worst ? ['Nothing lost so far'] : [sum(fmtC(lost), 'lost'),
+      ...ranked(lostTo).slice(0, LOST_ICONS).filter(([, seconds]) => seconds >= 60).map(([place, seconds]) =>
+        named(itemIcon(itemOf(day, place)), `${place} ${fmtC(seconds)}`))]));
+    $('nStory').hidden = !v.tracking;
+
+    const task = v.plan.find(p => !p.done && p.start <= nowMin && nowMin < p.end), next = v.plan.find(p => !p.done && p.start > nowMin);
+    $('nNext').replaceChildren(...(!v.tracking ? ['Right-click the panel → My time today to turn it on.'] : [
+      ...(n && n.minutes >= 1 ? [`${fmtMin(n.minutes)} so far. `] : []),
+      ...(task ? ['Plan: ', el('b', '', cutLong(task.name)), ` until ${timeText(task.end)}.`]
+        : next ? ['Next: ', el('b', '', cutLong(next.name)), ` at ${timeText(next.start)}.`] : [])]));
+    $('nNext').hidden = !$('nNext').childNodes.length;
+
+    const b = v.blocker, none = !b.targets.length;
+    focusPlan = { minutes: clamp(task ? Math.ceil(task.end - nowMin) : 25, 5, 240), task: task ? task.name : '' };
+    $('tOn').hidden = !b.active;
+    $('nFocus').hidden = b.active || none;
+    $('nFocus').textContent = `Block distractions for ${fmtMin(focusPlan.minutes)}`;
+    $('nFocus').title = none ? '' : `Blocks ${b.targets.join(', ')}`;
+    if (!b.active) return;
+    const left = b.endsAt - Date.now();
+    $('tLeft').textContent = left > 0 ? `${fmtMin(Math.ceil(left / 60000))} left` : 'ending now';
+    $('tProgWrap').hidden = !(b.startedAt && b.endsAt > b.startedAt);
+    if (!$('tProgWrap').hidden) $('tProg').style.width = `${clamp((Date.now() - b.startedAt) / (b.endsAt - b.startedAt), 0, 1) * 100}%`;
+  }
+
+  // Seconds since midnight as a clock shows them, and lengths true to the second.
+  const clockText = seconds => {
+    const two = n => String(n).padStart(2, '0'), hour = Math.floor(seconds / 3600) % 24;
+    return `${hour % 12 || 12}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}${hour < 12 ? 'am' : 'pm'}`;
+  };
+  const longText = seconds => {
+    const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, s = seconds % 60;
+    return [h && `${h}h`, m && `${m}m`, s && `${s}s`].filter(Boolean).join(' ') || '0s';
+  };
+  // Some pages have a title as long as a letter.
+  const cutLong = text => { const all = [...text]; return all.length > 160 ? `${all.slice(0, 159).join('').trim()}…` : text; };
+  const isSite = key => key.startsWith('site:');
+  const DOTS = 'M4 8a1.7 1.7 0 1 0-3.4 0A1.7 1.7 0 0 0 4 8Zm5.7 0a1.7 1.7 0 1 0-3.4 0 1.7 1.7 0 0 0 3.4 0Zm5.7 0A1.7 1.7 0 1 0 12 8a1.7 1.7 0 0 0 3.4 0Z';
+
+  // Every stay of the day, in whole seconds, with the stretches that were not saved.
+  function readVisits(day) {
+    return [...day.log.map(x => ({ ...x, place: placeName(x.name), id: `${x.key} ${x.start}`, from: Math.max(0, Math.round(x.start * 60)), to: Math.round(x.end * 60) })),
+      ...day.unsaved.map(([start, end]) => ({ kind: UNSAVED, place: 'Not saved', id: `${UNSAVED} ${start}`, start, end, from: Math.round(start * 60), to: Math.round(end * 60) }))]
+      .sort((a, b) => a.from - b.from);
+  }
+
+  // One stay: when, where and for how long, and what can be done about it.
+  function visitRow(v, x) {
+    const row = el('div', 'v-row'), name = el('span', 'v-name', cutLong(x.title || x.place)), exact = !v.ranges.day.exactFrom || x.start >= v.ranges.day.exactFrom, length = x.to - x.from;
+    row.setAttribute('role', 'listitem');
+    if (x.title) name.append(el('span', '', x.place));
+    // Only what differs from what one would expect needs a word.
+    const word = x.kind === 'distraction' ? 'Lost' : x.kind === 'break' ? 'Break' : x.kind === 'personal' ? 'Personal' : x.kind === 'work' && x.key.includes('#') ? 'Work' : '';
+    const long = el('span', `v-long${word === 'Lost' ? ' bad' : ''}`, exact ? longText(length) : length < 60 ? 'under 1m' : `about ${fmtC(length)}`);
+    if (word) long.prepend(el('span', `v-tag${word === 'Lost' ? ' bad' : ''}`, word));
+    row.append(el('span', 'v-at', exact ? clockText(x.from) : timeText(Math.floor(x.start))), x.key ? itemIcon(x) : el('span'), name, long);
+    if (!x.key) return [row];
+    const dots = el('button', 'v-dots'), isOpen = menuAt === x.id;
+    dots.type = 'button';
+    dots.dataset.at = `dots ${x.id}`;
+    dots.setAttribute('aria-label', `What to do with ${x.title || x.place} at ${timeText(Math.floor(x.start))}`);
+    dots.setAttribute('aria-expanded', String(isOpen));
+    dots.append(shape(DOTS, 16));
+    dots.onclick = () => { menuAt = isOpen ? '' : x.id; repaintDay(); };
+    row.append(dots);
+    if (!isOpen) return [row];
+    const menu = el('div', 'v-menu'), plain = plainKey(x.key), site = isSite(plain);
+    const act = (text, body) => {
+      const button = el('button', '', text);
+      button.type = 'button';
+      button.dataset.at = `act ${text}`;
+      button.onclick = () => { menuAt = ''; post('screenTime', body); repaintDay(); };
+      menu.append(button);
+    };
+    act('Delete this visit', { action: 'forget', key: x.key, start: x.start });
+    if (site && !v.chats.includes(plain)) act(...(v.noPageNames.includes(plain) ? [`Save page names on ${x.place}`, { action: 'pageNames', key: plain, saved: true }]
+      : [`Stop saving page names on ${x.place}`, { action: 'pageNames', key: plain, saved: false }]));
+    if (site || !BROWSERS.includes(plain)) act(`Stop saving ${x.place}`, { action: 'keepOut', key: plain, saved: false });
+    return [row, menu];
+  }
+  const BROWSERS = ['com.apple.Safari', 'com.brave.Browser', 'com.google.Chrome'];
+  const textButton = (cls, at, text, onclick) => {
+    const button = el('button', cls, text);
+    button.type = 'button';
+    button.dataset.at = at;
+    button.onclick = onclick;
+    return button;
+  };
+
+  let aboutOpen = false;
+  function paintVisits(v) {
+    const visits = readVisits(v.ranges.day), places = new Map(), box = $('nVisits');
+    if (!visits.length) { box.replaceChildren(el('p', 'v-note', 'Nothing is saved yet today.')); return; }
+    visits.filter(x => x.key).forEach(x => {
+      const place = places.get(x.place) || { ...x, title: '', seconds: 0, lost: 0 };
+      place.seconds += x.to - x.from;
+      if (x.kind === 'distraction') place.lost += x.to - x.from;
+      places.set(x.place, place);
+    });
+    // Lengths are only as exact as the record they come from.
+    const { exactFrom } = v.ranges.day, amountFrom = start => exactFrom && start < exactFrom ? fmtC : longText, amount = amountFrom(visits[0].start);
+    const all = [...places.values()].sort((a, b) => b.seconds - a.seconds), shown = allPlaces ? all : all.slice(0, PLACES_SHOWN);
+    const top = el('div', 'v-list v-places'), nodes = [top];
+    top.append(...shown.map(place => {
+      const row = el('div', 'v-row place'), long = el('span', 'v-long', amount(place.seconds));
+      if (place.lost) long.prepend(el('span', 'v-tag bad', place.lost === place.seconds ? 'Lost' : `${amount(place.lost)} lost`));
+      row.append(itemIcon(place), el('span', 'v-name', place.place), long);
+      return row;
+    }));
+    if (all.length > PLACES_SHOWN) nodes.push(textButton('t-link v-more', 'places', allPlaces ? 'Show fewer' : `Show all ${all.length} apps and sites`, () => { allPlaces = !allPlaces; repaintDay(); }));
+
+    const hours = new Map();
+    visits.forEach((x, index) => {
+      // A visit that runs past the hour is listed once, where it began, but each
+      // hour counts its own part: no hour holds more than sixty minutes.
+      const first = Math.floor(x.from / 3600);
+      for (let hour = first; hour === first || (x.key && hour * 3600 < x.to); hour++) {
+        const found = hours.get(hour) || { visits: [], switches: 0, seconds: 0, since: x };
+        if (x.key) found.seconds += Math.min(x.to, (hour + 1) * 3600) - Math.max(x.from, hour * 3600);
+        if (hour === first) {
+          found.visits.push(x);
+          if (x.key && index && visits[index - 1].place !== x.place) found.switches++;
+        }
+        hours.set(hour, found);
+      }
+    });
+    const latest = [...hours.keys()].filter(hour => hours.get(hour).visits.length).at(-1);
+    hours.forEach(({ visits: inside, switches, seconds, since }, hour) => {
+      if (!inside.length) {
+        const line = el('div', 'v-hour');
+        line.append(el('b', '', timeText(hour * 60)), el('span', '', `${since.place} since ${timeText(Math.floor(since.start))}`), el('i', '', amountFrom(hour * 60)(seconds)));
+        nodes.push(line);
+        return;
+      }
+      const isOpen = hoursTurned.get(hour) ?? hour === latest;
+      const head = textButton('v-hour', `hour ${hour}`, '', () => { hoursTurned.set(hour, !isOpen); repaintDay(); });
+      head.setAttribute('aria-expanded', String(isOpen));
+      head.append(el('b', '', timeText(hour * 60)), el('span', '', !switches ? '' : `${switches} ${switches === 1 ? 'switch' : 'switches'}`), el('i', '', amountFrom(hour * 60)(seconds)));
+      nodes.push(head);
+      if (!isOpen) return;
+      const list = el('div', 'v-list');
+      list.setAttribute('role', 'list');
+      list.append(...inside.flatMap(x => visitRow(v, x)));
+      nodes.push(list);
+    });
+
+    if (exactFrom && visits[0].start < exactFrom) nodes.push(el('p', 'v-note', `Before ${timeText(Math.floor(exactFrom))}, visits under 10 seconds and page names were not saved, and times are only close.`));
+    v.keptOut.forEach(place => {
+      const line = el('p', 'v-note', `${placeName(place.name)} is not saved. `);
+      line.append(textButton('t-link', `keep ${place.key}`, 'Save it again', () => post('screenTime', { action: 'keepOut', key: place.key, saved: true })));
+      nodes.push(line);
+    });
+    nodes.push(textButton('t-link v-more', 'about', aboutOpen ? 'Hide' : 'What is saved and sent', () => { aboutOpen = !aboutOpen; repaintDay(); }));
+    if (!aboutOpen) { box.replaceChildren(...nodes); return; }
+    if (all.some(place => place.lost && place.lost < place.seconds)) {
+      nodes.push(el('p', 'v-note', 'The same site can be lost at one time and not at another. It depends on the page, and on what you planned then.'));
+    }
+    nodes.push(el('p', 'v-note', 'Chats, mail and private windows in Chrome and Brave are saved without page names. Safari does not say when a window is private, so pause saving before you open one.'));
+    const names = el('p', 'v-note', !v.canAsk ? 'Page names stay on this Mac.' : v.sendsPageNames
+      ? 'To tell a lesson from a song, page names on YouTube, Reddit, LinkedIn and X are sent to the AI that sorts them. Searches and messages are never sent. ' : 'Page names stay on this Mac. YouTube, Reddit, LinkedIn and X are sorted as a whole. ');
+    if (v.canAsk) names.append(textButton('t-link', 'names', v.sendsPageNames ? 'Stop sending names' : 'Sort them page by page', () => post('screenTime', { action: 'sendPageNames', on: !v.sendsPageNames })));
+    nodes.push(names);
+    box.replaceChildren(...nodes);
+  }
+
+  // Drawn anew as the clock moves; what is in use keeps the keyboard.
+  function repaintDay() { if (stView) paintStory(stView, minuteOfDay(new Date())); }
+  function paintStory(v, nowMin) {
+    const card = $('nStory'), held = card.contains(document.activeElement) ? document.activeElement.dataset.at : undefined;
+    const paused = v.pausedUntil > Date.now(), until = new Date(v.pausedUntil);
+    $('vShort').setAttribute('aria-pressed', String(dayView === 'short'));
+    $('vAll').setAttribute('aria-pressed', String(dayView === 'all'));
+    $('vPause').textContent = paused ? `Nothing is saved until ${timeText(until.getHours() * 60 + until.getMinutes())}.` : '';
+    $('vPauseButton').textContent = paused ? 'Save again' : 'Pause 1 hour';
+    $('vPauseButton').onclick = () => post('screenTime', { action: 'pause', on: !paused });
+    $('nDay').hidden = dayView !== 'short';
+    $('nVisits').hidden = dayView !== 'all';
+    paintDay(v, nowMin);
+    if (dayView === 'all') paintVisits(v);
+    if (held !== undefined) [...card.querySelectorAll('[data-at]')].find(node => node.dataset.at === held)?.focus({ preventScroll: true });
+  }
+  [['vShort', 'short'], ['vAll', 'all']].forEach(([id, view]) => { $(id).onclick = () => { dayView = view; menuAt = ''; repaintDay(); }; });
+
+  function paintDay(v, nowMin) {
+    const day = v.ranges.day, onMac = p => p.work + p.break + p.personal + p.distraction + p.unsorted;
+    const story = v.tracking ? tellDay(day.log, nowMin, { lost: Math.round(day.totals.distraction / 60), unsaved: day.unsaved }) : [];
+    const add = amounts => amounts.reduce((all, amount) => all + amount, 0), total = add(story.map(row => row.minutes)), handsOff = add(story.map(row => row.handsOff));
+    const unsaved = add(story.flatMap(row => row.parts.filter(part => part.place === UNSAVED).map(part => part.minutes)));
+    $('nMost').replaceChildren(...(!story.length ? [] : [[total - handsOff - unsaved, 'on the Mac'], [handsOff, 'hands off'], [unsaved, 'not saved']]
+      .filter(([minutes], index) => minutes || !index).map(([minutes, word]) => sum(fmtC(minutes * 60), word))));
+    // A task is only named beside a stretch if the Mac was in use for half of it.
+    const planned = new Map();
+    v.plan.filter(p => p.start <= nowMin && onMac(p) >= (Math.min(p.end, nowMin) - p.start) * 30).forEach(p => {
+      const shared = row => Math.min(row.end, p.end) - Math.max(row.start, p.start);
+      const row = story.filter(each => each.item?.key && shared(each) > 0).sort((a, b) => shared(b) - shared(a))[0];
+      if (row) planned.set(row, [...(planned.get(row) || []), p.name]);
+    });
+    const line = (cls, at, icon, color, title, detail, amount, tall, start, bits = []) => {
+      const row = el('div', `d-row ${cls}`), pill = el('span', 'd-pill'), text = el('div', 'd-text');
+      const long = el(start === undefined ? 'span' : 'button', 'd-long', amount);
+      row.setAttribute('role', 'listitem');
+      if (tall) row.style.minHeight = `${tall}px`;
+      if (color) pill.style.background = color;
+      if (icon) pill.append(icon);
+      text.append(el('b', '', title), ...detail);
+      if (start !== undefined) {
+        long.type = 'button';
+        long.dataset.at = `row ${start}`;
+        long.setAttribute('aria-expanded', opened.has(start));
+        long.setAttribute('aria-label', `${title}, ${amount}. Show every visit`);
+        long.onclick = () => { if (!opened.delete(start)) opened.add(start); repaintDay(); };
+      }
+      const side = el('div', 'd-side');
+      side.append(...bits, long);
+      row.append(el('span', 'd-at', at), pill, text, side);
+      return row;
+    };
+    const visits = opened.size ? readVisits(day) : [], shared = (x, row) => Math.min(x.end, row.end) - Math.max(x.start, row.start);
+    const rows = story.map((row, index) => {
+      const { minutes, parts, handsOff, item } = row, at = timeText(row.start), amount = fmtC(minutes * 60);
+      // No touch is all the app knows: it can be a break, a film or a talk.
+      if (!item || !item.key) return line('away', at, null, '', row.key === UNSAVED ? 'Not saved' : 'Hands off', [], amount);
+      const own = parts.filter(part => part.place === row.key).reduce((all, part) => all + part.minutes, 0);
+      const second = parts.find(part => part.place !== row.key && part.place !== UNSAVED);
+      // One name stands for the row only if it filled half of it. Else there are two.
+      const alone = own * 2 >= minutes || !second, title = !alone ? `${row.key} and ${second.place}` : cutLong(row.page || row.key);
+      // What was lost shows at once; the rest of what was open is one click away.
+      const lost = parts.filter(part => part.lost && !(row.isLost && part.place === row.key) && (part.minutes >= LOST_SHOWN || (!alone && part === second))).slice(0, PARTS_SHOWN);
+      const gone = parts.find(part => part.place === UNSAVED), bits = [];
+      if (gone && gone.minutes >= minutes * BIG_PART) bits.push(el('span', 'd-bit', `Not saved ${fmtC(gone.minutes * 60)}`));
+      if (handsOff >= minutes * BIG_PART) bits.push(el('span', 'd-bit', `Hands off ${fmtC(handsOff * 60)}`));
+      if (lost.length) bits.push(el('span', 'd-bit bad', 'Lost'), ...lost.map(part => {
+        const bit = el('span', 'd-bit bad'), amount = fmtC(part.minutes * 60);
+        bit.append(itemIcon(itemOf(day, part.place)), amount);
+        return named(bit, `Lost on ${part.place} ${amount}`);
+      }));
+      const detail = [];
+      if (planned.has(row)) detail.push(el('span', 'd-small', `Planned: ${planned.get(row).map(cutLong).join(', ')}`));
+      const live = index === story.length - 1 && v.now;
+      const node = line((row.isLost ? 'lost' : '') + (live ? ' live' : ''), at, itemIcon(item), row.isLost ? 'var(--lost)' : TOPIC_COLOR[item.topic], title, detail, amount, clamp(minutes * .6, 0, 120), row.start, bits);
+      if (!opened.has(row.start)) return node;
+      // Each visit is listed once, in the row that holds most of it.
+      const inside = visits.filter(x => shared(x, row) > 0 && shared(x, row) * 2 >= x.end - x.start), list = el('div', 'v-list');
+      const cut = !whole.has(row.start) && inside.length > VISITS_SHOWN + 1 ? VISITS_SHOWN : inside.length;
+      list.setAttribute('role', 'list');
+      list.append(...inside.slice(0, cut).flatMap(x => visitRow(v, x)));
+      if (cut < inside.length) list.append(textButton('t-link v-more', `whole ${row.start}`, `Show ${inside.length - cut} more visits`, () => { whole.add(row.start); repaintDay(); }));
+      node.append(list);
+      return node;
+    });
+    const left = dayEdges().end - nowMin;
+    if (left > 0) rows.push(line('left', timeText(Math.floor(nowMin)), null, '', `${fmtC(Math.ceil(left) * 60)} left today`, [], ''));
+    v.plan.filter(p => !p.done && p.start > nowMin).slice(0, PLAN_SHOWN).forEach(p =>
+      rows.push(line('ahead', timeText(p.start), shape(Icons.shapes.plan, 256), '', p.name, hoursNote(p).map(note => el('span', 'd-small', note)), fmtC((p.end - p.start) * 60))));
+    $('nDay').replaceChildren(...rows);
+  }
+
+  // How much work fits in a day, while there is still a day to plan.
+  function paintMorning(v, nowMin) {
+    const planned = v.plan.reduce((sum, p) => sum + p.end - p.start, 0), shown = nowMin < 720 && v.tracking && week && week.usual;
+    $('nUsual').hidden = !shown;
+    $('nUsual').textContent = !shown ? '' : `On a usual day you get about ${fmtC(week.usual * 60)} of work done. ${planned ? `${fmtC(planned * 60)} is planned.` : 'Nothing is planned yet.'}`;
+  }
+  // What is known about the hours a task is planned in, where most of it falls in them.
+  function hoursNote(task) {
+    const inside = w => w && Math.min(task.end, w.to) - Math.max(task.start, w.from) >= (task.end - task.start) / 2;
+    if (!week) return [];
+    if (inside(week.deepest)) return ['Your best hours for deep work'];
+    return inside(week.weak) ? [`You tend to drift from ${hoursText(week.weak)}`] : [];
+  }
+
+  // Moves with the clock as well as with the data.
+  function paintClock(now) {
+    if (!stView) return;
+    const nowMin = minuteOfDay(now);
+    paintHead(stView, nowMin);
+    paintStory(stView, nowMin);
+    paintMorning(stView, nowMin);
+    paintForest(stView);
+  }
+
+  // ---------------------------------------------------------------- the Week page
+  // What the last week says about the next days: what to do, then the work and the drifts
+  // it comes from. What is counted is found in habits.js.
+  const { Habits } = window, WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const PULLS_SHOWN = 4, DEEP_RULE = 'Deep work', BLOCKS = 'timepass.deepwork.blocks';
+  const atNoon = day => new Date(`${day}T12:00:00Z`);
+  const stepDay = (day, by) => { const d = atNoon(day); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10); };
+  const weekday = day => WEEK_DAYS[atNoon(day).getUTCDay()];
+  let week = null, wkKey = '', blocks = {};
+  try { blocks = JSON.parse(localStorage.getItem(BLOCKS)) || {}; } catch {}
+
+  function setHabits(input) {
+    const d = input && typeof input === 'object' ? input : {}, today = String(d.today || '');
+    const days = arr(d.days).filter(x => x && x.day).map(x => ({ day: String(x.day), rows: arr(x.rows)
+      .filter(r => r && r.key && r.end > r.start).map(r => ({ ...readItem(r), start: Number(r.start), end: Number(r.end) })) }));
+    week = null;
+    if (/^\d{4}-\d\d-\d\d$/.test(today)) {
+      const past = Habits.whole(days, today), { seen, sure, ...told } = Habits.advice(past, today), { now, isSunday } = told;
+      const usual = seen.length < 3 ? 0 : Math.round(Habits.median(seen.map(x => x.work)) / 30) * 30;
+      const lostRows = past.flatMap(x => x.rows).filter(r => r.kind === 'distraction'), drifts = new Map();
+      now.days.flatMap(x => Habits.slipsOf(x.rows)).forEach(s => drifts.set(s.place, (drifts.get(s.place) || 0) + 1));
+      const icons = new Map(past.flatMap(x => x.rows).map(r => [placeName(r.name), r]));
+      week = { ...told, icons, today, last: stepDay(now.from, isSunday ? 5 : 6), usual,
+        pulls: now.lostTo.filter(([, m]) => m >= 5).slice(0, PULLS_SHOWN).map(([place, minutes]) => {
+          // The same place can be an app and a site, and a site has pages of its own.
+          const own = lostRows.filter(r => placeName(r.name) === place), keys = [...new Set(own.map(r => plainKey(r.key)))];
+          return { place, minutes, drifts: drifts.get(place) || 0, item: own.at(-1), sites: keys.filter(key => key.startsWith('site:')).map(key => key.slice(5)).filter(siteOK),
+            apps: keys.filter(key => !key.startsWith('site:')) };
+        }) };
+    }
+    wkKey = '';
+    paintWeek();
+    paintClock(new Date());
+  }
+
+  const hoursText = w => {
+    const from = timeText(w.from), to = timeText(w.to);
+    return `${from.slice(-2) === to.slice(-2) ? from.slice(0, -2) : from} to ${to}`;
+  };
+  const about = minutes => fmtC((minutes >= 600 ? Math.round(minutes / 60) * 60 : Math.round(minutes / 5) * 5 || Math.round(minutes)) * 60);
+
+  function weekSpan({ now, last }) {
+    const month = day => atNoon(day).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }), number = day => atNoon(day).getUTCDate();
+    return `${number(now.from)}${month(now.from) === month(last) ? '' : ` ${month(now.from)}`} to ${number(last)} ${month(last)}`;
+  }
+
+  function paintWeek() {
+    // A time of today that has passed can no longer be offered for today.
+    const minute = minuteOfDay(new Date()), passed = [week?.deepest?.from, ...(week?.times || [])].map(from => minute >= from);
+    const v = stView, key = JSON.stringify([v && [v.tracking, v.ahead, v.added], rules, blocks, week?.today, passed]);
+    if (!v || key === wkKey) return;
+    wkKey = key;
+    const held = document.activeElement && document.activeElement.dataset.at;
+    const w = week?.now, on = v.tracking && w && w.seen > 0;
+    ['wStats', 'wDeep', 'wPulls'].forEach(id => { $(id).hidden = !on; });
+    $('wDo').hidden = !on && !(v.tracking && week?.deepest);
+    $('wDate').textContent = !on ? '' : `${week.isSunday ? 'This week' : 'Last week'}, ${weekSpan(week)}`;
+    if (!on) {
+      $('wHead').textContent = v.tracking ? 'Not enough days counted yet' : 'Time tracking is off';
+      $('wNext').textContent = v.tracking ? 'This page looks back on the last full week. It fills in once your Mac has counted one.' : 'Right-click the panel → My time today to turn it on.';
+    } else {
+      $('wStats').replaceChildren(...[[about(w.work), 'worked'], [about(week.work.deep), 'deep work'], [about(w.lost), 'lost'], [w.drifts, w.drifts === 1 ? 'drift' : 'drifts']]
+        .map(([amount, name]) => { const box = el('div'); box.append(el('b', '', amount), el('span', '', name)); return box; }));
+      paintDeep();
+      paintPulls();
+    }
+    $('wHead').parentNode.hidden = $('wNext').hidden = !!on;
+    if (week) paintTips(v);
+    if (held) [...$('viewRules').querySelectorAll('[data-at]')].find(node => node.dataset.at === held)?.focus({ preventScroll: true });
+    report();
+  }
+
+  const button = (cls, at, text, act) => {
+    const node = el('button', cls, text);
+    node.type = 'button';
+    node.dataset.at = at;
+    node.onclick = act;
+    return node;
+  };
+
+  // What is being built on this Mac has no icon of its own.
+  const placeIcon = item => {
+    if (!/^localhost(:\d+)?$/.test(item.name)) return itemIcon(item);
+    const box = el('span', 'a-app');
+    box.append(shape(Icons.shapes.Coding, 256, TOPIC_COLOR.Coding));
+    return box;
+  };
+  const ENDED = { 'hands off': 'Then hands off the Mac', pieces: 'Then only small pieces' };
+  function paintDeep() {
+    const { stretches } = week.work, days = Array.from({ length: week.isSunday ? 6 : 7 }, (_, i) => stepDay(week.now.from, i));
+    const own = day => stretches.filter(s => s.day === day);
+    // The widest day fills the row. A block never gets too small for its icon and its time.
+    const room = day => own(day).reduce((left, s, i, all) => left - (i < all.length - 1 || s.ended?.place ? 40 : 0), 652);
+    const scale = Math.min(...days.filter(day => own(day).length).map(day => room(day) / own(day).reduce((sum, s) => sum + s.minutes, 0)), 4);
+    // A day in many pieces goes on in a second line.
+    const none = days.filter(day => !own(day).length);
+    $('wLong').replaceChildren(...days.filter(day => own(day).length).flatMap(day => {
+      const row = el('div');
+      own(day).forEach(s => {
+        const [place] = s.places[0], from = hoursText({ from: Math.floor(s.start), to: Math.floor(s.end) }), end = !s.ended ? '' : ENDED[s.ended.why] || `Ended by ${s.ended.place}`;
+        const block = el('button', 'w-block'), bubble = el('span', 'w-bubble');
+        block.type = 'button';
+        block.dataset.at = `deep ${day} ${s.start}`;
+        block.style.width = `${Math.max(84, Math.round(s.minutes * scale))}px`;
+        bubble.append(el('div', '', joinAnd(s.places.filter(([, m], i) => !i || m >= s.minutes * .2).slice(0, 2).map(([name]) => name))), el('div', '', from), ...(end ? [el('div', '', end)] : []));
+        block.append(placeIcon(s.rows.find(r => r.place === place)), fmtC(s.minutes * 60), bubble);
+        row.append(block);
+        if (s.ended?.place) { const box = el('span', 'w-end'); box.append(placeIcon(week.icons.get(s.ended.place) || { name: s.ended.place, app: '' })); box.title = end; row.append(box); }
+      });
+      return [el('span', '', weekday(day)), row];
+    }), ...(none.length ? [el('div', 'none', `${daysText(none)}: none`)] : []));
+  }
+
+  const isBlocked = pull => blocks[pull.place] ?? !week.chats?.places.includes(pull.place);
+  const blockable = pull => pull.sites.length + pull.apps.length > 0;
+  function paintPulls() {
+    const { now, pulls } = week;
+    const most = Math.max(...pulls.map(p => p.minutes));
+    const row = (p, side) => {
+      const r = el('div', 'w-pull'), bar = el('i');
+      bar.style.width = `calc((100% - 50px) * ${p.minutes / most})`;
+      r.append(bar, itemIcon(p.item), el('b', '', p.place), el('span', 'n soft', p.drifts === 1 ? 'once' : `${p.drifts} times`), el('span', 'n', about(p.minutes)), side);
+      return r;
+    };
+    const rows = pulls.map(p => {
+      const sw = button('sw', `pull ${p.place}`, '', () => { blocks = { ...blocks, [p.place]: !isBlocked(p) }; try { localStorage.setItem(BLOCKS, JSON.stringify(blocks)); } catch {} updateBlocks(); });
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(isBlocked(p)));
+      sw.setAttribute('aria-label', `Block ${p.place} during deep work`);
+      return row(p, blockable(p) ? sw : el('span'));
+    });
+    $('wPlaces').replaceChildren(...(rows.length ? rows : [el('p', '', 'Almost nothing.')]));
+    $('wBlocked').hidden = $('wBlockName').hidden = !pulls.some(blockable);
+    // A place can hold both work and lost time, page by page.
+    const both = pulls.map(p => [p, now.days.flatMap(d => d.rows).reduce((sum, r) => sum + (r.kind === 'work' && r.place === p.place ? r.end - r.start : 0), 0)]).filter(([, work]) => work >= 30);
+    $('wBoth').hidden = !both.length;
+    $('wBoth').textContent = both.map(([p, work]) => `${p.place} is here and in your work: ${about(work)} was work and ${about(p.minutes)} was not.`).join(' ') + ' No minute is counted twice.';
+    $('wLeast').hidden = !Habits.atLeast(now);
+  }
+
+  // The days a suggestion is for: what is left of this week, or on a Sunday the next one.
+  function daysToPlan(start) {
+    const first = minuteOfDay(new Date()) < start ? week.today : stepDay(week.today, 1);
+    const end = stepDay(week.today, week.isSunday ? 7 : 7 - atNoon(week.today).getUTCDay()), days = [];
+    for (let day = first; day <= end; day = stepDay(day, 1)) days.push(day);
+    return days.length ? days : [first];
+  }
+  const daysText = days => {
+    const run = days.length > 2 && days.every((day, i) => !i || day === stepDay(days[i - 1], 1));
+    return run ? `${weekday(days[0])} to ${weekday(days.at(-1))}` : joinAnd(days.map(weekday));
+  };
+  const nearDay = day => day === week.today ? 'today' : day === stepDay(week.today, 1) ? 'tomorrow' : weekday(day);
+  const isFree = (v, day, from, to) => !(v.ahead[day] || []).some(p => p.start < to && p.end > from);
+  // Tasks this page added for today or later, by what they are for.
+  const addedFor = (v, use) => v.added.filter(id => id.slice(5, 15) >= week.today && id.slice(16).startsWith(use));
+  const removeTasks = ids => post('screenTime', { action: 'removeTasks', ids });
+  function setSide(at, text, undo) {
+    const side = el('div', 'w-set');
+    side.append(text, button('t-link', at, 'Undo', undo));
+    return side;
+  }
+
+  // One rule a planned date, with what is switched on under "What pulled you away".
+  function deepRule(day) {
+    const on = week.pulls.filter(p => isBlocked(p) && blockable(p));
+    return { name: DEEP_RULE, enabled: on.length > 0, onlyOn: day, activation: 'inside', mode: 'deny', tracksFocus: false, sites: on.flatMap(p => p.sites), blockedApps: on.flatMap(p => p.apps),
+      window: { startMin: week.deepest.from, endMin: week.deepest.to, days: [atNoon(day).getUTCDay()] } };
+  }
+  const isDeepRule = rule => rule.name === DEEP_RULE && !!rule.onlyOn;
+  function updateBlocks() {
+    if (!week.deepest || !rules.some(isDeepRule)) { paintWeek(); return; }
+    rules = rules.map(rule => { if (!isDeepRule(rule)) return rule; const { enabled, sites, blockedApps } = deepRule(rule.onlyOn); return { ...rule, enabled, sites, blockedApps }; });
+    commitRules();
+  }
+
+  function deepSide(v) {
+    const { from, to } = week.deepest, there = addedFor(v, 'deep'), blocked = week.pulls.filter(p => isBlocked(p) && blockable(p));
+    const why = ['Your best 90 minutes.', ...(blocked.length ? [...blocked.map(p => itemIcon(p.item)), 'blocked'] : [])];
+    if (there.length) return [why, setSide('deep', `Added for ${joinAnd([...new Set(there.map(id => nearDay(id.slice(5, 15))))])}`, () => {
+      removeTasks(there);
+      rules = rules.filter(rule => !isDeepRule(rule) || !there.some(id => id.slice(5, 15) === rule.onlyOn));
+      commitRules();
+    })];
+    const first = minuteOfDay(new Date()) < from ? 0 : 1, days = Array.from({ length: 7 }, (_, i) => stepDay(week.today, first + i)), day = days.find(d => isFree(v, d, from, to));
+    if (!day) return [why, el('div', 'w-set', 'You already have plans then')];
+    return [why, button('n-btn go', 'deep', `Add for ${nearDay(day)}`, () => {
+      post('screenTime', { action: 'addTasks', tasks: [{ id: `week-${day}-deep`, name: 'Deep work', date: day, start: from, duration: to - from, color: 0, source: 'local' }] });
+      rules = normaliseRules([...rules.filter(rule => !isDeepRule(rule) || rule.onlyOn !== day), deepRule(day)]);
+      commitRules();
+    })];
+  }
+
+  function chatSide(v) {
+    const { times } = week, { places, slot } = week.chats, there = addedFor(v, 'chats');
+    if (there.length) return setSide('chats', `Added, ${daysText([...new Set(there.map(id => id.slice(5, 15)))].sort())}`, () => removeTasks(there));
+    // A time that already has something in it keeps it.
+    const tasks = times.flatMap((start, i) => daysToPlan(start).filter(day => isFree(v, day, start, start + slot)).map(day => (
+      { id: `week-${day}-chats-${i + 1}`, name: joinAnd(places), date: day, start, duration: slot, color: 1, source: 'local' })));
+    if (!tasks.length) return el('div', 'w-set', 'You already have plans then');
+    const add = button('n-btn', 'chats', `Add ${joinAnd([...new Set(tasks.map(t => t.start))].sort((a, b) => a - b).map(timeText))}`, () => post('screenTime', { action: 'addTasks', tasks }));
+    add.title = `Adds it on ${daysText([...new Set(tasks.map(t => t.date))].sort())}`;
+    return add;
+  }
+
+  function paintTips(v) {
+    const { deepest, chats, times } = week, tips = [], tip = (title, why, side) => {
+      const row = el('div', 'w-tip'), words = el('div'), line = el('p');
+      line.append(...why);
+      words.append(el('b', '', title), line);
+      row.append(words, side);
+      tips.push(row);
+    };
+    if (deepest) tip(`Deep work, ${hoursText(deepest)}`, ...deepSide(v));
+    if (chats && times) tip(`${joinAnd(chats.places)} twice a day`, [`Now about ${Math.round(chats.visits)} times a day.`], chatSide(v));
+    $('wTips').replaceChildren(...tips);
+    $('wNoTips').hidden = !!deepest;
+  }
+
+  // --------------------------------------------------------------- the Forest page
+  // Every tree ever planted: one for each task, dead where the task was lost.
+  const { ANIMALS, PLANTS, deadSprite, growPlants, herd, renderLand, setAnimal, setSprite, treeSize } = window.Garden;
+  // Reached by plants kept alive, all months together. A dead one takes none away.
+  const STAGES = [['First tree', 0], ['Garden', 3], ['Grove', 12], ['Wood', 32], ['Forest', 85]];
+  const plantsText = (count, more = '') => `${count} ${more}${count === 1 ? 'plant' : 'plants'}`;
+  function landBox(trees) {
+    const box = el('div', 'f-land');
+    box.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true"></svg><div aria-hidden="true"></div>';
+    drawTrees(box, trees);
+    return box;
+  }
+  function drawTrees(box, trees, animals = []) {
+    renderLand(box, trees.map(tree => ({ dead: tree.dead, size: treeSize(tree.minutes), sprite: tree.dead ? deadSprite(tree.minutes) : tree.plant.sprite,
+      label: `${tree.name}, ${tree.day}, ${tree.dead ? 'died' : fmtMin(tree.minutes)}` })), { animals });
+  }
+  function paintForest(v) {
+    const months = v.forest, all = months.flatMap(month => month.trees), alive = trees => trees.filter(tree => !tree.dead).length;
+    const month = months.at(-1) || { name: '', trees: [] }, { plants, alive: total } = growPlants(all), died = month.trees.length - alive(month.trees);
+    all.forEach((tree, index) => { tree.plant = plants[index]; });
+    $('fHead').textContent = month.trees.length ? `${plantsText(alive(month.trees))} alive${died ? `, ${died} died` : ''}` : 'Add a task. Stay with it, and its plant grows here.';
+    const next = PLANTS.find(plant => plant.need > total);
+    $('fOpens').hidden = !next;
+    if (next) {
+      const share = total / next.need;
+      setSprite($('fOpensPlant'), next.sprite);
+      $('fOpensName').textContent = next.name;
+      $('fOpensLeft').textContent = `${total} of ${plantsText(next.need)} alive`;
+      $('fArc').setAttribute('stroke-dasharray', `${share * 100} 100`);
+      $('fArc').style.display = $('fKnob').style.display = share ? '' : 'none';
+      $('fKnob').style.transform = `rotate(${share * 360}deg)`;
+    }
+    $('fStages').replaceChildren(...STAGES.map(([name, from], index) => {
+      const stage = el('section', 'f-stage'), title = el('h3', '', name), list = el('ul', 'f-plants');
+      title.append(el('span', '', !from ? 'Open from the start' : total >= from ? 'Reached' : `at ${plantsText(from)}`));
+      list.append(...PLANTS.filter(plant => plant.need >= from && plant.need < (STAGES[index + 1]?.[1] ?? Infinity)).map(plant => {
+        const open = plant.need <= total, item = el('li', open ? '' : plant === next ? 'next' : 'locked'), picture = el('i', 'garden-tree');
+        setSprite(picture, plant.sprite);
+        item.append(picture, el('b', '', plant.name), el('span', '', open ? 'Open' : plant === next ? 'Next' : `at ${plant.need}`));
+        return item;
+      }));
+      if (list.children.length < 4) list.style.gridTemplateColumns = `repeat(${list.children.length}, 1fr)`;
+      stage.append(title, list);
+      return stage;
+    }));
+    const { here, away } = herd(all), coming = ANIMALS.find(animal => animal.need > total);
+    $('fHerd').textContent = away ? `Three plants died in a row, so the ${away.name.toLowerCase()} went away. Keep one plant alive and it comes back.`
+      : 'An animal moves in at every stage. If three plants die in a row, the newest one goes away. Keep one alive and it comes back.';
+    $('fAnimals').replaceChildren(...ANIMALS.map(animal => {
+      const home = here.includes(animal), item = el('li', home ? '' : animal === away ? 'away' : animal === coming && !away ? 'next' : 'locked'), picture = el('i', 'garden-animal');
+      setAnimal(picture, animal.picture);
+      item.append(picture, el('b', '', animal.name), el('span', '', home ? 'Lives here' : animal === away ? 'Went away' : `at ${plantsText(animal.need)}`));
+      return item;
+    }));
+    $('fMonth').textContent = month.name || new Date().toLocaleDateString('en-GB', { month: 'long' });
+    drawTrees($('fLand'), month.trees, here);
+    const tasks = new Map();
+    month.trees.forEach(tree => tasks.set(tree.name, [...(tasks.get(tree.name) || []), tree]));
+    $('fTasks').replaceChildren(...[...tasks].sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([name, trees]) => {
+      const item = el('li'), kind = el('i', 'garden-tree'), dead = trees.length - alive(trees);
+      setSprite(kind, dead === trees.length ? deadSprite(trees.at(-1).minutes) : trees.at(-1).plant.sprite);
+      item.append(kind, el('b', '', name), el('span', '', `${alive(trees)} alive${dead ? `, ${dead} died` : ''}`));
+      return item;
+    }));
+    $('fBefore').hidden = months.length < 2;
+    $('fPast').replaceChildren(...months.slice(0, -1).reverse().slice(0, 4).map(past => {
+      const figure = el('figure'), caption = el('figcaption', '', past.name), dead = past.trees.length - alive(past.trees);
+      caption.append(el('small', '', `${alive(past.trees)} alive${dead ? `, ${dead} died` : ''}`));
+      figure.append(landBox(past.trees), caption);
+      return figure;
+    }));
+  }
+
+  // ---------------------------------------------------------------------- tabs
+  const TABS = { today: ['tabToday', 'viewToday'], forest: ['tabForest', 'viewForest'], apps: ['tabApps', 'viewApps'], rules: ['tabRules', 'viewRules'] };
+  const TAB_ORDER = Object.keys(TABS);
+  let tab = 'today', tabAskedAt = 0, usingKeys = false;
+  function showTab(name, focus) {
+    tab = TABS[name] ? name : 'today';
+    TAB_ORDER.forEach(key => {
+      const [button, view] = TABS[key], on = key === tab;
+      $(button).setAttribute('aria-selected', String(on));
+      $(button).tabIndex = on ? 0 : -1;
+      $(view).hidden = !on;
+    });
+    if (stView) paintCard(stView);
+    if (focus) $(TABS[tab][0]).focus();
+    report();
+  }
+  // A tab focused by WebKit rather than by the user should not look selected twice.
+  const dropStrayFocus = () => {
+    if (!usingKeys && document.activeElement && document.activeElement.classList.contains('tab')) document.activeElement.blur();
+  };
+
+  function wireToday() {
+    TAB_ORDER.forEach(key => { $(TABS[key][0]).onclick = () => showTab(key); });
+    $('tabs').addEventListener('keydown', event => {
+      const at = TAB_ORDER.indexOf(tab);
+      const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: TAB_ORDER.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      showTab(TAB_ORDER[(to + TAB_ORDER.length) % TAB_ORDER.length], true);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Tab' || event.key.startsWith('Arrow')) { usingKeys = true; document.documentElement.classList.add('kbd'); }
+    }, true);
+    document.addEventListener('mousedown', () => { usingKeys = false; document.documentElement.classList.remove('kbd'); }, true);
+    window.addEventListener('focus', () => setTimeout(dropStrayFocus, 0));
+    // Today is what the window should open on, every time. Swift may ask for
+    // another tab just before showing the window, and that request wins.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      usingKeys = false;
+      document.documentElement.classList.remove('kbd');
+      if (Date.now() - tabAskedAt > 2000) showTab('today');
+      setTimeout(dropStrayFocus, 0);
+    });
+    // Swift asks for this tab when someone wants to change the rules, further down on it.
+    window.__tpShowTab = name => {
+      tabAskedAt = Date.now();
+      showTab(name);
+      setTimeout(() => { dropStrayFocus(); if (name === 'rules') document.querySelector('.rules').scrollIntoView(); else window.scrollTo(0, 0); }, 0);
+    };
+
+    $('nFocus').onclick = () => startBlock(focusPlan.minutes, focusPlan.task);
+    $('nAdd').onclick = () => post('screenTime', { action: 'addTask' });
+    [...$('aRange').children].forEach(button => {
+      button.onclick = () => { range = button.value; showAllTopics = false; openItem = ''; openTopics.clear(); paintToday(); };
+    });
+    $('tEnd').onclick = () => post('screenTime', { action: 'stopBlock' });
+    $('tAllow').onclick = () => post('screenTime', { action: 'allowSites' });
+    // Answering hides the buttons under the keyboard; land somewhere sensible.
+    const answered = () => {
+      const next = [...document.querySelectorAll('#tCard button')].find(n => n.offsetParent);
+      (next || $(TABS[tab][0])).focus({ preventScroll: true });
+    };
+    $('tAskWork').onclick = () => { if (stAsk) { setKind(stAsk.key, 'work'); answered(); } };
+    $('tAskDist').onclick = () => { if (stAsk) { setKind(stAsk.key, 'distraction'); answered(); } };
+    $('tAskSkip').onclick = () => { if (stAsk) { skippedAsks.add(stAsk.key); paintToday(); answered(); } };
+    $('aMore').onclick = () => { showAllTopics = !showAllTopics; paintToday(); };
+    const showAnswer = (text, bad) => {
+      $('tAnswer').hidden = false;
+      $('tAnswer').textContent = text;
+      $('tAnswer').classList.toggle('bad', !!bad);
+      report();
+    };
+    $('tAskForm').onsubmit = event => {
+      event.preventDefault();
+      const question = $('tAskIn').value.trim();
+      if (!question || $('tAskGo').disabled) return;
+      $('tAskGo').disabled = true;
+      showAnswer('Reading your time…');
+      post('screenTime', { action: 'ask', question });
+    };
+    window.__tpSetAnswer = (text, worked) => {
+      $('tAskGo').disabled = false;
+      showAnswer(String(text), !worked);
+    };
+    $('tPastGo').onclick = () => post('screenTime', { action: 'importPast' });
+    ['focusin', 'focusout'].forEach(name => $('tAskForm').addEventListener(name, report));
+    window.__tpSetScreenTime = setScreenTime;
+    if (window.TIMEPASS_SCREENTIME) setScreenTime(window.TIMEPASS_SCREENTIME);
+    window.__tpSetHabits = setHabits;
+    if (window.TIMEPASS_HABITS) setHabits(window.TIMEPASS_HABITS);
+  }
+
+  function render() {
+    const now = new Date();
+    const settings = props();
+    const startMinute = Number.isFinite(settings.dayStartMin) ? settings.dayStartMin : 360;
+    const endMinute = Number.isFinite(settings.dayEndMin) ? settings.dayEndMin : 1260;
+    const greyWeekends = settings.greyWeekends !== false;
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const day = now.getDate();
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const daysInYear = leap ? 366 : 365;
+    const dayOfYear = Math.floor((new Date(year, month, day) - new Date(year, 0, 1)) / 864e5) + 1;
+
+    const days = count => `${count} ${count === 1 ? 'day' : 'days'}`, yearRest = daysInYear - dayOfYear;
+    $('yearLeft').textContent = yearRest ? `${days(yearRest)} left this year.` : 'The last day of the year.';
+    $('yearGone').textContent = dayOfYear > 1 ? `${days(dayOfYear - 1)} are gone.` : '';
+    $('yearName').textContent = year;
+    renderYear(now, greyWeekends);
+    renderWindow(now, startMinute, endMinute);
+    renderForest(now);
+    renderRules(now);
+    paintClock(now);
+  }
+
+  addEventListener('scroll', () => $('closeMap').classList.toggle('down', scrollY > 24), { passive: true });
+  $('closeMap').onclick = () => post('timeMapAction', { action:'close' });
+
+  wireRules();
+  $('wInfo').onclick = () => { const open = $('wNotes').hidden; $('wNotes').hidden = !open; $('wInfo').setAttribute('aria-expanded', String(open)); report(); };
+  wireToday();
+  render();
+  setInterval(render, 15000);
+  window.__tpRepaint = render;
+  // An incoming push must never overwrite a form somebody has open under their
+  // hands; the local copy is authoritative until it is saved or cancelled.
+  window.__tpSetRules = value => { if (editing !== null) return; rules = normaliseRules(value); render(); paintWeek(); };
+  requestAnimationFrame(report);
+  window.addEventListener('load', report);
+  // The actual fix for the clipping problem, and the same line index.html has
+  // always run on its own panel. .stage is a fixed 798px wide with only its
+  // height driven by content, so the native resize can never feed back into the
+  // observed box and there is no loop.
+  if (window.ResizeObserver) new ResizeObserver(report).observe(document.querySelector('.stage'));
+})();
+</script>
+</body>
+</html>

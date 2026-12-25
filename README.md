@@ -1,0 +1,252 @@
+# Timepass Panel
+
+A small panel for your Mac that keeps time in view. It says what you are doing, how much
+of the task is left, and how much of your day is left. Each task grows a plant: stay on the
+task and it lives, drift for too long and it dries up. The time map shows where the day
+went. What you do is saved on your Mac.
+
+## Mac menu bar app
+
+```bash
+./mac/build.sh && open build/TimepassPanel.app
+```
+
+Builds `build/TimepassPanel.app` with the Xcode Command Line Tools — no Xcode, no
+project file, no signing certificate (the bundle gets an ad-hoc signature).
+
+The panel floats above your other windows, on every Space, and stays put until you
+hide it. Drag it anywhere — its position is remembered. The menu bar hourglass
+shows time left in its tooltip, with optional countdown text next to the icon.
+
+- **Drag** the top handle or the space beside the header controls to move the panel.
+- **Double-click the bottom-right grip** to switch between mini and full width.
+- **Right-click** the panel — or the menu bar item — for settings.
+- **Click** the menu bar hourglass to hide or show the panel.
+
+Settings persist in `UserDefaults` and are injected into the same `index.html`:
+
+| Setting | Notes |
+| --- | --- |
+| Day starts / Day ends | Half-hour steps, or **Exact time…** for anything else (`7:35a`, `19:05`) |
+| Panel size | 50–200%, default 100%. Drag the bottom-right grip to change the panel's width |
+| Grey out weekends | Mutes weekend cells in the year grid |
+| Show countdown text | Off by default. Turn it on to show time left next to the menu bar hourglass |
+| Five-minute visual cue | On by default. A green dot appears briefly at each five-minute mark during your configured day, including on the Task timer ring |
+| Glass background | Lets a blurred view of what is behind the panel show through. Follows macOS Reduce Transparency until you choose a setting for Timepass |
+| Keep Structured running in background | Under **Structured Sync**. On by default. Structured only pulls iCloud changes onto this Mac while it runs, so Timepass keeps it open, hidden, and reopens it hidden if it quits |
+| Open at login | On by default. Registered with `SMAppService`, so it appears under System Settings → General → Login Items |
+
+**Garden** is the default view and fits the mini size. From top to bottom it says what
+you are doing and since when, how much of the task is left, and what comes next. The
+ring empties as the time goes, and the words below say the same ("About 50 minutes
+left"), with how much fits in that time. In the last ten minutes what is left turns
+white. The sky inside the ring has the light of the hour, with the sun until evening and
+then the moon, which sets when your day ends. Under it is your waking day, one block for
+each hour: gone hours are crumbs, the one that is on drains. At the mini size **+**, the
+bubble and the labels make room; the rest stays, long names included.
+
+**One task is one plant.** Under 25 minutes it is a flower, longer it is a tree. It grows
+on the land inside the ring while the task runs, and stays there afterwards. A plant that
+died says where its time went; click it to read which task it was. Time outside the plan
+has no plant; **Make this a task** gives it one. A task away from the Mac was not seen, so
+it gets its plant when you tick it off.
+
+**Plants open one by one.** There are 18, in five stages. Pine and daisy are there from
+the start; each plant kept alive counts towards the next one, and a dead one takes none
+away. A plant that has just opened goes to the next task that fits. The **Forest** page of
+the time map shows what is open and how far the next one is.
+
+**Animals move in with the stages.** A butterfly comes with the first plant kept alive, a
+rabbit at 3, an owl at 12, a deer at 32 and a fox at 85. While the last three plants in a
+row are dead the newest one stays away; the next plant kept alive brings it back. The
+panel shows the newest one, the **Forest** page all of them. Nothing about them is saved:
+they are worked out from the plants.
+
+**Each task remembers its apps.** The first time a task runs, the panel asks which apps
+belong to it. From then on any other app counts as random during that task, also on
+other days. At the mini size **Pick its apps** opens the question in a larger panel. **Its apps** changes the choice. Finder, System Settings, Structured and a
+browser whose site can't be read are never held against a task. Until a task has its
+apps, only distractions count.
+
+**When you slip**, the tree suffers and the panel asks. After two minutes on something
+random the tree dries and the sky dulls. After ten it is bare; going back still saves
+it. If a quarter of a task's time is lost, its tree is dead for good. There are three
+answers:
+
+- **Go back** hides that app and brings your last other app forward.
+- **It's work** adds the app to the task, if the task has its apps. A distraction also
+  counts as work until the planned task ends (an hour if nothing is planned), including
+  the minutes just spent.
+- **A break** gives you ten minutes, after which it asks again.
+
+**Done** ticks off a task made in the panel. Tasks from Structured can only be ticked
+off there, so for those the button opens Structured. **+** adds a task.
+
+**+** in the Garden view opens a small form, and **Add to Structured** puts the task in
+your Structured account. The first time, Structured's own sign-in page opens in the
+browser. The task goes through [Structured's service for other apps](https://help.structured.app/en/articles/9871042),
+never into Structured's files. Without internet the task stays in the panel, with
+**Try again**. The sign-in key is kept in the Mac's keychain. **Sign out of Structured** is
+under **Structured Sync**.
+
+After 90 minutes without a five-minute break the panel tells you to stand up. It counts
+the app in front; for browsers it counts the site, once you allow that. Right-click →
+**My time today** lists each app; click one to say what it counts as, or turn the
+tracking off. Everything stays in
+`~/Library/Application Support/TimepassPanel/activity`, one small file per day.
+
+The time map (`···`) has four tabs:
+
+- **Today** tells the day in order: what you were on, for how long, and what was lost.
+  Each row covers its full time; click it to see every visit in it. **Every visit** lists
+  the whole day to the second, by hour, with the total of each app and site. The three
+  dots beside a visit delete it, or stop saving that app, site or its page names.
+  Its green button blocks everything marked as a distraction, for as long as the task
+  needs; **Add a task** opens the panel's own form.
+- **Forest** has every tree of this month and the months before, as far back as the
+  saved plans go, the animals, and all plants by stage.
+- **Topics** shows what the last hour, today or the last seven days went to, by topic,
+  then by app and website. Click an app there to change its topic,
+  or to say if it is work or a distraction. Your choice always wins over the AI's.
+- **Week** looks back on the last full week (on a Sunday, the one that is ending) and turns
+  it into two things to do. **Add for tomorrow** plans a deep work task in the 90 minutes that
+  held the most of it, with a site rule for that date that blocks what is switched on under
+  "What pulled you away". The other button plans two set times for the messages you open all
+  day. Both can be undone, and neither goes on top of a task that is there. Deep work is 25
+  minutes or more of coding, design, writing, learning or AI tools without a drift; a drift
+  is 2 minutes or more in a row on a distraction. The site rules, the year and the focus
+  history are below.
+
+The app sees apps and hours, not which task the work was for, so the pages never say
+that a task was finished; "done" is only what you ticked off. The panel and the time map
+share `garden.js` (trees and land), `story.js` (the day in words, topic colours) and
+`icons.js`; the icons of your own apps come from the Mac.
+
+Websites need Automation permission for the
+browser (Safari, Brave or Chrome). The site is saved with the name of the page, never its
+address. Page names are in a list of their own (`pages` in the day's file), which only the
+Today page reads: `TimepassMCP` and the Week page never get them. Chats and mail are saved
+without them (`PageName`). In a Brave or Chrome incognito window not even the site is saved:
+the time counts as the browser. Safari cannot tell an app that a window is private, so its
+private windows are saved like any other; **Pause 1 hour** keeps an hour out of the record.
+Blocking works in all of them.
+
+**The panel follows a switch at once.** macOS says when another app comes forward; a
+browser's tab is reread for three seconds after a click or a pause in typing. Every visit is
+saved, however short, but one under ten seconds does not end a run of work
+(`LivePlace.glance`). A page that changes by itself, like the next video, is seen within
+fifteen seconds.
+
+**A video on another screen** is seen too, in Safari, Brave and Chrome. While you type or
+move the mouse, the time belongs to the app in front, and the video is only noted beside
+it. When your hands rest for two minutes, the time since they stopped is the video's, and
+counts as the video's site does. No minute is counted twice. A video left running stops
+counting after three hours. This needs no new permission: the browser itself tells macOS to
+keep the screen on while a video plays in view. So a paused video, a hidden tab or sound
+alone is not seen, nor is a video in an incognito window. With several browser windows
+open it must be on a known video site (`videoSites` in VideoWatch.swift).
+
+**Sort apps and sites with AI** (right-click → My time today) asks the Jev model
+on OpenRouter whether something new is work or a distraction, and a 35B Qwen model
+where Jev is not sure. The second model also names what each thing is about (Coding,
+Learning, Music, Social media…); on YouTube, LinkedIn, Reddit and X it goes
+by the page title, so a song and a coding talk are told apart. That works from the
+moment it is on, so older YouTube time stays "Video & films". A name
+the model is not sure of goes under "Everything else", for you to sort. It sends the app or
+site name; private and local addresses are never sent. YouTube, Reddit,
+LinkedIn and X can be either, so there it also sends the page title and the planned
+task: music while the plan says music is a planned break, not a distraction. What you
+search for and message pages are never sent, so Google is sorted by its name alone, or by you.
+**Stop sending names** (Today → Every visit → What is saved and sent) keeps the other titles on the Mac too.
+It stops asking for the day once it has spent $3. Unsure
+answers are left for you, and your own choice always wins. The key is in the
+Keychain. **Fill in past days** (time map → Topics → Last 7 days) reads macOS's own history once;
+it needs Full Disk Access, which can be turned off again afterwards.
+
+Use the view picker for the
+**Task timer** or **Clock**. The clock's green ring shows what's left of the
+current hour in five-minute segments. Clock also shows how much of the hour has
+passed and the time left until your configured day ends. Set **Day ends** to
+**12a** for a countdown to midnight.
+
+To keep it: drag `build/TimepassPanel.app` to `/Applications`. It signs itself up to
+open at login the first time it runs, so it comes back on its own after a restart —
+the **Open at login** menu item turns that off and on again.
+
+Run it from `/Applications` rather than from `build/`: the login item records the path
+it was registered from, so an app that later moves or gets rebuilt away won't launch.
+
+## Run in a browser
+
+Open `index.html`. No build step, no dependencies.
+
+## Layout
+
+```
+index.html                        the panel: plain JavaScript, no build step
+time-map.html                     the time map: Today, Forest, Topics and Week
+block.html                        the page shown in place of a blocked site
+garden.js  story.js  icons.js     shared by the panel and the time map
+habits.js  planner.js             the numbers behind the Week page and planning
+add-task.js                       the form that adds a task
+Sources/FocusCore/                the logic, in Swift, with no AppKit
+Sources/FocusCoreTests/           its tests
+Sources/TimepassMCP/              the MCP server
+mac/Sources/                      AppKit + WKWebView host (main.swift, AppDelegate.swift)
+mac/Info.plist                    LSUIElement bundle: menu bar only, no Dock icon
+mac/build.sh                      builds the menu bar app
+mac/test.sh                       runs every test, beside the app and without its data
+tests/                            the tests of the pages, and of the whole chain
+```
+
+The Mac app doesn't reimplement the panel — it bundles the same `index.html` and
+loads it in a `WKWebView`, injecting `html.embed` (drops the page chrome) and
+`window.TIMEPASS_PROPS` (the settings) before the page script runs. The page reports
+its natural size back over a `panelSize` message so the panel fits it exactly.
+
+## Ask an AI about your time
+
+`TimepassMCP`, inside the app, is an MCP server. Four tools tell your time:
+`get_planning_facts`, `get_last_hour`, `get_day` and `get_days`. Four more say what it counts
+as: `get_stretches`, `set_label`, `list_labels` and `undo_label`. Point any MCP client at
+
+    /Applications/TimepassPanel.app/Contents/MacOS/TimepassMCP
+
+`get_planning_facts` is the one to plan a day or a week with: a usual day's work, best and
+weak hours, drifts, how planned tasks went and the next 7 days. Its numbers come from
+`habits.js`, told by `planner.js`. The server never changes what was recorded. An AI that also has
+the Structured connector can add the plan there, and the panel picks it up.
+
+The same app can be work at one time and personal at another. An AI can suggest work,
+distraction, personal or planned break for an app, for an app during a planned task, or for
+one stretch of a day, and saves it once you agree. Labels are kept in `labels.json` and laid
+over the days when they are read, so undoing one brings the day back as it was. What you
+pick on the Topics page wins over a rule for the whole app. Personal time is neither work
+nor lost, but during a planned task it counts against the tree, unless that time or that
+task was itself called personal.
+
+It reads the files on this Mac and needs no key. Whatever it returns (app, site and
+task names with times) goes to the AI that client uses. The Ask box in the time map
+does the same through OpenRouter, inside the daily limit.
+
+## Where the garden idea comes from
+
+The idea of a plant that grows while you focus comes from the Forest app. I tried other
+ideas first: animals, gems, stones, pets and pixel art. I came back to plants because
+everyone cares about them. Timepass is not connected to Forest.
+
+## Credits
+
+- **Garden pictures.** `garden-trees.webp` and `garden-animals.webp` are rendered from free
+  models by [Polyfork](https://polyfork.dev), under CC BY 4.0. Every model is listed in
+  [garden-trees-CREDITS.md](garden-trees-CREDITS.md).
+- **Icons.** Topic and button icons are [Phosphor Icons](https://phosphoricons.com), MIT.
+  Brand icons are from [Simple Icons](https://simpleicons.org). The notices are at the top
+  of `icons.js`. Brand marks belong to their owners and only show which app or site is meant.
+- **The design** for the next version is in [docs/design](docs/design/README.md).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The garden pictures stay under CC BY 4.0, as
+their makers ask: keep [garden-trees-CREDITS.md](garden-trees-CREDITS.md) with them. The
+icons keep their own licences, noted at the top of `icons.js`.

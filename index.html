@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timepass Clock</title>
+<style>
+:root {
+  color-scheme: light;
+  --fill-slab: #ffffff;
+  --fill-on: #17181a;
+  --shell: var(--fill-slab);
+  --panel-surface: var(--shell);
+  --text: var(--fill-on);
+  --hand: var(--fill-on);
+  --face: #f5f6f8;
+  --muted: #555961;
+  --line: #d5d8dd;
+  --track: #e3e5e9;
+  --panel-edge: #777b84;
+  --panel-edge-inner: #ffffff;
+  --accent: #f28b82;
+  --timer-progress: #2858c5;
+  --time-cue-ink: #247943;
+  --shadow: rgba(15, 15, 25, .2);
+  --panel: 380px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fill-slab: #17181a;
+  --fill-on: #f5f6f8;
+  --face: #202227;
+  --muted: #b1b6bf;
+  --line: #474a52;
+  --track: #34373e;
+  --panel-edge-inner: #17181a;
+  --timer-progress: #81a8ff;
+  --time-cue-ink: #74db92;
+  --shadow: rgba(0, 0, 0, .6);
+}
+:root[data-glass-background="on"] {
+  --panel-surface: rgba(255, 255, 255, .68);
+  --muted: #3b4048;
+  --timer-progress: #163a88;
+  --time-cue-ink: #1d6135;
+}
+:root[data-theme="dark"][data-glass-background="on"] {
+  --panel-surface: rgba(23, 24, 26, .7);
+  --muted: #dde0e6;
+  --timer-progress: #cbdcff;
+  --time-cue-ink: #89e5a6;
+}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}button,input,select{font:inherit}.stage{display:flex;align-items:center;justify-content:center}.panel{position:relative;width:var(--panel);overflow:hidden;border-radius:28px;background:var(--shell);box-shadow:0 20px 50px var(--shadow),0 1px 3px rgba(15,15,25,.16);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);transition:background .3s ease,border-color .4s ease}.grip{height:28px;display:flex;align-items:center;justify-content:center}.grip:after{content:"";width:44px;height:4px;border-radius:8px;background:var(--panel-edge)}.header{height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}.date-line{display:flex;align-items:baseline;gap:9px;min-width:0}.date{font-size:13px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.clock-time{font-size:17.5px;font-weight:750;letter-spacing:-.02em;color:var(--timer-progress);font-variant-numeric:tabular-nums;order:-1}.controls{display:flex;align-items:center;gap:7px}.chip,.more{border:0;cursor:pointer;background:transparent}.chip{height:26px;padding:0 9px;border-radius:999px;color:var(--muted);border:1px solid var(--line);font-size:10.5px;font-weight:700;white-space:nowrap;flex:0 0 auto}.more{width:28px;height:28px;color:var(--muted);font-size:17px;letter-spacing:1px}.clock-wrap{position:relative;width:var(--panel);height:var(--panel)}.face-disc{position:absolute;left:16.32%;top:16.32%;width:67.37%;height:67.37%;border:1px solid var(--line);border-radius:50%;background:var(--face)}.clock-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}.arc{stroke-linejoin:round;cursor:pointer;transition:opacity .3s ease}.arc:hover{filter:brightness(1.04)}.open-face{fill:transparent;cursor:pointer}.resize{position:absolute;right:0;bottom:0;width:24px;height:24px;z-index:14;cursor:nwse-resize;touch-action:none;background:transparent}.resize:after{content:"";position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);border-radius:0 0 4px 0;opacity:.5;transition:opacity .18s ease}.resize:hover:after{opacity:1}.clock-note{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;pointer-events:none}.palette{display:none}.marker{width:25px;border:0;padding:0;background:transparent;cursor:pointer;transition:transform .16s ease}.marker.selected{transform:translateY(-8px)}.marker-cap{width:15px;height:9px;margin:auto;border-radius:4px 4px 2px 2px}.marker-body{width:25px;height:34px;border-radius:6px 6px 4px 4px;box-shadow:inset -5px 0 0 rgba(0,0,0,.06),inset 0 0 0 1px rgba(0,0,0,.05)}.editor-shade{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;padding:12px;background:rgba(0,0,0,.2);backdrop-filter:blur(6px)}.editor-shade[hidden]{display:none}.editor{width:100%;max-height:100%;overflow-y:auto;padding:17px;border:1px solid var(--line);border-radius:20px;background:var(--shell);box-shadow:0 20px 50px var(--shadow)}.editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.editor-head strong{font-size:15px}.close{border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer}.field{display:block;margin-top:9px}.field>span{display:block;margin-bottom:4px;color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}input,select{width:100%;height:36px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:var(--face);color:var(--text);outline:none}input:focus,select:focus{border-color:var(--accent)}.emoji-editor{display:flex;align-items:flex-start;gap:8px}.emoji-input{width:46px!important;flex:0 0 46px;text-align:center;font-size:19px}.emoji-browse{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--face);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer}.emoji-browse:hover{color:var(--text);border-color:var(--accent)}.emoji-row{display:flex;flex:1;gap:6px;flex-wrap:wrap}.emoji-choice{width:31px;height:31px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--face);font-size:16px;cursor:pointer}.emoji-choice.selected{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--shell)}.swatches{display:flex;gap:8px}.swatch{width:25px;height:25px;padding:0;border:2px solid transparent;border-radius:50%;cursor:pointer}.swatch.selected{border-color:var(--text);box-shadow:inset 0 0 0 3px var(--shell)}.actions{display:flex;gap:8px;margin-top:14px}.actions button{height:37px;padding:0 13px;border:0;border-radius:10px;font-weight:750;cursor:pointer}.save{flex:1;background:var(--accent);color:#17171c}.cancel{background:var(--line);color:var(--text)}.delete{background:transparent;color:var(--accent)}html.esc-warm .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px #c8834a}html.esc-urgent .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px var(--accent)}
+/* The day overview stays visible as the timeline and clock controls drop away. */
+html:is([data-stage=slim],[data-stage=compact],[data-stage=mini]) :is(.stats,.clock-note){display:none}
+html:is([data-stage=compact],[data-stage=mini]) .daybar{display:none}
+html[data-stage=mini] .header{display:none}
+html[data-stage=mini] .grip{height:22px}
+html[data-stage=mini] .panel{border-radius:20px}html.embed.framed .stage{padding:0 8px 8px 0}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* The page reports its requested width before AppKit can resize its viewport. */
+html.embed .panel{flex-shrink:0}
+.panel {background: var(--panel-surface)}
+:root[data-glass-background="on"] .face-disc {background: transparent}
+/* Inset so the edge stays visible where the native window clips the shadow. */
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--panel-edge);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--panel-edge-inner);
+  pointer-events: none;
+  z-index: 20;
+}
+.daybar{padding:2px 18px 8px}.strip{position:relative;height:38px}.strip-track{position:absolute;left:0;right:0;bottom:0;height:20px;border-radius:5px;background:var(--track);overflow:hidden}.blk{position:absolute;top:3px;bottom:3px;border-radius:2.5px;min-width:4px;cursor:pointer}.blk.live{top:0;bottom:0;border-radius:4px;box-shadow:0 0 0 1.5px var(--shell),0 0 0 3px var(--text)}
+/* Two rows, used only on a day that needs them. These must stay AFTER .blk.live:
+   the specificity is identical, so source order is the only thing deciding, and a
+   live block in a split view has to take the row geometry rather than top:0. */
+.blk.r0{top:2px;bottom:11px}.blk.r1{top:11px;bottom:2px}
+.blk.live.r0,.blk.live.r1{box-shadow:0 0 0 1.5px var(--shell),0 0 0 2.5px var(--text)}
+/* Past, and never ticked. Hollow rather than filled, because "that hour is behind
+   you" and "you did that" are not the same claim. */
+.blk.missed{box-shadow:inset 0 0 0 1.5px currentColor}
+/* The stretches outside your day window, when something spilled out of it. Same
+   gesture as time-map.html's .off-hours. */
+.off{position:absolute;top:0;bottom:0;background:var(--text);opacity:.07;pointer-events:none}.wash{position:absolute;left:0;top:0;bottom:0;background:var(--text);opacity:.13;pointer-events:none}.gridline{position:absolute;top:0;bottom:0;width:1px;background:var(--shell);opacity:.55;pointer-events:none}.nowline{position:absolute;bottom:-4px;height:28px;width:2.5px;border-radius:2px;background:var(--timer-progress);box-shadow:0 0 0 1.5px var(--shell);pointer-events:none}.brace{position:absolute;bottom:21px;height:5px;border:1px solid var(--muted);border-bottom:0;border-radius:2px 2px 0 0;opacity:.65;pointer-events:none}.brace-tag{position:absolute;bottom:26px;font-size:9.5px;font-weight:750;color:var(--muted);white-space:nowrap;transform:translateX(-50%);pointer-events:none}/* Site rules get their own lane below the track. A window drawn among the blocks
+   reads as a block, and no amount of styling fixes that — rules are a background
+   condition, tasks are things you do. Out here it also escapes the track's
+   overflow:hidden and never collides with the brace. */
+.rulebar{position:relative;height:7px;margin-top:5px}.rulebar[hidden]{display:none}
+.rwin{position:absolute;height:7px;border-radius:2px;cursor:pointer;opacity:.45}
+.rwin.live{opacity:1}.rwin.r1{top:9px}
+/* Solid is an allow-list: the walls are up. Hatched is a block-list: the fence
+   has gaps. Neither can be mistaken for the other or for a task. */
+.rwin.allow{background:var(--text)}
+.rwin.deny{background:repeating-linear-gradient(45deg,var(--text) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--text)}
+.rwin.live.allow{background:var(--accent)}
+.rwin.live.deny{background:repeating-linear-gradient(45deg,var(--accent) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--accent)}
+.rwin b{position:absolute;left:3px;top:0;font-size:7px;font-weight:800;line-height:7px;color:var(--shell);white-space:nowrap;overflow:hidden}
+.rwin.deny b{color:var(--text)}
+.rnow{position:absolute;top:0;bottom:0;width:2.5px;border-radius:2px;background:var(--timer-progress);opacity:.75;pointer-events:none}
+.axis{position:relative;height:12px;margin-top:4px}.axis span{position:absolute;top:0;transform:translateX(-50%);font-size:9px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}/* Opaque, so touching another label costs nothing and only a real overlap costs
+   one. It is appended last, so it paints over whatever it clips. */
+.axis span.at-now{color:var(--timer-progress);font-weight:800;background:var(--shell);border-radius:3px;padding:0 3px;margin:0 -3px}.stats{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}.stats b{color:var(--text);font-weight:800}
+.clock-wrap[data-mode="timer"] .face-disc{display:none}
+.clock-hour-track, .clock-hour-remaining {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.clock-hour-track {stroke: var(--track)}
+.clock-hour-remaining {stroke: var(--time-cue-ink)}
+.clock-hour-number {
+  fill: var(--text);
+  font-size: 25px;
+  font-weight: 650;
+}
+.clock-hour-label {
+  fill: var(--muted);
+  stroke: var(--face);
+  stroke-width: 4px;
+  paint-order: stroke;
+  font-size: 14px;
+  font-weight: 650;
+}
+[data-stage="mini"] .clock-hour-number {font-size: 33px}
+[data-stage="mini"] .clock-hour-label {display: none}
+.clock-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 12px 8px;
+  padding: 3px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.clock-context[hidden] {display: none}
+.clock-context dt, .clock-context dd span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.clock-context dd {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.clock-context dd strong {font-size: 13px; font-weight: 650}
+.clock-context.is-cue > div:first-child dt::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: var(--time-cue-ink);
+}
+[data-stage="mini"] .clock-context {margin-inline: 10px}
+[data-stage="mini"] .clock-context dd strong,
+[data-stage="mini"] .clock-context dd span {font-size: 10px}
+.clock-wrap[hidden], .daybar[hidden], .garden-schedule[hidden]{display:none}
+#modeSelect {
+  width: auto;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 650;
+}
+#modeSelect:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+/* The Garden is a piece of land under a deep green sky, in colours measured on
+   screens of the app Forest. The sky dulls when time slips, so it is caught
+   from the corner of the eye. */
+.day-overview {
+  --task: #8fb4c4;
+  --soft: rgba(24, 51, 41, .5);
+  --quiet: #e6f1eb;
+  --go: #8dbc50;
+  --go-ink: #132e25;
+  --bubble: #2f6162;
+  --left: #a9d46a;
+  /* One set of gaps: 4 between lines that belong together, 8 between small things,
+     --part between the parts, whichever of them are there. */
+  --part: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--part);
+  padding: 12px 16px 24px;
+  color: #ffffff;
+}
+.panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) {transition: none}
+.panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) .header {
+  height: 32px;
+  padding-inline: 16px 12px;
+}
+html:is(.esc-warm, .esc-urgent) .panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) {
+  box-shadow: 0 20px 50px var(--shadow);
+}
+html[data-garden] {--sky-top: #47806d; --sky: #2f5c4c}
+html[data-garden][data-theme="dark"] {--sky-top: #2f4f40; --sky: #1f352b}
+html[data-garden][data-theme="dark"] .day-overview {--soft: rgba(255, 255, 255, .13)}
+html[data-garden="asking"][data-theme] {--sky-top: #62695a; --sky: #434a3d}
+html[data-garden="lost"][data-theme] {--sky-top: #5c4e3c; --sky: #3a3125}
+html[data-garden] .panel {
+  --muted: #ffffff;
+  --line: rgba(255, 255, 255, .3);
+  background: linear-gradient(var(--sky-top), var(--sky));
+  border-radius: 34px;
+}
+html[data-garden][data-stage="mini"] .panel {border-radius: 26px}
+html[data-garden][data-glass-background="on"] .panel {
+  background: linear-gradient(color-mix(in srgb, var(--sky-top) 88%, transparent), color-mix(in srgb, var(--sky) 88%, transparent));
+}
+html[data-garden] .panel::after {border-color: rgba(255, 255, 255, .28); box-shadow: none}
+html[data-garden] .grip::after {background: rgba(255, 255, 255, .45)}
+html[data-garden] #modeSelect {background-color: rgba(24, 51, 41, .5); color: #ffffff}
+html[data-garden] #modeSelect option {color: #17181a; background: #ffffff}
+html[data-garden] .editor {--muted: #555961; --line: #d5d8dd}
+html[data-garden][data-theme="dark"] .editor {--muted: #b1b6bf; --line: #474a52}
+
+.day-overview[hidden] {display: none}
+.day-overview > * {margin-block: 0; flex: none}
+/* Long names take more lines; none is cut short. */
+.garden-doing strong, .garden-doing p, .garden-left p {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; overflow-wrap: anywhere}
+.garden-doing :is(strong, p)[hidden], .garden-left p[hidden] {display: none}
+.garden-doing strong {font-size: 25px; font-weight: 700; line-height: 1.2}
+.garden-doing p, .garden-left p {margin: 4px 0 0; color: var(--quiet); font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums}
+.garden-face {position: relative; width: 78%; margin-inline: auto; aspect-ratio: 1}
+.face-dial {position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible}
+.face-dial circle {fill: none; stroke: rgba(12, 32, 24, .45); stroke-width: 14}
+.face-dial #faceLeft {stroke: var(--left)}
+.face-dial #faceLeft[hidden] {display: none}
+.face-dial .knob {fill: var(--left); stroke: none; transform-origin: 100px 100px}
+.face-dial .crumb {fill: var(--left); stroke: none}
+/* The sky inside the ring has the light of the hour outside. */
+.face-sky {position: absolute; inset: 7%; border-radius: 50%; overflow: hidden; background: linear-gradient(var(--sky-high), var(--sky-low)); transition: filter .8s ease}
+.face-sky .light {position: absolute; width: 17%; height: 17%; border-radius: 50%; background: #fffaf0; transform: translate(-50%, -50%)}
+.face-sky[data-moon] .light {background: #dbe3ee; box-shadow: inset -.3em -.1em 0 #aab6c6}
+.face-sky .stars {position: absolute; left: 0; top: 0; width: 2px; height: 2px; border-radius: 50%; opacity: var(--night)}
+html:is([data-garden="asking"], [data-garden="lost"]) .face-sky {filter: saturate(.35) brightness(.8)}
+.garden-land svg {filter: brightness(var(--daylight, 1))}
+:is(.garden-tree:not([data-state="drying"]), .garden-animal) {filter: brightness(calc(.45 + .55 * var(--daylight, 1)))}
+.garden-tree[data-state="dead"] {filter: brightness(1.15)}
+/* The last minutes: what is left turns white and breathes. */
+html[data-hurry="task"] .day-overview {--left: #ffffff}
+html[data-hurry="task"] :is(#faceLeft, #faceKnob), html[data-hurry="day"] .hours-row i:not([data-hour="gone"]) {animation: breathe 2.6s ease-in-out infinite}
+@keyframes breathe {50% {opacity: .62}}
+.garden-land {position: absolute; left: 16%; top: 13%; width: 68%}
+.garden-left strong {display: block; font-size: 21px; font-weight: 700; line-height: 1.25}
+.garden-note { font-size: 14px; font-weight: 600}
+.garden-note[hidden] {display: none}
+.garden-land {aspect-ratio: 1}
+.garden-land svg {display: block; width: 100%; height: 100%; overflow: visible}
+.garden-animal {position: absolute; background: url(garden-animals.webp) 0 0 / 500% 100%}
+.garden-tree {
+  position: absolute;
+  background: url(garden-trees.webp) 0 0 / 600% 500%;
+  transform-origin: 50% 96%;
+  transition: filter .8s ease;
+}
+.garden-tree[data-state="drying"] {filter: sepia(.75) saturate(.75) brightness(.88)}
+/* The plant speaks in a small dark bubble. */
+.garden-now {
+  position: absolute; z-index: 100; width: max-content; max-width: 140px; margin: 0; padding: 4px 8px;
+  border: 1.5px solid #cfe6da; border-radius: 8px; background: var(--bubble); color: #ffffff;
+  font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; transform: translate(-50%, -100%); cursor: default;
+}
+.garden-now::after {content: ""; position: absolute; left: 50%; top: 100%; border: 5px solid transparent; border-top-color: #cfe6da; border-bottom: 0; transform: translateX(-50%)}
+.garden-now[data-more] {cursor: pointer}
+.garden-now[hidden] {display: none}
+.garden-apps[hidden] {display: none}
+.garden-apps strong {font-size: 17px; font-weight: 700}
+.garden-apps p {margin: 4px 0 12px; color: var(--quiet); font-size: 14px}
+#appChoices {display: flex; flex-wrap: wrap; gap: 8px}
+#appChoices button {
+  display: flex; align-items: center; gap: 7px; max-width: 100%; height: 36px; padding: 0 12px 0 8px;
+  border: 0; border-radius: 8px; background: var(--soft); color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+#appChoices button[aria-pressed="true"] {background: #ffffff; color: #22352c}
+#appChoices span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+#appChoices img {width: 22px; height: 22px}
+.garden-answers {display: flex; flex-wrap: wrap; gap: 8px}
+.garden-apps .garden-answers {margin-top: 12px}
+.garden-answers:empty {display: none}
+.garden-answers button {
+  flex: 1 1 40%;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--soft);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.garden-answers button.main {flex-basis: 100%; background: var(--go); color: var(--go-ink); box-shadow: inset 0 -3px 0 rgba(19, 46, 37, .22)}
+.garden-answers button:disabled {opacity: .45; cursor: default}
+.garden-answers button:hover {filter: brightness(1.07)}
+.day-overview button:focus-visible {outline: 3px solid #ffffff; outline-offset: 2px}
+
+/* The form for a new task takes the place of the land while it is open. */
+.day-overview.is-adding > :not(.add-task) {display: none}
+.add-task {display: flex; flex-direction: column; gap: 16px}
+.add-task[hidden], .add-told[hidden] {display: none}
+.add-task h2 {margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2}
+.add-task > :is(label, [role="group"]) {display: flex; flex-direction: column; gap: 8px}
+.add-task span {color: var(--quiet); font-size: 13px; line-height: 1.2}
+.add-task input {
+  min-width: 0; height: 40px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px;
+  background: var(--soft); color: #ffffff; font-size: 15px; font-weight: 600; color-scheme: dark;
+}
+.add-task input:focus {outline: 2px solid #ffffff; outline-offset: 0}
+.add-task [role="group"] > div {display: flex; gap: 8px}
+.add-task [data-add="lengths"] {flex-wrap: wrap}
+.add-task [role="group"] button {
+  flex: 1 1 0; min-width: 0; height: 36px; padding: 0; border: 0; border-radius: 8px;
+  background: var(--soft); color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.add-task [data-add="lengths"] button {flex-basis: 21%}
+.add-task [role="group"] button[aria-pressed="true"] {background: #ffffff; color: #22352c}
+.add-task .add-time input {flex: 2 1 0; height: 36px; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums}
+.add-time input::-webkit-calendar-picker-indicator {display: none}
+.add-time button {position: relative}
+.add-time button::before, .add-time button[data-add="later"]::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; border-radius: 1px; background: #ffffff;
+}
+.add-time button[data-add="later"]::after {transform: rotate(90deg)}
+.add-task p, .add-told p {margin: 0; color: var(--quiet); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere}
+/* A task from Structured can have a name of any length. */
+.add-task p {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden}
+.add-task .garden-answers button {flex: 1 1 100%}
+.add-told strong {display: block; font-size: 15px; font-weight: 700; line-height: 1.35}
+.add-told .garden-answers {margin-top: 8px}
+.garden-hours[hidden] {display: none}
+.garden-hours p {display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 8px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums}
+.garden-hours strong {color: #ffffff; font-size: 16px; font-weight: 650}
+/* One block for each hour of the day. Gone, it is a crumb; now, it drains. */
+.hours-row {display: flex; align-items: flex-end; gap: 3px; height: 26px}
+.hours-row i {position: relative; flex: 1; height: 100%; border-radius: 4px; background: #ffffff; overflow: hidden}
+.hours-row i[data-hour="gone"] {height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .26)}
+.hours-row i[data-hour="now"] {background: rgba(255, 255, 255, .26)}
+.hours-row i b {position: absolute; inset: auto 0 0; background: #ffffff; transition: height 1s linear}
+.hours-labels {position: relative; display: flex; justify-content: space-between; margin-top: 4px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums}
+.hours-labels span:nth-child(2) {position: absolute; color: #ffffff; font-weight: 700; transform: translateX(-50%)}
+.garden-lost {color: var(--quiet); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere}
+.garden-lost[hidden] {display: none}
+.garden-add[hidden] {display: none}
+.garden-add {
+  position: absolute;
+  /* In the free corner beside the ring, at the edge of the text. */
+  right: -14.1%;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--go);
+  cursor: pointer;
+}
+.garden-add::before, .garden-add::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 16px;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--go-ink);
+}
+.garden-add::after {transform: rotate(90deg)}
+
+:is([data-stage="compact"], [data-stage="slim"]) .day-overview {padding-inline: 12px}
+[data-stage="compact"] .garden-doing strong, [data-stage="slim"] .garden-doing strong {font-size: 21px}
+/* Narrow, the controls give way so the time of day is never cut. */
+html[data-garden][data-stage="compact"] .header {padding-inline: 12px 8px}
+html[data-garden][data-stage="compact"] #modeSelect {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 68px;
+  padding: 0 0 0 8px;
+  background: rgba(24, 51, 41, .5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 7px center;
+}
+html[data-garden][data-stage="compact"] .chip {padding-inline: 7px}
+html[data-garden][data-stage="compact"] .more {width: 22px; padding: 0}
+[data-stage="compact"] .garden-hours p {white-space: nowrap; font-size: 12px}
+[data-stage="compact"] .garden-hours strong {font-size: 14px}
+/* Small, it still says what is on, how much is left and what comes next. */
+[data-stage="mini"] .day-overview {--part: 12px; padding: 0 12px 16px}
+[data-stage="mini"] :is(.garden-now, .garden-add, .garden-note, .garden-lost, .garden-hours p, .hours-labels) {display: none}
+[data-stage="mini"] .hours-row {height: 16px; gap: 2px}
+[data-stage="mini"] .hours-row i {border-radius: 2px}
+[data-stage="mini"] .garden-doing strong {font-size: 15px}
+[data-stage="mini"] .garden-left strong {font-size: 14.5px}
+[data-stage="mini"] :is(.garden-doing, .garden-left) p {font-size: 12px}
+[data-stage="mini"] .garden-face {width: 84%}
+[data-stage="mini"] .garden-answers {gap: 8px}
+[data-stage="mini"] .garden-answers button {height: 32px; padding: 0 4px; border-radius: 8px; font-size: 12px}
+@media (prefers-contrast: more) {
+  .day-overview {--quiet: #ffffff; --soft: rgba(0, 0, 0, .35)}
+}
+</style>
+</head>
+<body>
+<div class="stage"><main class="panel">
+  <div class="grip"></div>
+  <header class="header">
+    <div class="date-line"><span class="date" id="shortDate"></span><span class="clock-time" id="clockTime" hidden></span></div>
+    <div class="controls">
+      <select id="modeSelect" aria-label="Panel view">
+        <option value="garden">Garden</option>
+        <option value="timer">Task timer</option>
+        <option value="day">Clock</option>
+      </select>
+      <button class="chip" id="themeButton" title="Switch light and dark">Dark</button>
+      <button class="more" id="timeMapButton" title="Open your time map" aria-label="Open time map">···</button>
+    </div>
+  </header>
+  <section class="day-overview" id="dayOverview" aria-label="Today's time">
+    <div class="garden-doing"><strong id="gardenDoing"></strong><p id="gardenSince"></p></div>
+    <div class="garden-face" id="gardenFace">
+      <svg class="face-dial" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" pathLength="100"/>
+        <circle id="faceLeft" cx="100" cy="100" r="92" pathLength="100" transform="matrix(0 -1 -1 0 200 200)"/>
+        <circle class="knob" id="faceKnob" cx="100" cy="8" r="11"/>
+      </svg>
+      <div class="face-sky" id="faceSky" aria-hidden="true"><i class="stars"></i><i class="light"></i></div>
+      <div class="garden-land" id="gardenLand" role="img">
+        <svg id="gardenGround" viewBox="0 0 200 200" aria-hidden="true"></svg>
+        <div id="gardenTrees" aria-hidden="true"></div>
+        <button type="button" class="garden-now" id="gardenNow" hidden></button>
+      </div>
+      <button type="button" class="garden-add" id="gardenAdd" title="Add a task" aria-label="Add a task"></button>
+    </div>
+    <div class="garden-left"><strong id="gardenTimer"></strong><p id="gardenSmall"></p></div>
+    <div class="garden-answers" id="gardenAnswers"></div>
+    <div class="garden-apps" id="gardenApps" hidden>
+      <strong>Which apps belong to this task?</strong>
+      <p>Any other app will count as random.</p>
+      <div id="appChoices"></div>
+      <div class="garden-answers"><button type="button" class="main" id="appsSave">Save</button><button type="button" id="appsLater">Not now</button></div>
+    </div>
+    <p class="garden-lost" id="gardenLost" hidden></p>
+    <div class="add-told" id="addTold" role="status" hidden></div>
+    <div class="garden-hours" id="gardenHours" role="img">
+      <p aria-hidden="true"><span></span><strong></strong></p>
+      <div class="hours-row" aria-hidden="true"></div>
+      <div class="hours-labels" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+    <p class="garden-note" id="gardenNote" hidden></p>
+    <form class="add-task" id="addTask" hidden></form>
+  </section>
+  <dl class="clock-context" id="clockContext" aria-label="Time remaining" hidden>
+    <div>
+      <dt>This hour</dt>
+      <dd><strong id="clockHourLeft"></strong><span id="clockHourPassed"></span></dd>
+    </div>
+    <div>
+      <dt>Today</dt>
+      <dd><strong id="clockDayLeft"></strong><span id="clockDayLandmark"></span></dd>
+    </div>
+  </dl>
+  <section class="daybar" id="daySchedule" aria-label="Today's schedule" hidden><div class="strip" id="strip"></div><div class="rulebar" id="rulebar" hidden></div><div class="axis" id="axis"></div><div class="stats" id="statCount"></div></section>
+  <section class="clock-wrap" id="clockWrap" aria-label="Task clock">
+    <div class="face-disc"></div>
+    <svg class="clock-svg" id="clock" viewBox="0 0 460 460" role="img" aria-label="Clock">
+      <defs id="labelPaths"></defs>
+      <g id="tracks"></g>
+      <g id="arcs"></g>
+      <g id="arcText"></g>
+      <g id="clockHourRing" aria-hidden="true" pointer-events="none"></g>
+      <g id="ticks"></g>
+      <g id="hands"></g>
+      <text class="clock-hour-label" id="clockHourLabel" x="230" y="287" text-anchor="middle" aria-hidden="true" pointer-events="none">This hour</text>
+      <g id="timerLayer"></g>
+      <circle class="open-face" id="openFace" cx="230" cy="230" r="145"><title>Open time map</title></circle>
+    </svg>
+<div class="clock-note" id="clockNote">Drag a ring to add time · click the clock for time map</div>
+  </section>
+  <div class="resize" id="resizeGrip" title="Drag to resize"></div>
+  <div class="editor-shade" id="editorShade" hidden><form class="editor" id="editorForm"><div class="editor-head"><strong id="editorTitle">Add task</strong><button type="button" class="close" id="editorClose">×</button></div><label class="field"><span>Task</span><input id="taskName" maxlength="64" required placeholder="What are you doing?"></label><div class="field"><span>Emoji</span><div class="emoji-editor"><input class="emoji-input" id="taskEmoji" aria-label="Custom emoji" maxlength="16" placeholder="⚡"><button type="button" class="emoji-browse" id="browseEmoji" title="Open the macOS emoji picker">Browse…</button><div class="emoji-row" id="emojiRow"></div></div></div><div class="row"><label class="field"><span>Date</span><input id="taskDate" type="date" required></label><label class="field"><span>Starts</span><input id="taskStart" type="time" step="900" required></label></div><div class="row"><label class="field"><span>Duration</span><select id="taskDuration"></select></label><label class="field"><span>Ring</span><select id="taskLane"><option value="major">Main task</option><option value="subtask">Subtask</option></select></label></div><label class="field"><span>Repeat</span><select id="taskRepeat"><option value="none">Does not repeat</option><option value="weekly">Every week</option></select></label><div class="field"><span>Colour</span><div class="swatches" id="swatches"></div></div><label class="done-field" id="doneField" hidden><input type="checkbox" id="taskDone"><span>Done</span></label><div class="actions"><button type="button" class="delete" id="deleteTask">Delete</button><button type="button" class="cancel" id="cancelTask">Cancel</button><button class="save">Save</button></div></form></div>
+</main></div>
+<script src="story.js"></script>
+<script src="garden.js"></script>
+<script src="add-task.js"></script>
+<script>
+(()=>{'use strict';
+const NS='http://www.w3.org/2000/svg',PALETTE=['#F28B82','#F6B26B','#F7D774','#92C878','#6F9FC5','#A78BCA','#E497BE'],EMOJIS=['⚡','📖','💻','✍️','☕','🍽️','🧘','🏃','🧹','🌱','📞','🌙'],C=230,DAY=1440,HALF=720,SNAP=15,RING=[180,226],DIM=[159,172];// RING = the half-day the hands are in, DIM = the other one
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function fmt(minute, full=false) {
+  const m = ((Math.round(minute) % DAY) + DAY) % DAY;
+  const hour = Math.floor(m / 60);
+  const mins = m % 60;
+  const ampm = hour < 12 ? 'am' : 'pm';
+  return `${hour % 12 || 12}${mins || full ? ':' + pad(mins) : ''}${full ? ' ' + ampm.toUpperCase() : ampm}`;
+}
+const durationLabel=m=>m<60?`${m}m`:(m%60?`${Math.floor(m/60)}h ${m%60}m`:`${m/60}h`);
+// The timer's own number pads its minutes, so "1h 08m" holds the same width as
+// "1h 45m" and the digits stop shuffling sideways once a second.
+const bigDuration=m=>{m=Math.max(0,Math.round(m));return m<60?`${m}m`:`${Math.floor(m/60)}h ${pad(m%60)}m`};
+const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);return `rgb(${[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.min(255,Math.max(0,Math.round(v*k)))).join(',')})`};
+const luma=hex=>{const n=parseInt(hex.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f((n>>16)&255)+.7152*f((n>>8)&255)+.0722*f(n&255)};
+const polar=(r,deg)=>{const a=(deg-90)*Math.PI/180;return[C+r*Math.cos(a),C+r*Math.sin(a)]};
+const makeID=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`;
+let PANEL=380,SVGPX=460/PANEL;
+// SVG lengths are viewBox units, so every font size and hairline is expressed
+// through SVGPX to hold a constant on-screen size at any dial width.
+// Small sizes keep the day overview and give up the detailed timeline.
+const stageFor=p=>p<230?'mini':p<300?'compact':p<360?'slim':'full';
+function setPanel(px,persist){const next=Math.round(Math.min(720,Math.max(150,px)));if(next===PANEL&&!persist)return;PANEL=next;SVGPX=460/PANEL;document.documentElement.style.setProperty('--panel',PANEL+'px');document.documentElement.dataset.stage=stageFor(PANEL);buildStatic();render();if(persist)post('panelScale',{size:PANEL})}
+// The native window resize lands here: the user drags an edge like any Mac
+// window, Swift converts the frame to a width, and the page reflows to it.
+window.__tpSetPanel=(v,persist)=>setPanel(v,persist===true);
+document.documentElement.style.setProperty('--panel',PANEL+'px');
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let theme = systemTheme.matches ? 'dark' : 'light';
+let themeOverride = false;
+let tasks=normalise(window.TIMEPASS_TASKS||[]),draftColor=0,draftEmoji='⚡',emojiCustomized=false,editingID=null,drag=null,hoverID=null,mode='garden';
+function guessEmoji(name){if(/learn|study|read|book|course/i.test(name))return'📖';if(/code|build|app|design|work/i.test(name))return'💻';if(/write|plan|note|journal/i.test(name))return'✍️';if(/coffee|break/i.test(name))return'☕';if(/lunch|dinner|food|breakfast/i.test(name))return'🍽️';if(/yoga|meditat/i.test(name))return'🧘';if(/run|gym|walk|workout/i.test(name))return'🏃';if(/clean|bath|shower|wash/i.test(name))return'🧹';if(/plant|water/i.test(name))return'🌱';if(/call|meet|sync/i.test(name))return'📞';if(/sleep|rest|night/i.test(name))return'🌙';return'⚡'}
+function firstGrapheme(value){const text=String(value||'').trim();if(!text)return'';try{const segment=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)][0];return segment?segment.segment:''}catch(_){return Array.from(text)[0]||''}}
+function normalise(input){return(Array.isArray(input)?input:[]).map((t,i)=>{const d=t.date||dateKey(new Date());return{id:String(t.id||makeID()),name:String(t.name||t.title||'Task'),start:clamp(Number(t.start)||0,0,1439),duration:clamp(Number(t.duration||t.dur)||60,5,720),color:typeof t.color==='string'?t.color:PALETTE[((Number.isFinite(Number(t.color))?Number(t.color):i)%PALETTE.length+PALETTE.length)%PALETTE.length],date:d,weekday:Number.isFinite(t.weekday)?t.weekday:new Date(d+'T12:00:00').getDay(),repeat:t.repeat==='weekly'?'weekly':'none',lane:t.lane==='subtask'?'subtask':'major',scheduled:t.scheduled!==false,emoji:firstGrapheme(t.emoji)||guessEmoji(t.name||t.title||'Task'),done:!!t.done,completions:Array.isArray(t.completions)?t.completions:[],subs:Array.isArray(t.subs)?t.subs:[],source:t.source==='structured'?'structured':'local',readOnly:t.readOnly===true||t.source==='structured'}})}
+if(!tasks.length){try{const old=JSON.parse(localStorage.getItem('timepass.clock.tasks.v1')||'[]');if(old.length){tasks=normalise(old);save()}}catch(_){}}
+function post(name,body){const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers[name];if(h)h.postMessage(body)}
+function save(){post('taskStore',{action:'save',tasks})}
+window.__tpSetTasks=value=>{tasks=normalise(value);render()};
+// Read-only here: the panel draws rule windows on the day bar, and the time-map
+// window is where they are edited. Kept as its own message rather than folded
+// into TIMEPASS_PROPS, which repaints everything it touches.
+const props=()=>window.TIMEPASS_PROPS||{};
+window.__tpSetGlassBackground = enabled => {
+  document.documentElement.dataset.glassBackground = enabled ? 'on' : 'off';
+};
+window.__tpSetGlassBackground(props().glassBackground === true);
+function dayWindow() {
+  const {dayStartMin, dayEndMin} = props();
+  return {
+    start: Number.isFinite(dayStartMin) ? dayStartMin : 360,
+    end: Number.isFinite(dayEndMin) ? dayEndMin : 1260
+  };
+}
+function dayTiming(minute) {
+  const {start, end} = dayWindow();
+  return {
+    start,
+    end,
+    before: minute < start,
+    ended: minute >= end,
+    countdown: `${bigDuration(Math.ceil(Math.max(0, end - minute)))} left`
+  };
+}
+let visualCue = props().visualCue !== false;
+window.__tpSetVisualCue = enabled => {
+  visualCue = enabled;
+  render();
+};
+
+const sproutMinutes = 5;
+function atFiveMinuteCue(now, duringDay) {
+  // Use the current reading so a delayed render never replays missed cues.
+  return visualCue && duringDay && !document.hidden &&
+    now.getMinutes() % sproutMinutes === 0 && now.getSeconds() < 8;
+}
+const WARN_MINUTES = 10;
+
+// What the panel is counting down to right now: the end of the current task,
+// or, between tasks, the start of the next one (or the end of the day).
+function focusBlock(minute, list, current, next) {
+  const {start, end, before} = dayTiming(minute);
+  if (current) {
+    return {kind: 'task', from: current.start, to: current.start + current.duration, task: current, next};
+  }
+  const finished = list.filter(task => task.start + task.duration <= minute);
+  const previousEnd = finished.length ? Math.max(...finished.map(task => task.start + task.duration)) : -Infinity;
+  if (next) {
+    return {kind: 'free', from: Math.max(previousEnd, before ? 0 : start, next.start - 720), to: next.start, next};
+  }
+  if (before) return {kind: 'before', from: Math.max(previousEnd, 0, start - 720), to: start};
+  if (minute < end) return {kind: 'free', from: Math.max(previousEnd, start), to: end};
+  return {kind: 'ended'};
+}
+
+const {herd, plantings, renderLand} = window.Garden, {placeName, readLog, sinceWhen} = window.Story;
+// Asked once for each task, and again whenever the user wants to change them.
+const askedLater = new Set();
+let choosing = null, drawnChoices = '';
+function doneChoosing() {
+  choosing = null;
+  // Back to the size it had before the question made it grow.
+  if (smallPanel) { setPanel(smallPanel); smallPanel = 0; } else render();
+}
+function renderApps(current, calm) {
+  const task = activity?.task, box = $('gardenApps');
+  const asks = calm && current && task?.name === current.name && task.choices.length > 0 && PANEL >= 230;
+  if (choosing && (!asks || choosing !== task.name)) { choosing = null; setTimeout(doneChoosing); }
+  const open = asks && (choosing === task.name || (!task.chosen && !askedLater.has(task.name)));
+  box.hidden = !open;
+  if (!open) { drawnChoices = ''; return false; }
+  // Drawn once, so a tick or a new reading does not undo what was just picked.
+  if (drawnChoices === task.name) return true;
+  drawnChoices = task.name;
+  $('appChoices').replaceChildren(...task.choices.map(choice => {
+    const button = document.createElement('button'), name = document.createElement('span');
+    button.type = 'button';
+    button.value = choice.key;
+    button.setAttribute('aria-pressed', String(choice.on));
+    name.textContent = placeName(choice.name);
+    if (choice.app) {
+      const icon = new Image();
+      icon.alt = '';
+      icon.onerror = () => icon.remove();
+      icon.src = `timepass-icon://app/${encodeURIComponent(choice.app)}`;
+      button.append(icon);
+    }
+    button.append(name);
+    button.onclick = () => { button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')); readyToSave(); };
+    return button;
+  }));
+  const picked = () => [...$('appChoices').children].filter(each => each.getAttribute('aria-pressed') === 'true').map(each => each.value);
+  const readyToSave = () => { $('appsSave').disabled = !picked().length; };
+  readyToSave();
+  $('appsSave').onclick = () => {
+    const keys = picked();
+    activity.task = {...task, chosen: true, choices: task.choices.map(choice => ({...choice, on: keys.includes(choice.key)}))};
+    post('taskApps', {task: task.name, keys});
+    doneChoosing();
+  };
+  $('appsLater').onclick = () => { askedLater.add(task.name); doneChoosing(); };
+  return true;
+}
+
+let drawnAnswers = '';
+// The first answer is the main one. Rebuilt only when the choice changes, so a
+// tick never takes a button away from under the pointer.
+function renderAnswers(answers) {
+  const key = answers.map(([label, , id]) => label + (id || '')).join('|');
+  if (key === drawnAnswers) return;
+  drawnAnswers = key;
+  $('gardenAnswers').replaceChildren(...answers.map(([label, act, , soft], index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.className = index || soft ? '' : 'main';
+    button.onclick = act;
+    return button;
+  }));
+}
+const BREAK_AFTER_MINUTES = 90;
+// Long enough that answering one message is not an accusation.
+const ASK_AFTER_MINUTES = 2;
+// From here the time is gone, not slipping.
+const LOST_AFTER_MINUTES = 10;
+const SAID_FOR_MS = 8000;
+// What is on now, how long the slip has lasted and the day's log, pushed by the Mac app.
+let activity = null;
+// Every plant of the days before today, first to last.
+let pastPlants = [];
+// What the panel says for a moment after an answer.
+let said = null;
+let dayLog = [];
+window.__tpSetActivity = value => {
+  activity = value;
+  pastPlants = (value?.grown || []).map(([name, minutes, dead]) => ({name, minutes, dead}));
+  dayLog = readLog(value || {});
+  render();
+};
+const wholeMinutes = seconds => Math.floor((seconds || 0) / 60);
+function say(big, small) {
+  said = {big, small, until: Date.now() + SAID_FOR_MS};
+}
+function answerSlip(answer, plan) {
+  const place = placeName(activity?.distractedBy || '');
+  if (answer === 'work') {
+    const kept = plan && activity.task?.name === plan.name && activity.task.chosen;
+    say(`${place} counts as work`, kept ? `for ${plan.name}, from now on` : plan ? `as ${plan.name}, just this once` : 'for the next hour');
+  }
+  // The app's next reading replaces this; the panel need not wait for it.
+  activity = {...activity, distractedFor: 0, breakUntil: answer === 'break' ? Date.now() + 600000 : null};
+  post('slipAnswer', {answer});
+  render();
+}
+function finish(task, next) {
+  setDone(task, true);
+  say(`${task.name} is done`, next ? `Next is ${next.name} at ${fmt(next.start)}` : 'Nothing else is planned');
+  save();
+  render();
+}
+
+// Time in the words people use for it. Exact only where a minute matters.
+function timeWords(minutes) {
+  const whole = Math.max(1, Math.ceil(minutes));
+  if (whole < 20) return `${whole} ${whole === 1 ? 'minute' : 'minutes'}`;
+  if (whole < 53) return `About ${Math.round(whole / 5) * 5} minutes`;
+  const hours = Math.floor(whole / 60), over = whole % 60, name = count => `${count} ${count === 1 ? 'hour' : 'hours'}`;
+  if (over < 5) return name(hours);
+  if (over < 20) return `Just over ${name(hours)}`;
+  if (over < 45) return hours ? `About ${hours}½ hours` : 'About half an hour';
+  return `Almost ${name(hours + 1)}`;
+}
+let faceAt = null;
+// The stretch from one planned thing to the next, emptying towards its end.
+function renderFace(minute, block) {
+  const long = block.to - block.from, left = block.kind === 'ended' ? 0 : clamp((block.to - minute) / long, 0, 1);
+  $('faceLeft').setAttribute('stroke-dasharray', `${left > .985 ? 101 : left * 100} 100`);
+  $('faceLeft').hidden = left === 0;
+  $('faceKnob').style.display = left === 0 ? 'none' : '';
+  $('faceKnob').style.transform = `rotate(${-360 * left}deg)`;
+  // Each minute that goes drops off the ring.
+  const whole = Math.floor(minute), fell = faceAt !== null && whole === faceAt + 1;
+  faceAt = whole;
+  if (!fell || left === 0 || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const turn = 2 * Math.PI * left, crumb = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  for (const [name, value] of Object.entries({class: 'crumb', cx: 100 - 92 * Math.sin(turn), cy: 100 - 92 * Math.cos(turn), r: 6})) crumb.setAttribute(name, value);
+  $('faceLeft').ownerSVGElement.append(crumb);
+  crumb.animate([{transform: 'none', opacity: 1}, {transform: 'translateY(70px)', opacity: 0}], {duration: 2200, easing: 'ease-in', fill: 'forwards'}).onfinish = () => crumb.remove();
+}
+
+// The light outside, from midnight to midnight: the sky above, the sky below, how
+// bright the land is. In between it is mixed.
+const LIGHT = [[0, '#101c22', '#1b2e36', .55], [300, '#101c22', '#1b2e36', .55], [370, '#8c9fdc', '#ebbdb0', .85], [480, '#b5dcd6', '#e3f1e8', 1],
+  [720, '#9fd2cd', '#dcefe4', 1], [930, '#a9d3c8', '#efe6d0', 1], [1050, '#a9a3cf', '#eeb08c', .95], [1110, '#74689f', '#d98f6d', .84],
+  [1170, '#38406b', '#74689f', .74], [1260, '#1f2f48', '#3a4a70', .66], [1380, '#101c22', '#1f3440', .55], [1440, '#101c22', '#1b2e36', .55]];
+const SUNRISE = 360, SUNSET = 1110;
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+let skyAt = '';
+function renderSky(minute, dayEnd) {
+  const now = Math.floor(minute), sky = $('faceSky'), wide = sky.clientWidth || 100;
+  if (skyAt === `${now} ${wide}`) return;
+  skyAt = `${now} ${wide}`;
+  const next = LIGHT.findIndex(light => light[0] > now), [a, b] = [LIGHT[next - 1], LIGHT[next]], t = (now - a[0]) / (b[0] - a[0]);
+  const moon = now < SUNRISE || now >= SUNSET, set = Math.max(dayEnd, SUNSET + 60);
+  // The sun crosses until evening, then the moon until the day of the user ends.
+  const way = !moon ? (now - SUNRISE) / (SUNSET - SUNRISE) : now < SUNRISE ? .5 : clamp((now - SUNSET) / (set - SUNSET), 0, 1);
+  sky.style.setProperty('--sky-high', mix(a[1], b[1], t));
+  sky.style.setProperty('--sky-low', mix(a[2], b[2], t));
+  sky.style.setProperty('--night', moon ? clamp((now < SUNRISE ? SUNRISE - now : now - SUNSET) / 90, 0, 1) : 0);
+  sky.toggleAttribute('data-moon', moon);
+  $('gardenLand').style.setProperty('--daylight', a[3] * (1 - t) + b[3] * t);
+  const [stars, light] = sky.children;
+  Object.assign(light.style, {left: `${50 - 37 * Math.cos(Math.PI * way)}%`, top: `${46 - 33 * Math.sin(Math.PI * way)}%`, fontSize: `${wide * .1}px`});
+  stars.style.boxShadow = [[22, 28], [38, 13], [57, 20], [71, 10], [80, 34], [12, 45], [47, 31], [88, 50]].map(([x, y]) => `${x * wide / 100}px ${y * wide / 100}px 0 #dbe3ee`).join();
+}
+
+// How much fits in the time left, for someone who does not feel its size.
+const worth = minutes => minutes >= 75 ? 'Enough for one long task. ' : minutes > 25 ? 'Enough for one short task. '
+  : minutes > 10 ? 'Too short to start something big. ' : 'Wrap up now. ';
+
+function renderHours(minute, {start, end, before, ended}, repeats) {
+  const hours = $('gardenHours'), [heading, row, labels] = hours.children, count = Math.max(1, Math.ceil((end - start) / 60));
+  while (row.children.length > count) row.lastElementChild.remove();
+  while (row.children.length < count) row.append(document.createElement('i'));
+  let now = -1;
+  [...row.children].forEach((block, index) => {
+    const from = start + index * 60, to = Math.min(end, from + 60);
+    const state = minute >= to ? 'gone' : minute >= from ? 'now' : 'left';
+    if (state === 'now') now = index;
+    if (block.dataset.hour !== state) { block.dataset.hour = state; block.replaceChildren(...(state === 'now' ? [document.createElement('b')] : [])); }
+    if (state === 'now') block.firstElementChild.style.height = `${(to - minute) / (to - from) * 100}%`;
+  });
+  const last = !before && !ended && end - minute <= 60;
+  heading.firstElementChild.textContent = last ? 'Last hour' : 'Your day';
+  heading.lastElementChild.textContent = before ? 'not started' : ended ? 'done' : repeats ? '' : `${timeWords(end - minute).toLowerCase()} left`;
+  hours.setAttribute('aria-label', `Your day: ${before ? 'not started' : ended ? 'done' : `${timeWords(end - minute).toLowerCase()} left`}`);
+  labels.children[0].textContent = now >= 0 && now < 3 ? '' : fmt(start);
+  labels.children[1].textContent = now >= 0 ? 'now' : '';
+  labels.children[1].style.left = `${clamp((now + .5) / count * 100, 6, 94)}%`;
+  labels.children[2].textContent = now >= count - 4 && now >= 0 ? '' : fmt(end);
+}
+
+// Where the time of a dead plant went.
+function lostTo(dead) {
+  const took = new Map();
+  dayLog.forEach(x => {
+    const minutes = Math.min(x.end, dead.end) - Math.max(x.start, dead.start);
+    if (minutes > 0 && x.kind === 'distraction') Story.addTo(took, placeName(x.name), minutes);
+  });
+  return Story.ranked(took).filter(([, minutes]) => minutes >= 1).map(([name]) => name);
+}
+// What the plant says, in few words, and what a click on it adds.
+let toldMore = false;
+function plantWords(thing, mood) {
+  if (!thing) return ['', ''];
+  if (thing.current && !thing.dead) return [mood === 'calm' ? 'I am growing' : 'Go back, or I will wither', ''];
+  const places = lostTo(thing);
+  return [`Lost to ${places[0] || 'other apps'}`, `The ${thing.flower ? 'flower' : 'tree'} of ${thing.name} died. Its time went to ${places.slice(0, 2).join(' and ') || 'other apps'}.`];
+}
+
+function renderDayOverview(now, minute, list, unfinished, current, next) {
+  const {start, end, before, ended} = dayTiming(minute);
+  const block = focusBlock(minute, list, current, next);
+  const left = block.kind === 'ended' ? 0 : block.to - minute;
+  const things = plantings({minute, list, past: pastPlants, current, slots: activity?.slots, isDone});
+  things.forEach(thing => { thing.label = `${thing.name}, ${fmt(thing.start)} to ${fmt(thing.end)}${thing.dead ? ', lost' : ''}`; });
+  const off = wholeMinutes(activity?.distractedFor);
+  const breakLeft = activity?.breakUntil ? (activity.breakUntil - now) / 60000 : 0;
+  if (said && now > said.until) said = null;
+
+  const place = placeName(activity?.distractedBy || ''), on = activity?.now;
+  const then = next ? `Next, at ${fmt(next.start)}: ${next.name}` : 'Nothing else is planned today';
+  let mood = 'calm', answers = [];
+  // What you are doing, since when, and how long is left.
+  let doing = current ? current.name : on ? placeName(on.name) : activity?.paused ? 'Saving is paused' : 'No task now';
+  const from = on ? sinceWhen(dayLog, on.name) : null;
+  let since = current ? (on ? `On ${placeName(on.name)}${from === null ? '' : ` since ${fmt(Math.floor(from))}`}` : `Since ${fmt(current.start)}`)
+    : from !== null ? `Since ${fmt(Math.floor(from))}` : on ? 'Just started' : '';
+  let timer = `${timeWords(left)} ${current ? 'left' : next ? 'free' : 'left today'}`, small = then;
+  if (said) {
+    [doing, since] = [said.big, said.small];
+  } else if (breakLeft > 0) {
+    [doing, since] = ['Break', `${timeWords(breakLeft)} left`];
+    answers = [['Back to work', () => answerSlip('back')]];
+  } else if (off >= ASK_AFTER_MINUTES) {
+    mood = off >= LOST_AFTER_MINUTES || things.some(thing => thing.current && thing.dead) ? 'lost' : 'asking';
+    doing = `${timeWords(off).replace('About ', '')} on ${place}`;
+    const plant = things.find(thing => thing.current);
+    since = current ? `The ${plant.flower ? 'flower' : 'tree'} ${plant.dead ? 'died' : 'is dying'}` : 'Is this what you want now?';
+    answers = [['Go back', () => answerSlip('back')], ["It's work", () => answerSlip('work', current), current?.id], ['A break', () => answerSlip('break')]];
+  } else if (block.kind === 'task') {
+    // Structured's own tasks can only be ticked off in Structured.
+    answers = current.readOnly
+      ? [['Tick it off in Structured', () => post('slipAnswer', {answer: 'structured'})]]
+      : [['Done', () => finish(current, next), current.id]];
+    if (activity?.task?.name === current.name && activity.task.choices.length) answers.push(['Its apps', () => { choosing = current.name; render(); }, current.id]);
+  } else if (on && block.kind === 'free') {
+    answers = [['Make this a task', () => addTask.open({name: placeName(on.name), start: Math.floor(minute / 15) * 15}), on.name, true]];
+  }
+  // The time belongs to the task, so it is named wherever the title is something else.
+  if (current && doing !== current.name) timer += ` for ${current.name}`;
+  const hurry = !before && !ended && block.kind !== 'ended' && left <= 10;
+  if (mood === 'calm' && !before && left <= (current ? 25 : 150)) small = `${worth(left)}${then}`;
+  document.documentElement.toggleAttribute('data-hurry', false);
+  if (hurry) document.documentElement.dataset.hurry = 'task';
+  else if (!before && !ended && end - minute <= 60) document.documentElement.dataset.hurry = 'day';
+  if (before) [timer, small] = [`${timeWords(left)} until your day starts`, next ? then : ''];
+  if (ended) [timer, small] = ['Your day is done', 'Time to rest'];
+
+  const overview = $('dayOverview');
+  document.documentElement.dataset.garden = mood;
+  const talker = things.find(thing => thing.current) || things.filter(thing => thing.dead).at(-1);
+  if (talker) talker.speaks = true;
+  const [words, more] = plantWords(talker, mood);
+  const speaker = renderLand($('gardenLand'), things, {mood, small: PANEL < 230, animals: herd([...pastPlants, ...things]).here.slice(-1)});
+  $('gardenDoing').textContent = $('gardenDoing').title = doing;
+  $('gardenSince').textContent = $('gardenSince').title = since;
+  $('gardenSince').hidden = !since;
+  $('gardenTimer').textContent = timer;
+  $('gardenSmall').textContent = $('gardenSmall').title = small;
+  $('gardenSmall').hidden = !small;
+  renderFace(minute, block);
+  renderSky(minute, end);
+  const bubble = $('gardenNow');
+  bubble.hidden = !speaker;
+  bubble.textContent = words;
+  bubble.toggleAttribute('data-more', !!more);
+  // Kept inside the ring's own width, wherever the plant stands.
+  if (speaker) Object.assign(bubble.style, {left: `${clamp(speaker.x / 2, 24, 76)}%`, top: `calc(${speaker.y / 2 - 1}% - 5px)`});
+  const asking = renderApps(current, mood === 'calm' && !said && breakLeft <= 0);
+  // Small, there is room for one question only, and the apps need a larger panel.
+  if (PANEL < 230 && mood === 'calm' && breakLeft <= 0) {
+    answers = current && activity?.task?.name === current.name && !activity.task.chosen && activity.task.choices.length && !askedLater.has(current.name)
+      ? [['Pick its apps', () => { choosing = current.name; smallPanel = PANEL; setPanel(380); }, current.id]] : [];
+  }
+  renderAnswers(asking ? [] : answers);
+  $('gardenAdd').hidden = mood !== 'calm';
+  const stretch = wholeMinutes(activity?.stretch), needsBreak = stretch >= BREAK_AFTER_MINUTES && breakLeft <= 0;
+  $('gardenNote').hidden = !needsBreak;
+  $('gardenNote').textContent = needsBreak ? `${durationLabel(stretch)} without a break. Stand up!` : '';
+  // With nothing more planned, the time left above is the day's.
+  $('gardenHours').hidden = asking;
+  renderHours(minute, {start, end, before, ended}, block.kind === 'free' && !next);
+  $('gardenLost').hidden = asking || !more || !toldMore;
+  $('gardenLost').textContent = more;
+  overview.classList.toggle('is-cue', atFiveMinuteCue(now, !before && !ended));
+}
+
+let rules=normaliseRules(window.TIMEPASS_RULES||[]);
+window.__tpSetRules=value=>{rules=normaliseRules(value);render()};
+function normaliseRules(input){return(Array.isArray(input)?input:[]).map(r=>{const w=r.window||{};
+return{id:String(r.id||''),name:String(r.name||'Rule'),enabled:r.enabled!==false,
+window:{startMin:clamp(Math.round(Number(w.startMin)||0),0,1440),
+        endMin:clamp(Math.round(Number(w.endMin)||0),0,1440),
+        days:Array.isArray(w.days)?w.days.filter(d=>d>=0&&d<=6):[0,1,2,3,4,5,6]},
+activation:r.activation==='outside'?'outside':'inside',
+mode:r.mode==='allow'?'allow':'deny',
+sites:Array.isArray(r.sites)?r.sites.map(String):[],onlyOn:String(r.onlyOn||'')}})}
+function setDone(task,done){const key=dateKey(new Date());if(task.repeat==='weekly')task.completions=[...task.completions.filter(k=>k!==key),...(done?[key]:[])];else task.done=done}
+function isDone(task){return task.repeat==='weekly'?task.completions.includes(dateKey(new Date())):task.done}
+function matches(t,d){const key=dateKey(d);if(t.repeat==='weekly')return t.weekday===d.getDay()&&key>=t.date;return t.date===key}
+// A 12-hour face can only place 12 hours of work, so the dial used to draw one
+// half at a time and a day split across morning and evening read as an almost
+// empty clock. Both halves are drawn now: AM on the outer band, PM on the
+// inner one, so the whole day is visible without switching. The lane no longer
+// picks the band — a subtask rides a thinner strip inside its own half's band.
+function ringFor(t,current){if(!current)return DIM;const[ri,ro]=RING;if(t.lane!=='subtask')return[ri,ro];const m=(ri+ro)/2;return[m-11,m+11]}
+// A circular baseline for a label, so the text follows its own band instead of
+// sitting on a straight line rotated to the tangent — that older approach left
+// anything near 3 or 9 o'clock reading vertically.
+function arcPath(r,a0,a1){const[x0,y0]=polar(r,a0),[x1,y1]=polar(r,a1),d=a1-a0;return`M${x0} ${y0}A${r} ${r} 0 ${Math.abs(d)>180?1:0} ${d>0?1:0} ${x1} ${y1}`}
+function svg(name,attrs={}){const n=document.createElementNS(NS,name);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n}
+function blob(a0,span,seed,rIn,rOut){let s=(String(seed).split('').reduce((a,c)=>a+c.charCodeAt(0),0)*1013+71)%233280;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};const steps=Math.max(5,Math.round(span/8)),outer=[],inner=[];for(let i=0;i<=steps;i++){const t=i/steps,ang=a0+span*t,taper=Math.sin(Math.PI*(.14+.72*t));outer.push(polar(rOut+rnd()*4-1+taper*1.5,ang));inner.push(polar(rIn-rnd()*4+1-taper*1.5,ang))}const pts=outer.concat(inner.reverse());let d=`M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];d+=` Q ${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0]+q[0])/2).toFixed(1)} ${((p[1]+q[1])/2).toFixed(1)}`}return d+' Z'}
+const clockHourRadius = 144;
+const clockHourStep = sproutMinutes * 6;
+const clockHourSegments = Array.from({length: 60 / sproutMinutes}, (_, index) => {
+  // Leave a gap at each five-minute boundary so the ring reads in chunks.
+  const boundary = (index + 1) * clockHourStep;
+  const start = index * clockHourStep + 2.5;
+  const end = boundary - 2.5;
+  const track = svg('path', {class: 'clock-hour-track', d: arcPath(clockHourRadius, start, end)});
+  const fill = svg('path', {class: 'clock-hour-remaining'});
+  $('clockHourRing').append(track, fill);
+  return {start, end, boundary, fill};
+});
+
+function buildStatic() {
+  const tracks = $('tracks');
+  const ticks = $('ticks');
+  const hands = $('hands');
+  tracks.replaceChildren();
+  ticks.replaceChildren();
+  hands.replaceChildren();
+
+  for (const [ring, opacity] of [[RING, .65], [DIM, .45]]) {
+    const [inner, outer] = ring;
+    tracks.appendChild(svg('circle', {
+      cx: C, cy: C, r: (inner + outer) / 2, fill: 'none',
+      stroke: 'var(--track)', 'stroke-width': outer - inner, opacity
+    }));
+  }
+
+  // The task rings use the hour-hand scale. Mark their quarter hours
+  // separately from the five-minute ring on the clock face.
+  for (let minute = 0; minute < HALF; minute += 15) {
+    const angle = minute / HALF * 360;
+    const onHour = minute % 60 === 0;
+    const [x1, y1] = polar(RING[0] - 1.5, angle);
+    const [x2, y2] = polar(RING[0] - (onHour ? 7 : 4), angle);
+    tracks.appendChild(svg('line', {
+      x1, y1, x2, y2, stroke: 'var(--muted)', 'stroke-width': (onHour ? 1.2 : .8) * SVGPX,
+      opacity: onHour ? .55 : .34, 'stroke-linecap': 'round'
+    }));
+  }
+
+  for (let hour = 1; hour <= 12; hour++) {
+    const [x, y] = polar(111, hour * 30);
+    if (hour % 3 === 0) {
+      const numeral = svg('text', {
+        x, y, class: 'clock-hour-number', 'text-anchor': 'middle', 'dominant-baseline': 'middle'
+      });
+      numeral.textContent = hour;
+      ticks.appendChild(numeral);
+    } else {
+      ticks.appendChild(svg('circle', {cx: x, cy: y, r: 3, fill: 'var(--muted)'}));
+    }
+  }
+
+  hands.append(
+    svg('line', {id: 'hourHand', x1: C, y1: C, x2: C, y2: 152, stroke: 'var(--hand)', 'stroke-width': 8, 'stroke-linecap': 'round'}),
+    svg('line', {id: 'minuteHand', x1: C, y1: C, x2: C, y2: 100, stroke: 'var(--hand)', 'stroke-width': 5.5, 'stroke-linecap': 'round'}),
+    svg('circle', {cx: C, cy: C, r: 6, fill: 'var(--hand)'})
+  );
+}
+// One curved label: a circular baseline struck from the band, reversed below
+// the horizon so glyphs stay upright (they stand to the left of the direction
+// of travel, so one clockwise baseline would read upside down along the bottom).
+function wedge(a0,span,r){if(span>=359.9)return`M${C-r} ${C}A${r} ${r} 0 1 1 ${C+r} ${C}A${r} ${r} 0 1 1 ${C-r} ${C}Z`;const[x0,y0]=polar(r,a0),[x1,y1]=polar(r,a0+span);return`M${C} ${C}L${x0} ${y0}A${r} ${r} 0 ${span>180?1:0} 1 ${x1} ${y1}Z`}
+function band(a0,span,rIn,rOut){const[x0,y0]=polar(rOut,a0),[x1,y1]=polar(rOut,a0+span),[x2,y2]=polar(rIn,a0+span),[x3,y3]=polar(rIn,a0),la=span>180?1:0;return`M${x0} ${y0}A${rOut} ${rOut} 0 ${la} 1 ${x1} ${y1}L${x2} ${y2}A${rIn} ${rIn} 0 ${la} 0 ${x3} ${y3}Z`}
+function curvedLabel(defs,labels,rMid,mid,span,text,fill,halo,size,id){if(!text)return;const m=((mid%360)+360)%360,flip=m>90&&m<270,h=Math.min(179.5,span/2),off=size*.36;defs.appendChild(svg('path',{id,fill:'none',d:arcPath(rMid+(flip?off:-off),m+(flip?h:-h),m+(flip?-h:h))}));const txt=svg('text',{'font-size':size,'font-weight':700,'text-anchor':'middle','letter-spacing':'-.01em',fill,stroke:halo,'stroke-width':size*.22,'stroke-linejoin':'round','paint-order':'stroke','pointer-events':'none'}),tp=svg('textPath',{startOffset:'50%','text-anchor':'middle'});tp.setAttribute('href',`#${id}`);tp.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',`#${id}`);tp.textContent=text;txt.appendChild(tp);labels.appendChild(txt)}
+// How many characters fit along an arc, at ~6.2px a glyph, allowing a label to
+// spill a quarter past its own arc before it would reach a neighbour.
+function labelRoom(span,rMid,hasEmoji){return Math.floor(span*Math.PI/180*(rMid*PANEL/460)*1.25/6.2)-(hasEmoji?2:0)}
+// The free stretches between scheduled work, with overlapping tasks merged so
+// they count once. Only the space *between* tasks counts: the run before the
+// first task and after the last is sleep, not time you can plan into. Naming
+// the size of a gap is the whole point — an empty band shows that time is
+// free but not how much of it there is.
+const GAP_MIN=20;
+function daySlack(dayTasks){const spans=dayTasks.map(t=>[t.start,t.start+t.duration]).sort((a,b)=>a[0]-b[0]),merged=[];for(const sp of spans){const last=merged[merged.length-1];if(last&&sp[0]<=last[1])last[1]=Math.max(last[1],sp[1]);else merged.push([sp[0],sp[1]])}const gaps=[];for(let k=0;k+1<merged.length;k++){const a=merged[k][1],b=merged[k+1][0];if(b-a>=GAP_MIN)gaps.push([a,b])}return gaps}
+function renderArcs(now){const g=$('arcs'),labels=$('arcText'),defs=$('labelPaths');g.replaceChildren();labels.replaceChildren();defs.replaceChildren();const mins=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,nowHalf=Math.floor(mins/HALF),dayTasks=tasks.filter(t=>t.scheduled&&matches(t,now)).sort((a,b)=>a.start-b.start);
+// The ring shares the hands' twelve-hour scale, so the hour hand sweeps
+// through the arcs and points at whatever is running. A 24h ring put the same
+// instant in two different directions at once, which read as a contradiction.
+// The other half of the day still needs somewhere to live: it goes on a thin
+// inner track, present but plainly not now, and the two swap at noon and
+// midnight so the fat outer band is always the half you are in.
+const bandGaps=(lo,hi,ring,label)=>{const rMid=(ring[0]+ring[1])/2;daySlack(dayTasks).forEach(([ga,gb],k)=>{const a=Math.max(ga,lo),b=Math.min(gb,hi);if(b-a<GAP_MIN)return;const a0=(a%HALF)/HALF*360,span=Math.min(359.5,(b-a)/HALF*360),total=durationLabel(gb-ga);g.appendChild(svg('path',{d:arcPath(rMid,a0,a0+span),fill:'none',stroke:'var(--muted)','stroke-width':SVGPX,'stroke-dasharray':`${1.5*SVGPX} ${6*SVGPX}`,'stroke-linecap':'round',opacity:label?.28:.16,'pointer-events':'none'}));if(label&&labelRoom(span,rMid,false)>=total.length)curvedLabel(defs,labels,rMid,a0+span/2,span,total,'var(--muted)','var(--shell)',9.5*SVGPX,`gp${k}`)})};
+bandGaps(nowHalf*HALF,(nowHalf+1)*HALF,RING,true);
+// Where now falls, drawn across the ring itself. The hour hand shares this
+// scale and points here too, but it stops at the face; without this you cannot
+// see whether you are five minutes into a block or five minutes past it.
+const nowDeg=(mins%HALF)/HALF*360,[qx1,qy1]=polar(RING[0]-5,nowDeg),[qx2,qy2]=polar(RING[1]+4,nowDeg);
+g.appendChild(svg('line',{x1:qx1,y1:qy1,x2:qx2,y2:qy2,stroke:'var(--timer-progress)','stroke-width':2.2*SVGPX,'stroke-linecap':'round','pointer-events':'none'}));
+// An hour is 30 degrees here — the gap between two numerals — so a 30-minute
+// block is a 15 degree sliver and its edges cannot be read against hour
+// numerals alone. Print the times instead. Only for what is running and what
+// is next: there is no room outside the ring (226 of a usable 230), so these
+// go in the gap between face and ring, which fits two per arc, not twelve.
+const inHalf=dayTasks.filter(t=>t.start+t.duration>nowHalf*HALF&&t.start<(nowHalf+1)*HALF),
+      running=inHalf.find(t=>mins>=t.start&&mins<t.start+t.duration),
+      upNext=inHalf.find(t=>t.start>mins);
+// The face carries sixty minute ticks for the minute hand, but the ring runs
+// on the hour scale where an hour is thirty degrees. The same 7:15-7:45 arc
+// reads correctly as "quarter past 7 to quarter to 8" against the numerals and
+// wrongly as "about :36 to :39" against the minute ticks — two scales on one
+// face, and the eye picks whichever is nearer. Writing the times at the edges
+// removes the question: nothing has to be read off a scale.
+// Running and next go down first so that when labels are too close to coexist,
+// the ones that matter now win. There is no room outside the ring (226 of a
+// usable 230), so these sit in the gap between face and ring.
+dayTasks.forEach((t,i)=>{const tEnd=Math.min(DAY,t.start+t.duration),checked=t.repeat==='weekly'?t.completions.includes(dateKey(now)):t.done,done=mins>=tEnd||checked;
+[0,1].forEach(hIdx=>{const lo=Math.max(t.start,hIdx*HALF),hi=Math.min(tEnd,(hIdx+1)*HALF);if(hi<=lo)return;
+const current=hIdx===nowHalf,start=(lo%HALF)/HALF*360,span=(hi-lo)/HALF*360,[ri,ro]=ringFor(t,current),active=current&&mins>=lo&&mins<hi;
+const path=svg('path',{d:blob(start,span,t.id+hIdx,ri,ro),fill:t.color,stroke:t.color,'stroke-width':3,class:'arc',opacity:current?(done?.42:active?.14:1):.34,role:'button',tabindex:0,'data-task':t.id});path.addEventListener('click',e=>{e.stopPropagation();t.readOnly?post('timeMapAction',{action:'open'}):openEditor(t)});g.appendChild(path);
+// blob() draws Q-curves through the midpoints BETWEEN its samples, using the
+// samples themselves only as control points, so the shape's full width stops
+// half a segment short of its own end — 3 minutes for a half-hour block, 7.5
+// for a 90-minute one. That is why a 7:15-7:45 block looked like it ended
+// around 7:42. These caps sit at the true angles and settle the question.
+const capInk=luma(t.color)>.179?shade(t.color,.42):'#fff';
+[start,start+span].forEach(ca=>{const[e1x,e1y]=polar(ri+1.5,ca),[e2x,e2y]=polar(ro-1.5,ca);g.appendChild(svg('line',{x1:e1x,y1:e1y,x2:e2x,y2:e2y,stroke:capInk,'stroke-width':1.7*SVGPX,'stroke-linecap':'round',opacity:current?.85:.45,'pointer-events':'none'}))});
+if(active){const elapsed=(mins-lo)/HALF*360,remaining=Math.max(0,span-elapsed),bi=ri+1,bo=ro-1;
+// A running task reads like a fuel gauge: the part already spent is solid, and
+// what is left fades out towards the finish, so the tail says how much is left
+// by its lightness as well as its length. Drawn as overlapping wedges rather
+// than a linearGradient, which runs in a straight line and would not follow
+// the band around the dial.
+if(elapsed>.4)g.appendChild(svg('path',{d:band(start,elapsed,bi,bo),fill:t.color,opacity:1,'pointer-events':'none'}));
+if(remaining>.4){const STEPS=7,seg=remaining/STEPS;for(let k=0;k<STEPS;k++)g.appendChild(svg('path',{d:band(start+elapsed+seg*k,seg+.35,bi,bo),fill:t.color,opacity:(.78-.42*(k/(STEPS-1))).toFixed(3),'pointer-events':'none'}))}}
+// Only the half you are in gets words. Naming the thin track too would put two
+// sets of labels at one angle for tasks twelve hours apart.
+if(!current)return;
+const rMid=(ri+ro)/2,room=labelRoom(span,rMid,!!t.emoji),text=room<4?t.emoji||'':`${t.emoji?t.emoji+' ':''}${t.name.length>room?t.name.slice(0,room-1).trimEnd()+'…':t.name}`;
+// The halo is the opposite of the ink, not the panel: a dark panel swallowed
+// dark names, and a light one white names.
+const dark=luma(t.color)>.179;
+curvedLabel(defs,labels,rMid,start+span/2,span,text,dark?shade(t.color,.28):'#fff',dark?'#fff':'#17181a',11*SVGPX,`lp${i}_${hIdx}`)})})}
+// The day as one line, above the dial. A ring can only say "somewhere round the
+// far side"; a bar says how much of the plan is behind you and how much is
+// still ahead, on a scale where a quarter hour is the same width anywhere along
+// it. It spans the planned day — first block to last — rather than midnight to
+// midnight, which would be mostly empty at both ends and would make a
+// percentage meaningless.
+// Site rules, drawn only. FocusCore/SiteRule.swift is the copy that enforces and
+// the copy that is tested; this one must agree with it or the bar will show a
+// window as live that nothing is actually blocking.
+function coversDay(w,d){if(!w.days.length||w.startMin===w.endMin)return false;
+if(w.days.includes(d))return true;return w.startMin>w.endMin&&w.days.includes((d+6)%7)}
+function inWindow(w,m,d){if(w.startMin===w.endMin||!w.days.length)return false;
+if(w.startMin<w.endMin)return w.days.includes(d)&&m>=w.startMin&&m<w.endMin;
+return(w.days.includes(d)&&m>=w.startMin)||(w.days.includes((d+6)%7)&&m<w.endMin)}
+// A rule for one date is off on all others.
+function isRuleDay(r,now){return r.enabled&&(!r.onlyOn||r.onlyOn===dateKey(now))}
+function ruleActive(r,now){if(!isRuleDay(r,now))return false;const d=now.getDay(),m=now.getHours()*60+now.getMinutes();
+if(!coversDay(r.window,d))return false;return inWindow(r.window,m,d)!==(r.activation==='outside')}
+
+// One window per rule, except an `outside` rule, whose armed stretch is the
+// complement of its window and so draws as two.
+function renderRuleBar(now,minute,pct){const bar=$('rulebar');bar.replaceChildren();
+const today=rules.filter(r=>isRuleDay(r,now)&&coversDay(r.window,now.getDay()));
+if(!today.length){bar.hidden=true;return}bar.hidden=false;
+const wins=[];today.forEach(r=>{const w=r.window;
+(r.activation==='outside'?[[0,w.startMin],[w.endMin,1440]]
+ :w.startMin<w.endMin?[[w.startMin,w.endMin]]:[[w.startMin,1440],[0,w.endMin]])
+ .forEach(([a,b])=>{if(b>a)wins.push({r,a,b})})});
+wins.sort((x,y)=>x.a-y.a);
+// First fit into two rows and no further. A third would cost more height than the
+// information is worth, and overlapping rules are rare.
+const ends=[-1,-1],W=bar.clientWidth||PANEL;let used=0;
+wins.forEach(w=>{const row=w.a>=ends[0]?0:1;ends[row]=Math.max(ends[row],w.b);used=Math.max(used,row);
+const l=pct(w.a),r=pct(w.b);if(r-l<=0)return;
+const el=document.createElement('div');
+el.className=`rwin r${row} ${w.r.mode}${ruleActive(w.r,now)?' live':''}`;
+el.style.left=l+'%';el.style.width=Math.max(.4,r-l)+'%';
+el.title=`${w.r.name} · ${w.r.mode==='allow'?'only':'block'} ${(w.r.sites||[]).join(', ')||'—'}`;
+el.onclick=()=>post('timeMapAction',{action:'open'});
+if((r-l)/100*W>44){const tag=document.createElement('b');tag.textContent=w.r.name;el.appendChild(tag)}
+bar.appendChild(el)});
+bar.style.height=(used?16:7)+'px';
+const line=document.createElement('div');line.className='rnow';line.style.left=`calc(${pct(minute)}% - 1.25px)`;bar.appendChild(line);
+if(stripDyn)stripDyn.rnow=line}
+
+// The strip's rebuild guard. Rebuilt once a MINUTE, not once a second: wiping
+// the DOM sixty times a minute destroyed every node before a native tooltip's
+// ~1s hover delay could elapse, so the titles on blocks and rule windows were
+// dead code. Between rebuilds only the wash, the now line, and the now label
+// move, and those are updated in place.
+let stripSig='',stripDyn=null;
+function renderStrip(now,minute,current){
+const wrap=$('strip');
+const key=dateKey(now),list=tasks.filter(t=>t.scheduled&&matches(t,now)).sort((a,b)=>a.start-b.start),
+      checked=t=>t.repeat==='weekly'?t.completions.includes(key):t.done,
+      finished=t=>minute>=t.start+t.duration||checked(t);
+// The bar spans the day you configured, not your first block to your last. A
+// scale that reshapes every time a task is added or finished is one you can never
+// learn — and "0% gone" before the first block starts is simply false, which is a
+// bad thing for a panel whose whole thesis is honesty about time. The window is a
+// floor, not a cage: anything scheduled outside it, and now itself, widens the
+// bar rather than being flattened against its edge.
+const {start:dayA,end:dayB}=dayWindow();
+const lo=Math.min(dayA,minute,...list.map(t=>t.start)),
+      hi=Math.max(dayB,minute,...list.map(t=>t.start+t.duration));
+const span=Math.max(1,hi-lo),pct=m=>clamp((m-lo)/span*100,0,100),nowP=pct(minute);
+// Everything that changes the bar's SHAPE goes in the signature. The floor of
+// the minute is what makes a rebuild happen once a minute; the axis width is
+// what makes one happen when the panel is resized mid-drag.
+const AW=$('axis').clientWidth||PANEL;
+const sig=[Math.floor(minute),Math.floor(lo),Math.floor(hi),dayA,dayB,AW,current&&current.id,now.getDay(),
+list.map(t=>`${t.id}${t.start},${t.duration}${t.color}${checked(t)?1:0}${t.lane}`).join('|'),
+rules.map(r=>`${r.id}${r.enabled?1:0}${ruleActive(r,now)?1:0}${r.window.startMin},${r.window.endMin}${r.window.days}${r.mode}${r.activation}`).join('|')].join('~');
+if(sig===stripSig&&stripDyn){
+const e=clamp((nowP-8)/84,0,1);
+stripDyn.wash.style.width=nowP+'%';
+stripDyn.nowline.style.left=`calc(${nowP}% - 1.25px)`;
+stripDyn.nowTag.style.left=nowP+'%';stripDyn.nowTag.style.transform=`translateX(-${(e*100).toFixed(1)}%)`;
+if(stripDyn.rnow)stripDyn.rnow.style.left=`calc(${pct(minute)}% - 1.25px)`;
+return}
+stripSig=sig;wrap.replaceChildren();
+const track=document.createElement('div');track.className='strip-track';
+// Spent time first, underneath everything: as a wash laid over the blocks it
+// dimmed them a second time on top of their own fade, and at an opacity low
+// enough not to, it was invisible.
+const wash=document.createElement('div');wash.className='wash';wash.style.width=nowP+'%';track.appendChild(wash);
+// Shade whatever fell outside your day window, so the widening is visible rather
+// than silently changing what the bar means.
+[[lo,dayA],[dayB,hi]].forEach(([a,b])=>{if(b<=a)return;const o=document.createElement('div');o.className='off';
+o.style.left=pct(a)+'%';o.style.width=(pct(b)-pct(a))+'%';track.appendChild(o)});
+// Hour lines, then the blocks over them. Without a scale the bar gives a
+// proportion of a window nothing on screen names — "96% gone" of what? These
+// are notched in the shell colour so they read as divisions of the track
+// rather than as marks drawn on it, in either theme.
+const STEPS=[15,30,60,120,180,240,360],step=STEPS.find(s=>span/s<=7)||720,axis=$('axis');axis.replaceChildren();
+const hourTag=m=>{const h=Math.floor(m/60)%24,mm=Math.round(m)%60,hh=h%12||12;return mm?`${hh}:${pad(mm)}`:`${hh}${h<12?'a':'p'}`};
+// A label centred on its mark hangs half outside the bar at either end. Rather
+// than clamp the position — which would detach the label from the line it
+// names — slide its anchor from left-edge to right-edge across the bar, so it
+// always points at the right place and never leaves the panel. Interpolated
+// rather than switched, or it would jump sideways once as the day passed 8%.
+const edge=p=>clamp((p-8)/84,0,1),edgeAnchor=p=>`translateX(-${(edge(p)*100).toFixed(1)}%)`;
+// The now label wins, but only over what it actually covers. The old test was a
+// flat 9% of the bar: a different number of pixels at every panel width, and —
+// because the now tag's anchor slides — measured from the wrong side of it at
+// both ends. It also blanked both ends of the axis for an edge problem
+// edgeAnchor already solves, which is where the gaps came from.
+const tagW=s=>s.length*5.4+8,
+      nowS=fmt(minute),nowW=tagW(nowS),nowL=nowP/100*AW-edge(nowP)*nowW;
+for(let m=Math.ceil(lo/step)*step;m<hi;m+=step){const p=pct(m);
+const gl=document.createElement('div');gl.className='gridline';gl.style.left=p+'%';track.appendChild(gl);
+const s=hourTag(m),w=tagW(s),x=p/100*AW-edge(p)*w;
+if(x<nowL+nowW&&x+w>nowL)continue;
+const el=document.createElement('span');el.style.left=p+'%';el.style.transform=edgeAnchor(p);el.textContent=s;axis.appendChild(el)}
+const nowTag=document.createElement('span');nowTag.className='at-now';nowTag.style.left=nowP+'%';nowTag.style.transform=edgeAnchor(nowP);nowTag.textContent=nowS;axis.appendChild(nowTag);
+// A lane, not a stack. Two tasks at the same time used to draw on top of each
+// other with only the later one visible, and a subtask — which has its own
+// thinner strip on the dial — had no counterpart here. Same problem, same answer.
+// A day with neither is untouched: rows stay all-zero and no class is added.
+const rowEnds=[-1,-1],rows=list.map(t=>{const r=t.lane==='subtask'?1:(t.start>=rowEnds[0]?0:1);
+rowEnds[r]=Math.max(rowEnds[r],t.start+t.duration);return r}),split=rows.includes(1);
+list.forEach((t,i)=>{const spent=minute>=t.start+t.duration,missed=spent&&!checked(t);
+const b=document.createElement('div');
+b.className='blk'+(t===current?' live':'')+(split?` r${rows[i]}`:'')+(missed?' missed':'');
+b.style.left=pct(t.start)+'%';b.style.width=Math.max(0,pct(t.start+t.duration)-pct(t.start))+'%';
+// Spent blocks keep their own colour at low opacity rather than turning grey,
+// so a block stays recognisable by hue for the whole day.
+b.style.color=t.color;b.style.background=missed?'transparent':t.color;b.style.opacity=spent?.5:1;
+b.title=`${t.emoji?t.emoji+' ':''}${t.name} · ${fmt(t.start)}–${fmt(t.start+t.duration)} · ${durationLabel(t.duration)}${missed?' · not ticked':''}`;
+b.addEventListener('click',()=>t.readOnly?post('timeMapAction',{action:'open'}):openEditor(t));track.appendChild(b)});
+wrap.appendChild(track);
+const line=document.createElement('div');line.className='nowline';line.style.left=`calc(${nowP}% - 1.25px)`;wrap.appendChild(line);
+// A brace the length of whatever is running — or of what is next when nothing
+// is — so the block's duration is shown as well as written.
+const mark=current||list.find(t=>t.start>minute);
+if(mark){const l=pct(mark.start),r=pct(mark.start+mark.duration),br=document.createElement('div');
+br.className='brace';br.style.left=l+'%';br.style.width=Math.max(1,r-l)+'%';
+const tag=document.createElement('div');tag.className='brace-tag';tag.style.left=(l+r)/2+'%';tag.style.transform=edgeAnchor((l+r)/2);tag.textContent=durationLabel(mark.duration);
+wrap.append(br,tag)}
+// The number carries the weight and the word stays quiet, so the row scans as
+// three figures rather than three phrases. "3/6" alone never said what it
+// counted.
+const stat=(el,value,word)=>{el.replaceChildren();if(value){const b=document.createElement('b');b.textContent=value;el.appendChild(b)}
+if(word)el.appendChild(document.createTextNode(value?' '+word:word))};
+stripDyn={wash,nowline:line,nowTag,rnow:null};
+renderRuleBar(now,minute,pct);
+if(!list.length)stat($('statCount'),'','Nothing scheduled today');
+else stat($('statCount'),`${list.filter(finished).length}/${list.length}`,'done');
+}
+// Time Timer semantics: the colour IS the time left. It fills clockwise from
+// twelve and shrinks back to twelve, so what remains is a quantity you can see
+// rather than a position you have to read off a scale. One block gets the whole
+// disc, which is the only way a thirty-minute block can look like thirty
+// minutes — on a twelve-hour dial it is fifteen degrees by construction.
+const TRO=138,TRI=86;
+function renderTimer(now, minute, list, live, next){
+// Shifted down: everything competes for the top of the square (title, times,
+// the ring) while the bottom third sits empty, and the gap between the subtitle
+// and the ring was the tightest clearance on the panel.
+const L=$('timerLayer');L.replaceChildren();L.setAttribute('transform','translate(0 18)');
+const t=live||next,waiting=!live;
+const put=(txt,x,y,size,weight,fill,ls,halo)=>{if(!txt)return;const a={x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':size,'font-weight':weight,fill,'letter-spacing':ls||'-.02em','pointer-events':'none'};if(halo)Object.assign(a,{stroke:'var(--shell)','stroke-width':size*.24,'stroke-linejoin':'round','paint-order':'stroke'});const el=svg('text',a);el.textContent=txt;L.appendChild(el)};
+// Waiting wears a SLIM ring; only a running block gets the fat gauge. A wait
+// drawn at full band width read as a full gauge — "4h 54m TO START" inside a
+// completely filled grey disc said two opposite things at once, and a progress
+// gauge's clothes belong to progress.
+const BIN=waiting?TRO-10:TRI,BMID=(BIN+TRO)/2,BW=TRO-BIN;
+L.appendChild(svg('circle',{cx:C,cy:C,r:BMID,fill:'none',stroke:'var(--track)','stroke-width':BW}));
+// Eight marks, not twelve. Twelve made the disc look like a clock face, which
+// invited it to be read as hours — but this disc is one block stretched over a
+// full turn, so its only honest scale is a fraction of that block. Long marks
+// at the quarters, short at the eighths: "about three quarters left" is
+// something you can see without counting.
+// Twelve o'clock is left bare: the "now" mark and its label live there, and an
+// outside tick as well would push that label into the subtitle. The top of this
+// square is the only crowded part of the panel.
+for(let i=1;i<8;i++){const q=i%2===0,[x1,y1]=polar(TRO+5,i*45),[x2,y2]=polar(TRO+(q?15:9),i*45);
+L.appendChild(svg('line',{x1,y1,x2,y2,stroke:'var(--muted)','stroke-width':q?4:2.6,'stroke-linecap':'round',opacity:q?.6:.3}))}
+{const[n1x,n1y]=polar(TRI-8,0),[n2x,n2y]=polar(TRO+3,0);
+L.appendChild(svg('line',{x1:n1x,y1:n1y,x2:n2x,y2:n2y,stroke:'var(--muted)','stroke-width':3.5,'stroke-linecap':'round'}))}
+// A gap has to be measured from where it began, not from now — measuring it
+// from now makes it its own total and the wedge would sit full for ever. It
+// runs from the end of whatever came before, so waiting drains just like a
+// block does. With nothing before it, the last hour is the countdown.
+const from=waiting?list.reduce((a,x)=>{const e=x.start+x.duration;return e<=t.start&&e>a?e:a},t.start-60):t.start,
+      total=waiting?Math.max(1,t.start-from):t.duration,
+      left=waiting?t.start-minute:t.start+t.duration-minute,
+      frac=clamp(left/total,0,1),deg=frac*360,col=waiting?'var(--muted)':'var(--timer-progress)';
+if(frac>=.999)L.appendChild(svg('circle',{cx:C,cy:C,r:BMID,fill:'none',stroke:col,'stroke-width':BW}));
+else if(deg>.3)L.appendChild(svg('path',{d:band(0,deg,BIN,TRO),fill:col}));
+if(deg>.3&&frac<.999){const[b1x,b1y]=polar(BIN-8,deg),[b2x,b2y]=polar(TRO+3,deg);
+L.appendChild(svg('line',{x1:b1x,y1:b1y,x2:b2x,y2:b2y,stroke:'var(--text)','stroke-width':5.5,'stroke-linecap':'round'}))}
+// Both ends of the wedge get their real time printed on them. Twelve o'clock is
+// now and the marker is the finish, so the coloured stretch reads as "7:22 to
+// 8:30" rather than "a wedge about this big" — the same fix that settled the
+// arcs on the day dial. Suppressed when the marker comes round near twelve,
+// where the two labels would land on top of each other; the range under the
+// title still says it.
+// SVGPX holds type at a constant size on screen, which the ring cannot do — it
+// is fixed in viewBox units. So the narrower the panel, the larger the text
+// grows *relative to the ring*, and at the 260px minimum the subtitle and the
+// time label met. Capped, so a small panel shrinks its type rather than
+// colliding; the default width and everything above it are unaffected.
+const TXT=Math.min(SVGPX,1.3),RL=TRO+22,apart=Math.min(deg,360-deg)>30;
+put(fmt(minute),C,C-RL,10.5*TXT,'750','var(--text)',null,true);
+if(apart){const[ex,ey]=polar(RL,deg);put(fmt(waiting?t.start:t.start+t.duration),ex,ey,10.5*TXT,'750',col,null,true)}
+// Room in characters, from the panel's real width. The old form multiplied by
+// SVGPX, which runs the other way: it allowed fifteen characters on a 720px
+// panel and twenty-nine on a 380px one.
+const name=`${t.emoji?t.emoji+' ':''}${t.name}`,room=Math.floor((PANEL-44)/8.4);
+put(name.length>room?name.slice(0,room-1).trimEnd()+'…':name,C,18,15*TXT,'700','var(--text)');
+put(`${fmt(t.start)}–${fmt(t.start+t.duration)}${waiting?'':` · ${durationLabel(Math.max(1,Math.floor(minute-t.start)))} in`}`,C,18+18*TXT,10.5*TXT,'700','var(--muted)','.02em');
+const big=bigDuration(Math.ceil(left));
+$('clock').setAttribute('aria-label', `${t.name}. ${waiting ? 'Starts in ' + big : big + ' left'}.`);
+// Reading order. "4h 54m / TO START" read bottom-up — the label has to come
+// BEFORE the number it qualifies, and the concrete clock time answers the
+// question the countdown raises.
+if(waiting)put('STARTS IN',C,C-44,12,'800','var(--muted)','.16em');
+put(big,C,C-6,Math.min(48,290/Math.max(3,big.length)),'800','var(--text)');
+put(waiting?`at ${fmt(t.start)}`:'LEFT',C,C+38,15,waiting?'700':'800',waiting?'var(--text)':col,waiting?'.02em':'.16em');
+
+const {start, end} = dayWindow();
+if (atFiveMinuteCue(now, minute >= start && minute < end)) {
+  // Use the existing countdown edge as the cue's location, including at a full ring.
+  const [cx, cy] = polar(TRO + 1, deg);
+  L.appendChild(svg('circle', {
+    class: 'timer-cue', cx, cy, r: Math.min(10, 6 * SVGPX),
+    fill: 'var(--time-cue-ink)', stroke: 'var(--shell)', 'stroke-width': 2 * SVGPX,
+    'pointer-events': 'none', 'aria-hidden': 'true'
+  }));
+}
+}
+function renderClockFace(now) {
+  const minutes = now.getMinutes() + now.getSeconds() / 60;
+  const hourAngle = (now.getHours() % 12 + minutes / 60) * 30;
+  const minuteAngle = minutes * 6;
+  $('hourHand').setAttribute('transform', `rotate(${hourAngle} ${C} ${C})`);
+  $('minuteHand').setAttribute('transform', `rotate(${minuteAngle} ${C} ${C})`);
+
+  for (const {start, end, boundary, fill} of clockHourSegments) {
+    const from = clamp(minuteAngle, start, end - .1);
+    const path = minuteAngle < boundary ? arcPath(clockHourRadius, from, end) : '';
+    if (fill.getAttribute('d') !== path) fill.setAttribute('d', path);
+  }
+
+  const minutesLeft = 60 - now.getMinutes();
+  const label = `Clock. ${fmt(now.getHours() * 60 + now.getMinutes(), true)}. ${minutesLeft} ${minutesLeft === 1 ? 'minute' : 'minutes'} left in this hour.`;
+  if ($('clock').getAttribute('aria-label') !== label) $('clock').setAttribute('aria-label', label);
+}
+function renderClockContext(now, minute) {
+  const {start, end, before, ended, countdown} = dayTiming(minute);
+  const minuteOfHour = now.getMinutes();
+  $('clockHourLeft').textContent = `${60 - minuteOfHour}m left`;
+  $('clockHourPassed').textContent = `${minuteOfHour}m passed`;
+  $('clockDayLeft').textContent = before ? `Starts at ${fmt(start, true)}` : countdown;
+  const landmark = before ? 'Ends at' : ended ? 'Ended at' : 'Until';
+  $('clockDayLandmark').textContent = `${landmark} ${fmt(end, true)}`;
+  $('clockContext').classList.toggle('is-cue', atFiveMinuteCue(now, !before && !ended));
+}
+function render(now = new Date()) {
+  const minute = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const key = dateKey(now);
+  const list = tasks.filter(task => task.scheduled && matches(task, now)).sort((a, b) => a.start - b.start);
+  const unfinished = list.filter(task => !(task.repeat === 'weekly' ? task.completions.includes(key) : task.done));
+  const current = unfinished.find(task => minute >= task.start && minute < task.start + task.duration);
+  const next = unfinished.find(task => task.start > minute);
+  const timing = mode === 'timer';
+  const garden = mode === 'garden' || (timing && !current && !next);
+  const showSchedule = !garden && (timing || list.length > 0 || rules.some(rule => isRuleDay(rule, now) && coversDay(rule.window, now.getDay())));
+  const root = document.documentElement;
+  const accent = current?.color || PALETTE[draftColor] || PALETTE[0];
+  root.dataset.theme = theme;
+  root.style.setProperty('--accent', accent);
+  $('shortDate').textContent = garden ? fmt(Math.floor(minute)) + (PANEL < 300 ? '' : ` ${now.toLocaleDateString(undefined, {weekday: 'short'})}`) : now.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric'});
+  $('clockTime').hidden = garden || !timing;
+  $('clockTime').textContent = fmt(Math.floor(minute));
+  $('themeButton').textContent = theme === 'dark' ? 'Light' : 'Dark';
+  $('dayOverview').hidden = !garden;
+  $('clockContext').hidden = mode !== 'day';
+  $('daySchedule').hidden = !showSchedule;
+  $('clockWrap').hidden = garden;
+  if (garden) {
+    renderDayOverview(now, minute, list, unfinished, current, next);
+    return;
+  }
+  delete root.dataset.garden;
+
+  ['tracks', 'arcs', 'arcText', 'clockHourRing', 'ticks', 'hands', 'clockHourLabel'].forEach(id => $(id).style.display = timing ? 'none' : '');
+  $('timerLayer').style.display = timing ? '' : 'none';
+  $('clockWrap').dataset.mode = mode;
+  if (showSchedule) renderStrip(now, minute, current);
+  if (timing) {
+    renderTimer(now, minute, list, current, next);
+  } else {
+    renderArcs(now);
+    renderClockContext(now, minute);
+    renderClockFace(now);
+  }
+
+  const hovered = hoverID ? tasks.find(task => task.id === hoverID) : null;
+  if (hovered) {
+    $('clockNote').textContent = `${hovered.emoji} ${hovered.name} · ${fmt(hovered.start)}–${fmt(hovered.start + hovered.duration)} · ${durationLabel(hovered.duration)}`;
+  } else if (current) {
+    $('clockNote').textContent = `${current.emoji} ${current.name} · ${durationLabel(Math.ceil(current.start + current.duration - minute))} left`;
+  } else if (next) {
+    $('clockNote').textContent = `${next.emoji} ${next.name} in ${durationLabel(Math.ceil(next.start - minute))} · at ${fmt(next.start)}`;
+  } else {
+    $('clockNote').textContent = 'Drag a ring to add time · click the clock for time map';
+  }
+}
+function pointerMinute(e){const r=$('clock').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*460-C,y=(e.clientY-r.top)/r.height*460-C;let a=Math.atan2(x,-y);if(a<0)a+=Math.PI*2;const h=new Date().getHours()<12?0:1;return h*HALF+(Math.round(a/(Math.PI*2)*HALF/SNAP)*SNAP)%HALF}
+// Timer mode draws no ring, so a drag out at ring radius would open the editor
+// on a time nothing on screen points at.
+function beginDrag(e){if(mode!=='day'||e.target.closest('.arc')||e.target.id==='openFace')return;const r=$('clock').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*460-C,y=(e.clientY-r.top)/r.height*460-C,rad=Math.hypot(x,y);if(rad<RING[0]-6||rad>RING[1]+6)return;e.preventDefault();drag={start:pointerMinute(e),end:pointerMinute(e)+60,lane:Math.abs(rad-(RING[0]+RING[1])/2)<11?'subtask':'major',id:e.pointerId};$('clock').setPointerCapture(e.pointerId)}
+function moveDrag(e){if(!drag)return;let end=pointerMinute(e);if(end<=drag.start)end+=HALF;drag.end=Math.min(Math.floor(drag.start/HALF+1)*HALF,end);$('clockNote').textContent=`${fmt(drag.start)}–${fmt(drag.end)} · ${durationLabel(drag.end-drag.start)}`}
+function endDrag(){if(!drag)return;const d=drag;drag=null;openEditor(null,{start:d.start,duration:Math.max(SNAP,d.end-d.start),lane:d.lane})}
+function buildEditor(){for(let m=15;m<=360;m+=15){const o=document.createElement('option');o.value=m;o.textContent=durationLabel(m);$('taskDuration').appendChild(o)}PALETTE.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='swatch';b.style.background=c;b.addEventListener('click',()=>selectColor(i));$('swatches').appendChild(b)});EMOJIS.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.className='emoji-choice';b.textContent=emoji;b.onclick=()=>{draftEmoji=emoji;emojiCustomized=true;paintEmoji()};$('emojiRow').appendChild(b)})}
+function selectColor(i){draftColor=i;[...$('swatches').children].forEach((n,j)=>n.classList.toggle('selected',i===j));render()}
+function paintEmoji(){[...$('emojiRow').children].forEach(n=>n.classList.toggle('selected',n.textContent===draftEmoji));$('taskEmoji').value=draftEmoji}
+function openEditor(task,draft={}){editingID=task?task.id:null;const now=new Date(),start=task?task.start:(draft.start??Math.ceil((now.getHours()*60+now.getMinutes())/15)*15);$('editorTitle').textContent=task?'Edit task':'Add task';$('taskName').value=task?task.name:draft.name||'';$('taskDate').value=task?task.date:dateKey(now);$('taskStart').value=`${pad(Math.floor(start/60)%24)}:${pad(start%60)}`;$('taskDuration').value=String(Math.min(360,task?task.duration:(draft.duration||60)));$('taskLane').value=task?task.lane:(draft.lane||'major');$('taskRepeat').value=task?task.repeat:'none';selectColor(task?Math.max(0,PALETTE.indexOf(task.color)):draftColor);draftEmoji=firstGrapheme(task?task.emoji:'')||guessEmoji(task?task.name:'');emojiCustomized=!!task;paintEmoji();$('deleteTask').style.visibility=task?'visible':'hidden';$('doneField').hidden=!task||(task.repeat==='weekly'&&!matches(task,now));$('taskDone').checked=!!task&&(task.repeat==='weekly'?task.completions.includes(dateKey(now)):task.done);$('editorShade').hidden=false;requestAnimationFrame(()=>$('taskName').focus())}
+function closeEditor(){$('editorShade').hidden=true;editingID=null;if(smallPanel){setPanel(smallPanel);smallPanel=0}}
+// The time map asks for the form too. It does not fit a small panel, so the panel
+// grows for as long as the form is open.
+let smallPanel=0;
+// Given a list, it adds those tasks without asking: the Week page's "Add to plan".
+window.__tpAddTask=list=>{if(Array.isArray(list)){const ids=list.map(t=>t.id);tasks=tasks.filter(t=>!ids.includes(t.id)).concat(normalise(list));save();render();return}if(mode==='garden'){if(!addTask.isOpen)addTask.open();return}if(!$('editorShade').hidden)return;if(PANEL<300){smallPanel=PANEL;setPanel(380)}openEditor(null)};
+// The widget's own form. What it makes is kept here first, then sent to Structured.
+const addTask = makeAddTask({
+  holder: $('addTask'), told: $('addTold'), post, dateKey, fmt,
+  dayStart: () => dayWindow().start,
+  tasksOn: date => tasks.filter(task => task.scheduled && matches(task, date)),
+  add(draft) {
+    const [task] = normalise([{...draft, id: makeID()}]);
+    tasks.push(task);
+    save();
+    return task;
+  },
+  opened() {
+    $('dayOverview').classList.add('is-adding');
+    if (PANEL < 230) { smallPanel = PANEL; setPanel(250); }
+  },
+  closed() {
+    $('dayOverview').classList.remove('is-adding');
+    if (smallPanel) { setPanel(smallPanel); smallPanel = 0; }
+    render();
+  }
+});
+window.__tpStructured = news => addTask.show(news);
+if (window.TIMEPASS_UNSENT) addTask.show(window.TIMEPASS_UNSENT);
+window.__tpRemoveTasks=ids=>{tasks=tasks.filter(t=>t.readOnly||!ids.includes(t.id));save();render()};
+function submit(e){e.preventDefault();const name=$('taskName').value.trim();if(!name)return;const[h,m]=$('taskStart').value.split(':').map(Number),date=$('taskDate').value,start=h*60+m,value={id:editingID||makeID(),name,start,duration:Number($('taskDuration').value),color:PALETTE[draftColor],date,weekday:new Date(date+'T12:00:00').getDay(),repeat:$('taskRepeat').value,lane:$('taskLane').value,scheduled:true,emoji:firstGrapheme($('taskEmoji').value)||guessEmoji(name),done:false,completions:editingID?(tasks.find(t=>t.id===editingID)?.completions||[]):[],subs:editingID?(tasks.find(t=>t.id===editingID)?.subs||[]):[],source:'local',readOnly:false};const i=tasks.findIndex(t=>t.id===editingID);if(i>=0){value.done=tasks[i].done;if(!$('doneField').hidden)setDone(value,$('taskDone').checked);tasks[i]=value}else tasks.push(value);save();closeEditor();render()}
+function remove(){if(!editingID)return;tasks=tasks.filter(t=>t.id!==editingID);save();closeEditor();render()}
+$('modeSelect').onchange = event => {
+  mode = event.target.value;
+  render();
+};
+$('themeButton').onclick = () => {
+  themeOverride = true;
+  theme = theme === 'dark' ? 'light' : 'dark';
+  render();
+};
+systemTheme.addEventListener('change', event => {
+  if (themeOverride) return;
+  theme = event.matches ? 'dark' : 'light';
+  render();
+});
+$('timeMapButton').onclick=$('openFace').onclick=()=>post('timeMapAction',{action:'open'});const grip=$('resizeGrip');let sizing=null,sizingRAF=0;
+grip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sizing={x:e.screenX,y:e.screenY,base:PANEL,next:PANEL};grip.setPointerCapture(e.pointerId)});
+grip.addEventListener('pointermove',e=>{if(!sizing)return;sizing.next=sizing.base+Math.max(e.screenX-sizing.x,e.screenY-sizing.y);if(sizingRAF)return;sizingRAF=requestAnimationFrame(()=>{sizingRAF=0;if(sizing)setPanel(sizing.next)})});
+const endSizing=()=>{if(!sizing)return;sizing=null;if(sizingRAF){cancelAnimationFrame(sizingRAF);sizingRAF=0}setPanel(PANEL,true)};
+grip.addEventListener('pointerup',endSizing);grip.addEventListener('pointercancel',endSizing);
+// Double-click the corner flips between the full clock and the mini square, so
+// getting out of the way — and back — is one gesture rather than a careful drag.
+grip.addEventListener('dblclick',()=>setPanel(PANEL<230?380:160,true));
+$('clock').addEventListener('pointermove',e=>{if(drag)return;const arc=e.target.closest?.('.arc'),id=arc?arc.getAttribute('data-task'):null;if(id!==hoverID){hoverID=id;render()}});$('clock').addEventListener('pointerleave',()=>{if(hoverID!==null){hoverID=null;render()}});$('clock').addEventListener('pointerdown',beginDrag);$('clock').addEventListener('pointermove',moveDrag);$('clock').addEventListener('pointerup',endDrag);$('editorForm').addEventListener('submit',submit);$('editorClose').onclick=$('cancelTask').onclick=closeEditor;$('deleteTask').onclick=remove;$('gardenAdd').onclick=()=>addTask.open();$('gardenNow').onclick=()=>{toldMore=!toldMore;render()};$('taskEmoji').oninput=e=>{const value=firstGrapheme(e.target.value);emojiCustomized=!!value;draftEmoji=value||guessEmoji($('taskName').value);paintEmoji()};$('taskName').oninput=e=>{if(!emojiCustomized){draftEmoji=guessEmoji(e.target.value);paintEmoji()}};$('browseEmoji').onclick=()=>{$('taskEmoji').focus();post('emojiPicker',{action:'open'})};$('editorShade').onclick=e=>{if(e.target===$('editorShade'))closeEditor()};
+if(Number(window.TIMEPASS_PANEL)>0){PANEL=Math.round(Math.min(720,Math.max(150,Number(window.TIMEPASS_PANEL))));SVGPX=460/PANEL;document.documentElement.style.setProperty('--panel',PANEL+'px')}
+document.documentElement.dataset.stage=stageFor(PANEL);
+buildStatic();buildEditor();selectColor(0);render();
+setInterval(() => render(new Date()), 1000);
+window.__tpRepaint = () => render(new Date());
+
+const panelElement = document.querySelector('.panel');
+const panelHeader = document.querySelector('.header');
+const panelControls = document.querySelector('.controls');
+const report = () => {
+  const handler = window.webkit?.messageHandlers?.panelSize;
+  if (!handler) return;
+  const panelBounds = panelElement.getBoundingClientRect();
+  const headerBounds = panelHeader.getBoundingClientRect();
+  const dragWidth = headerBounds.height > 0
+    ? Math.max(0, panelControls.getBoundingClientRect().left - panelBounds.left - 4)
+    : 0;
+  handler.postMessage({
+    w: Math.ceil(panelBounds.width) + 8,
+    h: Math.ceil(panelBounds.height) + 8,
+    dragWidth,
+    dragHeight: headerBounds.height,
+    radius: parseFloat(getComputedStyle(panelElement).borderTopLeftRadius) || 0,
+    glass: document.documentElement.dataset.glassBackground === 'on',
+    theme: document.documentElement.dataset.theme || 'light'
+  });
+};
+requestAnimationFrame(report);
+window.addEventListener('load', report);
+if (window.ResizeObserver) {
+  const observer = new ResizeObserver(report);
+  [panelElement, panelHeader, panelControls].forEach(element => observer.observe(element));
+}
+// Glass, theme and size stage change the native blur behind the card.
+new MutationObserver(report).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['data-glass-background', 'data-theme', 'data-stage']
+});
+document.addEventListener('visibilitychange',window.__tpRepaint);
+})();
+</script>
+</body>
+</html>

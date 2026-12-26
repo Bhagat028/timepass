@@ -31,10 +31,16 @@ final class WelcomeWindowController: NSObject, WKScriptMessageHandler, NSWindowD
         webView = nil
     }
 
-    /// Hands the page what is allowed now.
-    func push() {
-        webView?.evaluateJavaScript("window.__tpWelcome && window.__tpWelcome(\(stateJSON()))")
+    /// Hands the page what is allowed now. `answered` names the row whose question
+    /// just ended, whatever the answer, so the page can stop showing it as waiting.
+    func push(answered: String? = nil) {
+        let row = answered.flatMap { try? JSONSerialization.data(withJSONObject: [$0]) }
+            .map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        webView?.evaluateJavaScript("window.__tpWelcome && window.__tpWelcome(\(stateJSON()), \(row)[0])")
     }
+
+    /// Back from System Settings, or from the Mac's own question: show what holds now.
+    func windowDidBecomeKey(_ notification: Notification) { push() }
 
     private func build() {
         let config = WKWebViewConfiguration()
@@ -126,7 +132,7 @@ extension AppDelegate {
             guard BrowserTarget.all.contains(where: { $0.bundleID == id }) else { return }
             let ask = { [weak self] in
                 guard let self else { return }
-                self.siteReader.ask(id) { self.welcomeWindow.push() }
+                self.siteReader.ask(id) { self.welcomeWindow.push(answered: id) }
             }
             // The Mac can only ask about a browser that is running.
             guard NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty,
@@ -142,13 +148,20 @@ extension AppDelegate {
             }
         case "planner":
             if let source = PlanSource(rawValue: id), source != .todoist {
-                outsidePlans.turn(source, on: true) { [weak self] _ in self?.welcomeWindow.push() }
+                outsidePlans.turn(source, on: true) { [weak self] _ in self?.welcomeWindow.push(answered: id) }
             } else if id == "todoist" {
+                // Its box holds the app until it is answered, so what comes next is the answer.
                 connectTodoist()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.welcomeWindow.push() }
+                welcomeWindow.push(answered: id)
             } else if id == "structured" {
                 structuredSync.connectDataFolder()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.welcomeWindow.push() }
+                welcomeWindow.push(answered: id)
+            }
+        case "settings":
+            // The Mac asks once. After a no, the switch is only in System Settings.
+            let pane = id == "calendar" ? "Privacy_Calendars" : id == "reminders" ? "Privacy_Reminders" : "Privacy_Automation"
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+                NSWorkspace.shared.open(url)
             }
         case "task":
             let name = (body["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

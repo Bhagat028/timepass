@@ -35,8 +35,25 @@ h1 { margin: 6px 0 0; font-size: 27px; line-height: 1.15; }
 .row b { display: block; font-size: 14px; }
 .row span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--soft); }
 .row .ok { flex: none; font-size: 13px; font-weight: 700; color: var(--green-ink); }
-.row .no { flex: none; max-width: 120px; font-size: 12px; font-weight: 600; text-align: right; color: var(--red); }
+.row .words .bad { color: var(--red); font-weight: 600; }
+.row .words .doing { color: var(--ink); font-weight: 600; }
+/* Asked, and waiting for the Mac or for the person. */
+.row.asking { border-color: var(--blue); background: #F2FAFF; }
+.row .wait { flex: none; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--blue); }
+.row .wait i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #BFE7FB; border-top-color: var(--blue); animation: spin .8s linear infinite; }
+/* Just allowed: the row says so once. */
+.row.fresh { animation: allowed 1.6s ease-out; }
+.row.fresh .ok { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes allowed { 0%, 35% { background: var(--pale); border-color: var(--green); } 100% { background: #fff; border-color: var(--line); } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .row .wait i { animation-duration: 2.4s; } .row.fresh .ok { animation: none; } }
 .grant { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--pale); color: var(--green-ink); font-size: 13px; font-weight: 700; }
+.grant:hover { filter: brightness(.96); }
+.grant:active { transform: translateY(1px); }
+.grant.fix { background: #FFE9E9; color: var(--red); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tally { flex: none; font-size: 13px; font-weight: 700; color: var(--green-ink); }
 .field { margin-top: 18px; width: 100%; padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; font: inherit; font-size: 16px; color: var(--ink); outline: 0; -webkit-user-select: text; user-select: text; }
 .field:focus { border-color: var(--green); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -76,7 +93,7 @@ h1 { margin: 6px 0 0; font-size: 27px; line-height: 1.15; }
     </section>
     <section id="step2" hidden>
       <p class="tag">Last step</p>
-      <h1>Permissions</h1>
+      <div class="head"><h1>Permissions</h1><span class="tally" id="tally" aria-live="polite"></span></div>
       <p class="sub">Allow what you want. You can change each one later.</p>
       <div class="rows" id="rows"></div>
     </section>
@@ -117,6 +134,24 @@ const WHY = {
   todoist: 'Tasks with a time of day become tasks here. Needs your API token.',
 };
 const ASK = { structured: 'Connect', todoist: 'Connect' };
+// What the row says while its question is open, and after it closed with nothing allowed.
+const WAITING = { structured: 'Choose the folder in the box that opened.', todoist: 'Paste your token in the box that opened.' };
+const MISSED = { structured: 'Not connected. Press Connect to try again.', todoist: 'Not connected. Press Connect to try again.' };
+const LONGEST = 90000;
+// Rows that were asked and have no answer yet, rows that closed with nothing allowed, and rows allowed just now.
+const pending = new Map(), missed = new Set(), fresh = new Set();
+function ask(kind, id) {
+  missed.delete(id);
+  // A question nobody answers must not spin for ever.
+  pending.set(id, setTimeout(() => { pending.delete(id); missed.add(id); render(); }, LONGEST));
+  post({ action: kind, id });
+  render();
+}
+function answered(id) {
+  if (!pending.has(id)) return;
+  clearTimeout(pending.get(id));
+  pending.delete(id);
+}
 
 function row(kind, item, title, why) {
   const line = el('div', 'row'), icon = el('span', 'icon', item.name[0]), words = el('div', 'words');
@@ -127,16 +162,30 @@ function row(kind, item, title, why) {
     image.onload = () => icon.replaceChildren(image);
     image.src = `timepass-icon://app/${encodeURIComponent(item.app)}`;
   }
-  words.append(el('b', '', title), el('span', '', item.note || why));
+  const waiting = pending.has(item.id) && item.state !== 'on';
+  const say = item.state === 'on' ? ['', item.note || why]
+    : waiting ? ['doing', WAITING[item.id] || 'The Mac is asking you. Answer its question.']
+    : item.state === 'denied' ? ['bad', 'The Mac said no. Turn it on in System Settings.']
+    : missed.has(item.id) ? ['bad', MISSED[item.id] || 'Not allowed yet. Press Grant to try again.']
+    : ['', item.note || why];
+  words.append(el('b', '', title), el('span', say[0], say[1]));
   line.append(icon, words);
-  if (item.state === 'on') line.append(el('span', 'ok', '✓ Granted'));
-  else if (item.state === 'denied') line.append(el('span', 'no', 'Turn it on in System Settings'));
-  else {
-    const button = el('button', 'grant', ASK[item.id] || 'Grant');
-    button.type = 'button';
-    button.onclick = () => post({ action: kind, id: item.id });
-    line.append(button);
-  }
+  const button = (name, text, action) => {
+    const made = el('button', name, text);
+    made.type = 'button';
+    made.onclick = action;
+    line.append(made);
+  };
+  if (item.state === 'on') {
+    line.append(el('span', 'ok', '✓ Granted'));
+    if (fresh.has(item.id)) line.classList.add('fresh');
+  } else if (waiting) {
+    const wait = el('span', 'wait');
+    wait.append(el('i'), 'Asking…');
+    line.classList.add('asking');
+    line.append(wait);
+  } else if (item.state === 'denied') button('grant fix', 'Open Settings', () => post({ action: 'settings', id: item.id }));
+  else button('grant', ASK[item.id] || 'Grant', () => ask(kind, item.id));
   return line;
 }
 
@@ -171,6 +220,10 @@ function render() {
   $('rows').replaceChildren(
     ...state.browsers.map(item => row('browser', item, `Websites in ${item.name}`, `So YouTube counts as YouTube, not as ${item.name}.`)),
     ...state.planners.map(item => row('planner', item, `Your plan from ${item.name}`, WHY[item.id] || '')));
+  // The animation of a row just allowed plays once, not on every later drawing.
+  fresh.clear();
+  const all = [...state.browsers, ...state.planners];
+  $('tally').textContent = all.length ? `${all.filter(item => item.state === 'on').length} of ${all.length} allowed` : '';
   $('land').hidden = step === 2;
   $('sites').hidden = $('private').hidden = step !== 2;
   if (step === 1) land(PLANTS.slice(0, 7).map(plant => plant.sprite));
@@ -199,8 +252,17 @@ $('back').onclick = () => {
 };
 $('taskName').onkeydown = event => { if (event.key === 'Enter') $('next').click(); };
 let placed = false;
-window.__tpWelcome = value => {
+window.__tpWelcome = (value, closed) => {
+  const before = new Map([...state.browsers, ...state.planners].map(item => [item.id, item.state]));
   state = { browsers: value?.browsers || [], planners: value?.planners || [] };
+  if (closed) { answered(closed); missed.add(closed); }
+  [...state.browsers, ...state.planners].forEach(item => {
+    if (item.state === 'off') return;
+    // An answer either way ends the wait, however the page came to hear of it.
+    answered(item.id);
+    missed.delete(item.id);
+    if (item.state === 'on' && before.has(item.id) && before.get(item.id) !== 'on') fresh.add(item.id);
+  });
   // Opened again from the time map: go straight to what can be allowed.
   if (!placed && value?.returning && step === 1) step = 2;
   placed = true;

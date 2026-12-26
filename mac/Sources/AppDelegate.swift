@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The Mac's Calendar and Reminders, and Todoist. Not private: the tests reach in.
     lazy var outsidePlans = OutsidePlans(defaults: defaults) { [weak self] in
         self?.pushMergedPlannerTasks()
+        // The set-up screen counts what each planner holds, so it hears of changes too.
+        if self?.welcomeWindow.isOpen == true { self?.welcomeWindow.push() }
     }
     /// The first run. Not private: Welcome.swift is a separate file.
     lazy var welcomeWindow = WelcomeWindowController(stateJSON: { [weak self] in self?.welcomeStateJSON ?? "{}" },

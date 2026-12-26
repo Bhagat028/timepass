@@ -39,7 +39,14 @@ final class OutsidePlans {
             DispatchQueue.main.async { done(data, status) }
         }.resume()
     }
-    var todoistToken: () -> String? = { Secrets.todoistToken() }
+    var todoistToken: () -> String? = { Secrets.todoistToken() } { didSet { knownToken = nil } }
+    /// Asking the Keychain starts a process, and the plan is put together many times a
+    /// minute. The answer is kept, and asked for again only when the planners are read.
+    private var knownToken: String??
+    private func token(fresh: Bool = false) -> String? {
+        if fresh || knownToken == nil { knownToken = .some(todoistToken()) }
+        return knownToken ?? nil
+    }
 
     private var tasks = [PlanSource: [[String: Any]]]()
     private var notes = [PlanSource: String]()
@@ -56,7 +63,7 @@ final class OutsidePlans {
     // MARK: - Which planners
 
     func isOn(_ source: PlanSource) -> Bool {
-        source == .todoist ? todoistToken() != nil : defaults.bool(forKey: "planFrom.\(source.rawValue)")
+        source == .todoist ? token() != nil : defaults.bool(forKey: "planFrom.\(source.rawValue)")
     }
 
     /// Turns the Mac's Calendar or Reminders on or off. Turning one on asks the Mac
@@ -109,6 +116,8 @@ final class OutsidePlans {
     func refresh() {
         round += 1
         let round = self.round, today = Calendar.current.startOfDay(for: Date())
+        // Asked first: whether Todoist is on at all follows from it.
+        let todoist = token(fresh: true)
         let from = today.addingTimeInterval(Double(-Self.daysBack) * 86400), to = today.addingTimeInterval(Double(Self.daysAhead) * 86400)
         for source in PlanSource.allCases where !isOn(source) {
             tasks[source] = nil
@@ -124,7 +133,7 @@ final class OutsidePlans {
                 }
             }
         }
-        if let token = todoistToken() { readTodoist(token, today: today, round: round) }
+        if let todoist { readTodoist(todoist, today: today, round: round) }
         onChange()
     }
 

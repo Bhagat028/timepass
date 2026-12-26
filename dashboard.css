@@ -1,0 +1,159 @@
+/* Day and Week charts. A white sheet of their own, on the green page. */
+body.dash-on .stage { width: 1170px; }
+body.dash-on .panel { width: 1122px; }
+body.dash-on .close { left: 1122px; }
+body.dash-on .close.down { left: 1148px; }
+
+.dash {
+  background: #fff;
+  color: #4B4B4B;
+  border-radius: 18px;
+  padding: 22px 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, sans-serif;
+  color-scheme: light;
+}
+#dashDay, #dashWeek { min-width: 0; }
+.dash h2 { margin: 0; color: #4B4B4B; font-family: inherit; }
+.dash-date { flex: 1; text-align: center; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+.dash-h { margin: 0 0 14px; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+.dash-nav { display: flex; align-items: center; gap: 12px; }
+.dash-arrow {
+  width: 28px; height: 28px; flex: none; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: #E8F6FE; color: #1CB0F6; cursor: pointer; padding: 0;
+}
+.dash-arrow svg { width: 14px; height: 14px; display: block; }
+.dash-arrow:disabled { background: #F4F4F4; color: #CFCFCF; cursor: default; }
+.dash-arrow:focus-visible, .dash button:focus-visible { outline: 2px solid #1CB0F6; outline-offset: 2px; }
+.dash-wait, .dash-blank { margin: 0; padding: 28px 8px; color: #777; font-size: 15px; }
+.dash-block {
+  min-width: 0; border: 1px solid #E5E5E5; border-radius: 16px; padding: 16px 18px 18px;
+}
+.dash-split { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.dash-split > .dash-block { flex: 1 1 460px; }
+.dash-split > .dash-block:first-child { flex-basis: 420px; }
+.dash-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.dash-head .dash-h { flex: 1 1 180px; }
+.dash-head .dash-legend { margin-top: 2px; justify-content: flex-end; }
+.dash-card {
+  flex: 1 1 320px; min-width: 0; background: #fff; border: 1px solid #E5E5E5; border-radius: 16px; padding: 16px 18px 18px;
+}
+.dash-pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+
+.dash-wf { display: flex; flex-direction: column; gap: 6px; }
+.dash-wf-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dash-wf-name {
+  width: 132px; flex: none; display: flex; align-items: center; gap: 6px;
+  color: #4B4B4B; font-size: 13px; line-height: 1.2; min-width: 0;
+}
+.dash-wf-name.dash-day { font-weight: 650; }
+.dash-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; display: inline-block; }
+.dash-sqs, .dash-heat { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.dash-sq { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; background: #F1F1F1; }
+.dash-heat { gap: 1px; }
+.dash-heat i { display: block; height: 14px; border-radius: 1px; background: #F4F4F4; }
+.dash-track { position: relative; flex: 1; min-width: 0; height: 8px; border-radius: 4px; background: #F1F1F1; }
+.dash-track i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #FF4B4B; }
+.dash-hours { position: relative; flex: 1; min-width: 0; height: 16px; }
+.dash-hours span { position: absolute; top: 2px; color: #AFAFAF; font-size: 12px; line-height: 1; white-space: nowrap; }
+.dash-wf-axis { align-items: flex-start; }
+
+.dash-bar-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 8px; }
+.dash-bar-label { width: 48px; flex: none; color: #777; font-size: 13px; }
+.dash-bar {
+  position: relative; flex: 1; min-width: 0; height: 22px; border-radius: 6px; background: #F7F7F7; overflow: hidden;
+}
+.dash-bar i { position: absolute; top: 0; bottom: 0; }
+.dash-bar em { position: relative; z-index: 1; display: block; padding: 3px 10px; color: #AFAFAF; font-style: normal; font-size: 13px; }
+.dash-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; color: #4B4B4B; font-size: 13px; }
+.dash-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dash-strip {
+  display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; padding: 12px 14px;
+  border-radius: 10px; background: #F7F7F7; color: #4B4B4B; font-size: 14px; line-height: 1.45;
+}
+.dash-strip p { margin: 0; }
+.dash-strip b, .dash-pattern b { font-weight: 650; }
+
+.dash-tasks, .dash-drifts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dash-tasks li, .dash-drifts li { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; }
+.dash-mark { width: 10px; height: 10px; flex: none; border-radius: 50%; box-sizing: border-box; }
+.dash-mark.done { background: #58CC02; }
+.dash-mark.short { background: #FF4B4B; }
+.dash-mark.now { width: 14px; height: 14px; background: #fff; border: 2px solid #58CC02; }
+.dash-mark.later { width: 14px; height: 14px; background: #fff; border: 2px solid #AFAFAF; }
+.dash-when { width: 64px; flex: none; color: #777; font-variant-numeric: tabular-nums; }
+.dash-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.dash-clip { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.is-now .dash-name { font-weight: 700; }
+.is-short .dash-meta { color: #EA2B2B; }
+.dash-meta { flex: none; margin-left: auto; color: #777; font-size: 13px; white-space: nowrap; }
+.dash-pattern { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #E5E5E5; color: #4B4B4B; font-size: 14px; }
+
+.dash-logo {
+  width: 18px; height: 18px; flex: none; display: inline-grid; place-items: center; overflow: hidden;
+  border-radius: 4px; color: #4B4B4B; font-size: 11px; font-weight: 700; line-height: 1;
+}
+.dash-logo.letter { background: #F4F4F4; }
+.dash-logo img, .dash-logo svg { width: 100%; height: 100%; display: block; }
+
+.dash-donut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; }
+.dash-donut-row svg { width: 240px; height: 240px; flex: none; }
+.dash-donut-k { fill: #AFAFAF; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.dash-donut-n { fill: #4B4B4B; font-size: 20px; font-weight: 650; }
+.dash-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 180px; }
+.dash-key li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.dash-key b { margin-left: auto; color: #777; font-weight: 600; }
+.dash-lines { width: 100%; height: auto; display: block; }
+.dash-axis { fill: #AFAFAF; font-size: 12px; font-family: "Atkinson Hyperlegible Next", -apple-system, sans-serif; }
+.dash-note {
+  display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 0; padding: 12px 14px;
+  border-radius: 10px; background: #F7F7F7; color: #4B4B4B; font-size: 14px; line-height: 1.45;
+}
+.dash-totals { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; color: #4B4B4B; font-size: 13px; }
+.dash-totals span { display: inline-flex; align-items: center; gap: 6px; }
+.dash-scale { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: #777; font-size: 12px; }
+.dash-scale-bar { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #58A700, #D7FFB8 55%, #FF4B4B); }
+
+.dash-tree { position: relative; height: 360px; }
+.dash-kind, .dash-tile {
+  position: absolute; box-sizing: border-box; overflow: hidden; border-radius: 8px; min-width: 0;
+}
+.dash-kind-head {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px 0;
+  color: #4B4B4B; font-size: 13px; font-weight: 650; white-space: nowrap;
+}
+.dash-kind-head span:last-child { color: #777; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dash-tile { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 6px; color: #4B4B4B; z-index: 1; }
+.dash-kind { z-index: 0; }
+.dash-kind-head { position: relative; z-index: 2; }
+.dash-tile.logo-only { align-items: center; padding: 2px; }
+.dash-tile-name, .dash-tile-time {
+  display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 650;
+}
+.dash-tile-time { font-weight: 500; color: #4B4B4B; font-size: 12px; }
+.dash-pill {
+  align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+.dash-pill.up { background: #D7FFB8; color: #58A700; }
+.dash-pill.down { background: #FFD6D6; color: #EA2B2B; }
+
+.dash-sankey { position: relative; }
+.dash-ribbons { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dash-node-bar { position: absolute; border-radius: 3px; z-index: 1; }
+.dash-node {
+  position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+  gap: 0; padding: 0 4px; overflow: hidden; background: transparent; min-width: 0;
+}
+.dash-node-name, .dash-node-meta {
+  display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 650; color: #4B4B4B;
+}
+.dash-node-meta { font-weight: 500; color: #777; font-size: 12px; }
+
+h2.dash-old {
+  margin: 4px 0 0; color: #fff; font: 600 18px/1.3 "Atkinson Hyperlegible Next", -apple-system, BlinkMacSystemFont, sans-serif;
+}

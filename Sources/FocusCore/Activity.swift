@@ -425,4 +425,17 @@ public struct ActivityStore {
         guard let data = try? JSONEncoder().encode(day) else { return }
         try? data.write(to: url(day.day), options: .atomic)
     }
+
+    /// Every day with a saved file, oldest first. Names that are not a day are skipped.
+    public func days() -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return names.compactMap { name -> String? in
+            guard name.count == 15, name.hasSuffix(".json") else { return nil }
+            let day = String(name.dropLast(5))
+            let parts = day.split(separator: "-")
+            guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+                  parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
+            return day
+        }.sorted()
+    }
 }

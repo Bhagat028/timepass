@@ -17,6 +17,9 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     private var webView: WKWebView!
     private var dragOverlay: DragOverlay!
     private var lastSize = NSSize(width: 798, height: 430)
+    /// Bumps each time the page asks, so a slow week cannot paint over a newer one.
+    /// Kept per view: asking for the week must not drop the answer about the day.
+    private var dashboardTickets: [String: Int] = [:]
 
     init(propsJSON: @escaping () -> String,
          rulesJSON: @escaping () -> String,
@@ -71,6 +74,17 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     func pushHabits(force: Bool = false) {
         guard force || panel.isVisible else { return }
         webView.evaluateJavaScript("window.__tpSetHabits && window.__tpSetHabits(\(habitsJSON()))")
+    }
+
+    /// The page asked, so the answer goes out even while the window is hidden.
+    func beginDashboard(_ view: String) -> Int {
+        dashboardTickets[view, default: 0] += 1
+        return dashboardTickets[view] ?? 0
+    }
+
+    func pushDashboard(_ json: String, view: String, ticket: Int) {
+        guard ticket == dashboardTickets[view] else { return }
+        webView.evaluateJavaScript("window.__tpSetDashboard && window.__tpSetDashboard(\(json))")
     }
 
     func pushAnswer(_ text: String, worked: Bool) {

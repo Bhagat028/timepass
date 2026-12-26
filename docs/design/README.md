@@ -43,6 +43,6 @@ The third tab is called **Garden**.
 - Warnings that add up over a whole task. Today the warning follows the drift that is
   going on now, and starts again after any work in between.
 - Done for a task that came from Structured.
-- The Day and Week pages: earlier days, context shifts per day, change from last week per
-  app, and the kinds of work Research and Communication.
+- The new colours and the font on the rest of the window. The Day and Week pages have
+  them; the green frame around them, the Garden tab and the Topics tab do not yet.
 - The Garden tab as one land. Today the app shows the plants month by month.

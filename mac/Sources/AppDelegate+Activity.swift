@@ -764,6 +764,9 @@ extension AppDelegate {
         case "ask":
             if let question = body["question"] as? String { answer(question) }
             return
+        case "dashboard":
+            answerDashboard(body)
+            return
         case "allowSites":
             // After one refusal macOS never asks again; only Settings can undo it.
             let blind = siteReader.blind
@@ -777,6 +780,55 @@ extension AppDelegate {
         default: return
         }
         pushActivity()
+    }
+
+    /// A week is fourteen days, and the first and last saved day may be read too.
+    /// That stays off the main thread; the page is answered on it.
+    private func answerDashboard(_ body: [String: Any]) {
+        let view = body["view"] as? String == "week" ? "week" : "day"
+        let now = Date()
+        let calendar = Calendar.current
+        let today = ActivityTracker.dayKey(now, calendar: calendar)
+        let date = Self.validDay(body["date"] as? String, calendar: calendar) ?? today
+        let kinds = activityKinds
+        let known = autoSorter.topics
+        let chosen = chosenTopics
+        let savedLabels = labels
+        let store = activityStore
+        let plans = planStore
+        let todayDay = labeledToday
+        let todayPlan = plannedToday
+        let ticket = timeMapWindow.beginDashboard(view)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let upcoming = plans.loadUpcoming()
+            let json = Dashboard.reply(
+                view: view, on: date, today: today, now: now, calendar: calendar,
+                load: { key in
+                    if key == today { return todayDay }
+                    return savedLabels.applied(to: store.load(day: key), plan: plans.load(day: key), calendar: calendar)
+                },
+                plan: { key in
+                    if key == today, !todayPlan.isEmpty { return todayPlan }
+                    let saved = plans.load(day: key)
+                    if !saved.isEmpty { return saved }
+                    return upcoming?.days[key] ?? []
+                },
+                saved: store.days(),
+                kinds: kinds,
+                topic: { Topic.of($0, known: known, chosen: chosen) })
+            DispatchQueue.main.async {
+                self?.timeMapWindow.pushDashboard(json, view: view, ticket: ticket)
+            }
+        }
+    }
+
+    /// nil when the text is not a real `yyyy-MM-dd`. The caller then uses today.
+    private static func validDay(_ text: String?, calendar: Calendar) -> String? {
+        guard let text, text.count == 10, text.split(separator: "-").count == 3 else { return nil }
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+              ActivityTracker.dayKey(date, calendar: calendar) == text else { return nil }
+        return text
     }
 
     private static let pauseLength: TimeInterval = 3600

@@ -192,6 +192,61 @@
     })).filter(b => b.end > b.start);
   }
 
+  const WORKING = { coding: true, writing: true, research: true, communication: true };
+
+  // When a day began and ended, and how much of it was counted.
+  function dayEdges(blocks) {
+    const rows = list(blocks).filter(b => b && b.end > b.start);
+    if (!rows.length) return null;
+    return {
+      start: Math.min(...rows.map(b => b.start)), end: Math.max(...rows.map(b => b.end)),
+      seconds: rows.reduce((sum, b) => sum + (b.end - b.start) * 60, 0)
+    };
+  }
+
+  // Work against drift, in whole percent of the two. Breaks and the rest take no side.
+  function focusShare(blocks) {
+    let work = 0, drift = 0;
+    list(blocks).forEach(b => {
+      if (!b || !(b.end > b.start)) return;
+      if (WORKING[b.kind]) work += b.end - b.start;
+      else if (b.kind === 'distraction') drift += b.end - b.start;
+    });
+    return work + drift > 0 ? Math.round(work / (work + drift) * 100) : null;
+  }
+
+  // Minutes of work and of drift in each hour of the clock, over all the days given.
+  function hourFocus(days) {
+    const hours = [];
+    for (let h = 0; h < 24; h++) hours.push({ hour: h, work: 0, drift: 0 });
+    list(days).forEach(day => list(day && day.blocks).forEach(b => {
+      if (!b || !(b.end > b.start)) return;
+      const side = WORKING[b.kind] ? 'work' : b.kind === 'distraction' ? 'drift' : '';
+      if (!side) return;
+      for (let h = Math.max(0, Math.floor(b.start / 60)); h < 24 && h * 60 < b.end; h++) hours[h][side] += overlapMinutes(b, h * 60, h * 60 + 60);
+    }));
+    return hours;
+  }
+
+  // The two hours in a row with the largest share of `side`, among those with an hour or more to judge by.
+  function bestWindow(hours, side) {
+    let best = null;
+    for (let h = 0; h + 1 < list(hours).length; h++) {
+      const work = hours[h].work + hours[h + 1].work, drift = hours[h].drift + hours[h + 1].drift;
+      if (work + drift < 60) continue;
+      const share = (side === 'drift' ? drift : work) / (work + drift);
+      if (!best || share > best.share) best = { from: h, to: h + 2, share: share, percent: Math.round(share * 100) };
+    }
+    return best;
+  }
+
+  function median(values) {
+    const sorted = list(values).filter(Number.isFinite).sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const mid = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
   // Largest remainder, so the parts of a donut add to 100.
   function percents(values) {
     const nums = list(values).map(num);
@@ -210,7 +265,8 @@
     const rows = list(kinds).filter(k => k && num(k.seconds) > 0);
     const total = rows.reduce((s, k) => s + num(k.seconds), 0);
     const pct = percents(rows.map(k => num(k.seconds)));
-    const gap = 0.34;
+    // A hair between the parts. More than that and a small kind shrinks to a dot.
+    const gap = 0.035;
     let angle = -Math.PI / 2;
     return rows.map((k, i) => {
       const span = total ? num(k.seconds) / total * Math.PI * 2 : 0;
@@ -449,7 +505,8 @@
     fmtDur: fmtDur, fmtLong: fmtLong, fmtClock: fmtClock, fmtHour: fmtHour, fmtChange: fmtChange, fmtSpan: fmtSpan,
     atBound: atBound, hourRange: hourRange, squares: squares, frontSquares: frontSquares, heatCells: heatCells,
     distractionSpans: distractionSpans, percents: percents, donut: donut, tileShows: tileShows, treemap: treemap,
-    flow: flow, monotonePath: monotonePath, tidyPlaces: tidyPlaces, fewer: fewer
+    flow: flow, monotonePath: monotonePath, tidyPlaces: tidyPlaces, fewer: fewer,
+    dayEdges: dayEdges, focusShare: focusShare, hourFocus: hourFocus, bestWindow: bestWindow, median: median
   };
 
   function install() {
@@ -543,6 +600,9 @@
       } else if (payload.view === 'week' && payload.week) {
         list(payload.week.days).forEach(day => list(day && day.blocks).forEach(block => rename(block && block.place)));
         payload.week.places = tidyPlaces(payload.week.places, nameOf);
+        const detail = payload.week.detail || {};
+        list(detail.pulls).forEach(pull => rename(pull && pull.place));
+        rename(detail.first && detail.first.place);
       }
       if (payload.view === 'day' && payload.day) {
         if (dayLock && payload.day.date !== dayLock) return;
@@ -658,7 +718,9 @@
     function hours(range) {
       const row = el('div', 'dash-hours');
       const span = range.end - range.start;
-      for (let t = range.start; t <= range.end; t += 60) {
+      // A whole day of hour labels runs into itself; every second one reads.
+      const step = span > 16 * 60 ? 120 : 60;
+      for (let t = range.start; t <= range.end; t += step) {
         const pct = span ? (t - range.start) / span * 100 : 0;
         const label = el('span', '', fmtHour(t === 1440 ? 0 : t));
         label.style.left = pct + '%';
@@ -898,14 +960,23 @@
       card.append(el('h2', 'dash-h', 'Weekly distribution'));
       const rows = list(week.kinds).filter(k => k && num(k.seconds) > 0);
       const total = num(week.total) || rows.reduce((s, k) => s + num(k.seconds), 0);
+      // The one split that matters first: of the time that took a side, how much was work.
+      const sum = pick => rows.reduce((s, k) => s + (pick(k.kind) ? num(k.seconds) : 0), 0);
+      const work = sum(kind => WORKING[kind]), drift = sum(kind => kind === 'distraction');
+      if (total > 0) {
+        const parts = percents([work, drift, Math.max(0, total - work - drift)]);
+        const line = el('p', 'dash-cap');
+        line.append(el('b', 'good', parts[0] + '%'), ' work · ', el('b', 'bad', parts[1] + '%'), ' drift · ', el('b', '', parts[2] + '%'), ' breaks and the rest');
+        card.append(line);
+      }
       const segs = donut(rows);
       const row = el('div', 'dash-donut-row');
       const node = svgEl('svg', { viewBox: '0 0 220 220', role: 'img', 'aria-label': fmtLong(total).text });
       segs.forEach(seg => {
         if (!(seg.end > seg.start)) return;
         const path = svgEl('path', {
-          d: arc(110, 110, 78, seg.start, seg.end),
-          fill: 'none', stroke: KIND_COLOR[seg.kind] || '#CFCFCF', 'stroke-width': '22', 'stroke-linecap': 'round'
+          d: arc(110, 110, 82, seg.start, seg.end),
+          fill: 'none', stroke: KIND_COLOR[seg.kind] || '#CFCFCF', 'stroke-width': '26'
         });
         const tip = svgEl('title', {});
         tip.textContent = (KIND_LABEL[seg.kind] || seg.kind) + ' · ' + fmtDur(seg.seconds) + ' · ' + seg.percent + '%';
@@ -913,7 +984,10 @@
         node.append(path);
       });
       const words = fmtLong(total);
-      [['TOTAL', 96, 'dash-donut-k'], [words.hours, 118, 'dash-donut-n'], [words.minutes, 140, 'dash-donut-n']].forEach(line => {
+      const days = list(week.days).filter(day => list(day && day.blocks).length).length;
+      [['TOTAL', 92, 'dash-donut-k'], [words.hours, 114, 'dash-donut-n'], [words.minutes, 136, 'dash-donut-n'],
+        [days > 1 ? fmtDur(total / days) + ' a day' : '', 156, 'dash-donut-d']].forEach(line => {
+        if (!line[0]) return;
         const text = svgEl('text', { x: '110', y: String(line[1]), 'text-anchor': 'middle', class: line[2] });
         text.textContent = line[0];
         node.append(text);
@@ -922,12 +996,24 @@
       const pct = percents(rows.map(k => num(k.seconds)));
       rows.forEach((k, i) => {
         const item = el('li');
-        item.title = (KIND_LABEL[k.kind] || k.kind) + ' · ' + fmtDur(k.seconds) + ' · ' + pct[i] + '%';
-        item.append(kindDot(k.kind), el('span', '', KIND_LABEL[k.kind] || k.kind), el('b', '', pct[i] + '%'));
+        const known = k.before !== null && k.before !== undefined;
+        const change = known ? fmtChange(num(k.seconds) - num(k.before)) : '';
+        item.title = (KIND_LABEL[k.kind] || k.kind) + ' · ' + fmtDur(k.seconds) + ' · ' + pct[i] + '%' + (known ? ' · ' + fmtDur(k.before) + ' the week before' : '');
+        item.append(kindDot(k.kind), el('span', 'dash-key-name', KIND_LABEL[k.kind] || k.kind), el('span', 'dash-key-time', fmtDur(k.seconds)), el('b', '', pct[i] + '%'));
+        // More work is good news and more drift is not: the pill takes its colour from the kind.
+        const more = num(k.seconds) - num(k.before) > 0;
+        const good = k.kind === 'distraction' ? !more : WORKING[k.kind] ? more : null;
+        item.append(change ? el('span', 'dash-pill ' + (good === null ? 'flat' : good ? 'up' : 'down'), change) : el('span', 'dash-pill none', ''));
         key.append(item);
       });
       row.append(node, key);
       card.append(row);
+      if (week.before !== null && week.before !== undefined && num(week.before) > 0) {
+        const diff = total - num(week.before);
+        const line = el('p', 'dash-cap');
+        line.append(el('b', '', fmtDur(Math.abs(diff))), (diff >= 0 ? ' more' : ' less') + ' counted than the week before. The small tags compare each kind.');
+        card.append(line);
+      }
       return card;
     }
 
@@ -998,12 +1084,70 @@
       return card;
     }
 
+    // Small things a total hides. Each is one line: what it is, then the number.
+    function fact(label, value) {
+      const item = el('li', 'dash-fact');
+      const line = el('span', 'dash-fact-v');
+      list(value).forEach(part => line.append(part));
+      item.append(el('span', 'dash-fact-k', label), line);
+      return item;
+    }
+    function strong(text) { return el('b', '', text); }
+    function hourSpan(from, to) { return fmtHour(from * 60) + '–' + fmtHour((to % 24) * 60); }
+
+    function paintDetails(week) {
+      const detail = week.detail;
+      if (!detail) return null;
+      const rows = [];
+      const dayOf = date => { const found = list(week.days).find(day => day && day.date === date); return found ? found.label : ''; };
+      if (detail.stay) rows.push(fact('You stay on one kind of work for', [strong(fmtDur(detail.stay)), ' before it changes']));
+      if (detail.longest) {
+        const run = detail.longest;
+        rows.push(fact('Longest unbroken run', [strong(fmtDur(run.seconds)), ' of ' + (KIND_LABEL[run.kind] || run.kind).toLowerCase() + ' · ' + dayOf(run.date) + ' ' + fmtClock(run.start)]));
+      }
+      const pair = list(detail.pairs)[0];
+      if (pair) rows.push(fact('You switch most between', [kindDot(pair.a), (KIND_LABEL[pair.a] || pair.a) + ' and ', kindDot(pair.b), (KIND_LABEL[pair.b] || pair.b) + ' · ', strong(pair.times + (pair.times === 1 ? ' time' : ' times'))]));
+      const hours = list(detail.hours);
+      if (hours.length) {
+        const busy = hours.reduce((best, h) => num(h.shifts) + num(h.drifts) > num(best.shifts) + num(best.drifts) ? h : best, hours[0]);
+        const peak = Math.max(1, ...hours.map(h => num(h.shifts) + num(h.drifts)));
+        const from = Math.min(...hours.map(h => num(h.hour))), to = Math.max(...hours.map(h => num(h.hour)));
+        const spark = el('span', 'dash-spark');
+        for (let h = from; h <= to; h++) {
+          const at = hours.find(row => num(row.hour) === h);
+          const n = at ? num(at.shifts) + num(at.drifts) : 0;
+          const bar = el('i', at === busy ? 'top' : '');
+          bar.style.height = Math.max(2, n / peak * 18) + 'px';
+          bar.title = hourSpan(h, h + 1) + ' · ' + (at ? num(at.shifts) : 0) + ' shifts, ' + (at ? num(at.drifts) : 0) + ' drifts';
+          spark.append(bar);
+        }
+        rows.push(fact('The restless hour', [strong(hourSpan(num(busy.hour), num(busy.hour) + 1)), ' · ' + num(busy.shifts) + ' shifts, ' + num(busy.drifts) + ' drifts ', spark]));
+      }
+      const pull = list(detail.pulls)[0];
+      if (pull && num(detail.drifts) > 0) rows.push(fact('What pulls you away first', [logo(pull.place, 16), ' ' + (pull.place.name || 'Somewhere') + ' · ', strong(pull.times + ' of ' + detail.drifts), ' drifts']));
+      const from = list(detail.from)[0];
+      if (from) rows.push(fact('You drift most from', [kindDot(from.kind), (KIND_LABEL[from.kind] || from.kind) + ' · ', strong(from.times + (from.times === 1 ? ' time' : ' times'))]));
+      if (detail.back) rows.push(fact('After a drift, work is back in', [strong(fmtDur(detail.back))]));
+      if (detail.first) rows.push(fact('The day starts with', [logo(detail.first.place, 16), ' ' + (detail.first.place.name || 'Somewhere') + ' · ', strong(detail.first.days + ' of ' + detail.first.of), ' days']));
+      if (!rows.length) return null;
+      const card = el('section', 'dash-block');
+      card.append(el('h2', 'dash-h', 'In the details'));
+      const listNode = el('ul', 'dash-facts');
+      rows.forEach(row => listNode.append(row));
+      card.append(listNode);
+      return card;
+    }
+
     function paintWeekFlow(week, range) {
       const card = el('section', 'dash-block');
       card.append(el('h2', 'dash-h', 'Your workflow this week'));
+      card.append(el('p', 'dash-cap', 'Each square is 15 minutes, in the colour of what was in front most. At the end of a row: when the day began and ended.'));
       const wrap = el('div', 'dash-wf');
+      const edges = [];
       list(week.days).forEach(day => {
         const slots = frontSquares(day.blocks, range);
+        const edge = dayEdges(day.blocks);
+        if (edge) edges.push({ day: day, edge: edge });
         const row = el('div', 'dash-wf-row');
         row.append(el('span', 'dash-wf-name dash-day', day.label || ''));
         const grid = el('div', 'dash-sqs');
@@ -1014,11 +1158,13 @@
           cell.title = (day.label || day.date || '') + ' · ' + squareTitle(slot.start, slot.end, slot.kind ? KIND_LABEL[slot.kind] : 'Nothing', slot.seconds, slot.frac);
           grid.append(cell);
         });
-        row.append(grid);
+        const tail = el('span', 'dash-wf-end wide', edge ? fmtClock(edge.start) + ' – ' + fmtClock(edge.end) : '');
+        if (edge) tail.title = (day.label || '') + ' · ' + fmtDur(edge.seconds) + ' counted';
+        row.append(grid, tail);
         wrap.append(row);
       });
       const axis = el('div', 'dash-wf-row dash-wf-axis');
-      axis.append(el('span', 'dash-wf-name'), hours(range));
+      axis.append(el('span', 'dash-wf-name'), hours(range), el('span', 'dash-wf-end wide'));
       wrap.append(axis);
       card.append(wrap);
       const totals = el('div', 'dash-totals');
@@ -1029,6 +1175,16 @@
         totals.append(item);
       });
       card.append(totals);
+      if (edges.length > 1) {
+        const early = edges.reduce((a, b) => b.edge.start < a.edge.start ? b : a), late = edges.reduce((a, b) => b.edge.end > a.edge.end ? b : a);
+        const long = edges.reduce((a, b) => b.edge.seconds > a.edge.seconds ? b : a);
+        const line = el('p', 'dash-cap');
+        line.append('You usually start at ', strong(fmtClock(Math.round(median(edges.map(e => e.edge.start))))),
+          ' · earliest ', strong((early.day.label || '') + ' ' + fmtClock(early.edge.start)),
+          ' · latest night ', strong((late.day.label || '') + ' ' + fmtClock(late.edge.end)),
+          ' · fullest day ', strong((long.day.label || '') + ', ' + fmtDur(long.edge.seconds)));
+        card.append(line);
+      }
       return card;
     }
 
@@ -1046,27 +1202,52 @@
     function paintHeat(week, range) {
       const card = el('section', 'dash-block');
       card.append(el('h2', 'dash-h', 'Focus and drift heat map'));
+      card.append(el('p', 'dash-cap', 'Each bar is 5 minutes. Green is work, red is drift, pale is a mix. At the end of a row: how much of the day was work, not drift.'));
       const wrap = el('div', 'dash-wf');
-      list(week.days).forEach(day => {
-        const cells = heatCells(day.blocks, range);
-        const row = el('div', 'dash-wf-row');
-        row.append(el('span', 'dash-wf-name dash-day', day.label || ''));
+      const heatRow = (label, cells, endText, endTitle, name) => {
+        const row = el('div', 'dash-wf-row' + (name ? ' ' + name : ''));
+        row.append(el('span', 'dash-wf-name dash-day', label));
         const grid = el('div', 'dash-heat');
         grid.style.setProperty('--n', String(cells.length));
         cells.forEach(cell => {
           const mark = el('i');
           mark.style.background = heatColor(cell);
-          const label = cell.tone === 'drift' ? 'Drifted' : cell.tone === 'deep' ? 'Deep work' : cell.tone === 'mid' ? 'Shallow work' : 'Nothing';
-          mark.title = (day.label || '') + ' · ' + fmtSpan(cell.start, cell.end) + ' · ' + label + (cell.seconds ? ' · ' + fmtDur(cell.seconds) : '');
+          const tone = cell.tone === 'drift' ? 'Drifted' : cell.tone === 'deep' ? 'Deep work' : cell.tone === 'mid' ? 'Shallow work' : 'Nothing';
+          mark.title = label + ' · ' + fmtSpan(cell.start, cell.end) + ' · ' + tone + (cell.seconds ? ' · ' + fmtDur(cell.seconds) : '');
           grid.append(mark);
         });
-        row.append(grid);
+        const tail = el('span', 'dash-wf-end', endText);
+        if (endTitle) tail.title = endTitle;
+        row.append(grid, tail);
         wrap.append(row);
+      };
+      const days = list(week.days);
+      days.forEach(day => {
+        const share = focusShare(day.blocks);
+        heatRow(day.label || '', heatCells(day.blocks, range), share === null ? '' : share + '% work', share === null ? '' : (100 - share) + '% drift');
       });
+      // Every day laid over the others: the shape the week has by the clock.
+      const withData = days.filter(day => list(day.blocks).length);
+      if (withData.length > 1) {
+        const every = withData.reduce((all, day) => all.concat(list(day.blocks)), []);
+        const usual = heatCells(every, range).map(cell => Object.assign(cell, { frac: Math.min(1, cell.frac / withData.length * 2) }));
+        const share = focusShare(every);
+        heatRow('Usual', usual, share === null ? '' : share + '% work', 'All ' + withData.length + ' days together', 'dash-usual');
+      }
+      const axis = el('div', 'dash-wf-row dash-wf-axis');
+      axis.append(el('span', 'dash-wf-name'), hours(range), el('span', 'dash-wf-end'));
+      wrap.append(axis);
       card.append(wrap);
       const scale = el('div', 'dash-scale');
       scale.append(el('span', '', 'Deep work'), el('i', 'dash-scale-bar'), el('span', '', 'Drifted'));
       card.append(scale);
+      const byHour = hourFocus(days), clear = bestWindow(byHour, 'work'), lost = bestWindow(byHour, 'drift');
+      if (clear && lost && clear.from !== lost.from) {
+        const line = el('p', 'dash-cap');
+        line.append('Your clearest hours: ', strong(hourSpan(clear.from, clear.to)), ', ' + clear.percent + '% work · most drift: ',
+          strong(hourSpan(lost.from, lost.to)), ', ' + lost.percent + '% drift');
+        card.append(line);
+      }
       return card;
     }
 
@@ -1302,7 +1483,10 @@
       const range = hourRange(list(week.days).reduce((all, day) => all.concat(list(day.blocks)), []));
       const split = el('div', 'dash-split');
       split.append(paintDonut(week), paintLines(week));
-      rootNode.append(split, paintWeekFlow(week, range), paintHeat(week, range), paintTree(week), paintSankey(week));
+      rootNode.append(split);
+      const details = paintDetails(week);
+      if (details) rootNode.append(details);
+      rootNode.append(paintWeekFlow(week, range), paintHeat(week, range), paintTree(week), paintSankey(week));
     }
 
     function mix(hex, towardWhite) {

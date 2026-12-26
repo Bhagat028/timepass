@@ -100,7 +100,8 @@ public enum Dashboard {
                 ?? Place(name: "Something", app: nil, site: nil)
             let minute = Int(start / 60)
             let (when, task) = near(minute, plan)
-            found.append(Drift(start: minute, seconds: whole(seconds), place: place, when: when, task: task))
+            found.append(Drift(start: minute, seconds: whole(seconds), place: place, when: when, task: task,
+                               from: start, to: end))
             open = false
             places = [:]
         }
@@ -195,6 +196,13 @@ public enum Dashboard {
     /// that each lasted a minute or more. A break or a distraction is not work, so it
     /// neither causes a shift nor stops the next piece of work from being the next stretch.
     private static func shifts(in spans: [Span]) -> Int {
+        let solid = runs(in: spans)
+        return zip(solid, solid.dropFirst()).reduce(0) { $0 + ($1.0.kind == $1.1.kind ? 0 : 1) }
+    }
+
+    /// Work as it ran: stretches of one kind, joined across pauses of under a minute,
+    /// and kept when they lasted a minute or more.
+    private static func runs(in spans: [Span]) -> [(kind: String, start: Double, end: Double)] {
         var runs: [(kind: String, start: Double, end: Double)] = []
         for span in spans where span.activity == .work {
             let kind = kind(of: span.activity, about: span.topic)
@@ -204,8 +212,83 @@ public enum Dashboard {
                 runs.append((kind, span.start, span.end))
             }
         }
-        let solid = runs.filter { $0.end - $0.start >= 60 }
-        return zip(solid, solid.dropFirst()).reduce(0) { $0 + ($1.0.kind == $1.1.kind ? 0 : 1) }
+        return runs.filter { $0.end - $0.start >= 60 }
+    }
+
+    /// What a week holds beyond its totals: how long work lasts before it changes, what
+    /// it changes to, what pulls away, from what, and how long until work is back.
+    /// Everything is counted from the same runs and drifts as the totals, so it agrees with them.
+    private static func detail(_ facts: [Measured], keys: [String]) -> [String: Any] {
+        var lengths: [Double] = [], away: [Double] = []
+        var longest: (seconds: Double, kind: String, date: String, start: Int)?
+        var pairs: [String: Int] = [:], before: [String: Int] = [:]
+        var hours: [Int: (shifts: Int, drifts: Int)] = [:]
+        var pulls: [String: (place: Place, times: Int, seconds: Int)] = [:]
+        var firsts: [String: (place: Place, kind: String, days: Int)] = [:]
+        var driftCount = 0, daysSeen = 0
+        for (index, fact) in facts.enumerated() where !fact.spans.isEmpty {
+            daysSeen += 1
+            let solid = runs(in: fact.spans)
+            for run in solid {
+                let length = run.end - run.start
+                lengths.append(length)
+                if length > (longest?.seconds ?? 0) { longest = (length, run.kind, keys[index], Int(run.start / 60)) }
+            }
+            for (earlier, later) in zip(solid, solid.dropFirst()) where earlier.kind != later.kind {
+                pairs[[earlier.kind, later.kind].sorted().joined(separator: "|"), default: 0] += 1
+                hours[min(23, Int(later.start / 3600)), default: (0, 0)].shifts += 1
+            }
+            for drift in fact.drifts {
+                driftCount += 1
+                hours[min(23, Int(drift.from / 3600)), default: (0, 0)].drifts += 1
+                var kept = pulls[drift.place.id] ?? (drift.place, 0, 0)
+                kept.times += 1
+                kept.seconds += drift.seconds
+                pulls[drift.place.id] = kept
+                // What was in front in the two minutes before it began.
+                if let last = fact.spans.last(where: { $0.activity == .work && $0.end <= drift.from + 1 }),
+                   drift.from - last.end <= 120 {
+                    before[kind(of: last.activity, about: last.topic), default: 0] += 1
+                }
+                // Back means work that lasted, not a glance at it.
+                if let back = solid.first(where: { $0.start >= drift.to - 1 }) { away.append(back.start - drift.from) }
+            }
+            // The first thing that held for a minute.
+            if let first = fact.spans.first(where: { $0.seconds >= 60 }) {
+                var kept = firsts[first.place.id] ?? (first.place, kind(of: first.activity, about: first.topic), 0)
+                kept.days += 1
+                firsts[first.place.id] = kept
+            }
+        }
+        func median(_ values: [Double]) -> Any {
+            guard !values.isEmpty else { return NSNull() }
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return whole(sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2)
+        }
+        let first = firsts.values.max { ($0.days, $1.place.name) < ($1.days, $0.place.name) }
+        return [
+            "stay": median(lengths),
+            "longest": longest.map {
+                ["seconds": whole($0.seconds), "kind": $0.kind, "date": $0.date, "start": $0.start] as [String: Any]
+            } as Any? ?? NSNull(),
+            "pairs": pairs.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(3).map { pair -> [String: Any] in
+                let kinds = pair.key.split(separator: "|").map(String.init)
+                return ["a": kinds.first ?? "", "b": kinds.last ?? "", "times": pair.value]
+            },
+            "drifts": driftCount,
+            "pulls": pulls.values.sorted { ($1.times, $1.seconds, $0.place.name) < ($0.times, $0.seconds, $1.place.name) }
+                .prefix(3).map { ["place": placeJSON($0.place), "times": $0.times, "seconds": $0.seconds] as [String: Any] },
+            "from": before.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(3)
+                .map { ["kind": $0.key, "times": $0.value] as [String: Any] },
+            "back": median(away),
+            "hours": hours.sorted { $0.key < $1.key }
+                .map { ["hour": $0.key, "shifts": $0.value.shifts, "drifts": $0.value.drifts] as [String: Any] },
+            // Once is chance. Twice is the start of a habit.
+            "first": first.flatMap { top -> [String: Any]? in
+                top.days >= 2 ? ["place": placeJSON(top.place), "kind": top.kind, "days": top.days, "of": daysSeen] : nil
+            } as Any? ?? NSNull(),
+        ]
     }
 
     // MARK: - Week
@@ -240,10 +323,11 @@ public enum Dashboard {
                 places[id] = kept
             }
         }
-        var beforePlaces: [String: Double] = [:]
+        var beforePlaces: [String: Double] = [:], beforeKinds: [String: Double] = [:]
         if beforeSeconds > 0 {
             for fact in earlier {
                 for (id, entry) in fact.places { beforePlaces[id, default: 0] += entry.seconds }
+                for (kind, seconds) in fact.byKind { beforeKinds[kind, default: 0] += seconds }
             }
         }
         let rows: [(shifts: Int, distractions: Int)] = facts.map { ($0.shifts, $0.drifts.count) }
@@ -257,7 +341,11 @@ public enum Dashboard {
                 if a.seconds != b.seconds { return a.seconds > b.seconds }
                 return a.kind < b.kind
             }
-            .map { ["kind": $0.kind, "seconds": $0.seconds] as [String: Any] }
+            .map { row -> [String: Any] in
+                // The same kind the week before, where there was a week before.
+                let was: Any = beforeSeconds > 0 ? whole(beforeKinds[row.kind] ?? 0) : NSNull()
+                return ["kind": row.kind, "seconds": row.seconds, "before": was]
+            }
         let before: Any
         if beforeSeconds > 0 { before = whole(beforeSeconds) } else { before = NSNull() }
         return ["view": "week", "week": [
@@ -271,6 +359,7 @@ public enum Dashboard {
                  "shifts": fact.shifts, "distractions": fact.drifts.count] as [String: Any]
             },
             "note": box(note(rows)),
+            "detail": detail(facts, keys: keys),
             "places": listed.map { entry -> [String: Any] in
                 let id = "\(entry.place.id)|\(entry.kind)"
                 let change: Any
@@ -322,6 +411,9 @@ public enum Dashboard {
         var place: Place
         var when: String
         var task: String?
+        /// The same drift to the second, for what came right before it and right after.
+        var from = 0.0
+        var to = 0.0
     }
 
     private struct Measured {

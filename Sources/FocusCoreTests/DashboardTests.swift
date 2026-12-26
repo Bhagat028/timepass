@@ -362,6 +362,66 @@ func runDashboardTests() {
             ["date", "label", "blocks", "shifts", "distractions"], "week day")
     hasKeys((encodedWeek["week"] as? [String: Any])?["places"] as? [[String: Any]] ?? [],
             ["place", "kind", "seconds", "change"], "place row")
+    hasKeys((encodedWeek["week"] as? [String: Any])?["kinds"] as? [[String: Any]] ?? [], ["before"], "kind row")
+    hasKeys((encodedWeek["week"] as? [String: Any])?["detail"] as? [String: Any] ?? [:],
+            ["stay", "longest", "pairs", "drifts", "pulls", "from", "back", "hours", "first"], "detail")
+
+    // The details of a week, counted by hand.
+    let fine = week(reply("week", "2026-12-14", days: [
+        "2026-12-07": make("2026-12-07", [("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 20)]),
+        "2026-12-14": make("2026-12-14", [
+            ("site:youtube.com", "YouTube", 8 * 60 + 50, 8 * 60 + 55),
+            ("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 30),
+            ("app.notes", "Notes", 9 * 60 + 30, 9 * 60 + 40),
+            ("site:youtube.com", "YouTube", 9 * 60 + 40, 10 * 60),
+            ("com.apple.dt.Xcode", "Xcode", 10 * 60, 11 * 60),
+            ("app.safari", "Safari", 11 * 60, 11 * 60 + 10),
+        ]),
+        "2026-12-15": make("2026-12-15", [
+            ("site:youtube.com", "YouTube", 8 * 60, 8 * 60 + 5),
+            ("com.apple.dt.Xcode", "Xcode", 8 * 60 + 5, 8 * 60 + 25),
+            ("site:youtube.com", "YouTube", 8 * 60 + 25, 8 * 60 + 35),
+            ("app.notes", "Notes", 8 * 60 + 35, 8 * 60 + 45),
+        ]),
+    ], saved: ["2026-12-07", "2026-12-14", "2026-12-15"]))
+    let fineDetail = fine["detail"] as? [String: Any] ?? [:]
+    equal(ints(fineDetail, "stay"), 900, "work lasts a quarter of an hour before it changes, by the middle value")
+    let longRun = fineDetail["longest"] as? [String: Any] ?? [:]
+    equal(ints(longRun, "seconds"), 3600, "the longest run is the hour of coding")
+    equal(longRun["kind"] as? String, "coding", "by its kind")
+    equal(longRun["date"] as? String, "2026-12-14", "on its day")
+    equal(ints(longRun, "start"), 600, "from ten")
+    let finePairs = fineDetail["pairs"] as? [[String: Any]] ?? []
+    equal(finePairs.first?["a"] as? String, "coding", "the pair switched between most")
+    equal(finePairs.first?["b"] as? String, "writing", "is named once, whichever way it went")
+    equal(ints(finePairs.first ?? [:], "times"), 3, "three times")
+    equal(finePairs.count, 2, "and the other pair follows")
+    equal(ints(fineDetail, "drifts"), 4, "four drifts in the week")
+    let finePulls = fineDetail["pulls"] as? [[String: Any]] ?? []
+    equal((finePulls.first?["place"] as? [String: Any])?["name"] as? String, "YouTube", "what pulled away")
+    equal(ints(finePulls.first ?? [:], "times"), 4, "how often")
+    equal(ints(finePulls.first ?? [:], "seconds"), 2400, "and for how long in all")
+    let fineFrom = fineDetail["from"] as? [[String: Any]] ?? []
+    equal(fineFrom.map { $0["kind"] as? String }, ["coding", "writing"], "what was in front right before a drift")
+    equal(fineFrom.map { ints($0, "times") }, [1, 1], "a drift with nothing before it counts for no kind")
+    equal(ints(fineDetail, "back"), 600, "ten minutes until work is back, by the middle value")
+    let fineHours = fineDetail["hours"] as? [[String: Any]] ?? []
+    equal(fineHours.map { ints($0, "hour") }, [8, 9, 10, 11], "only hours where something happened")
+    equal(fineHours.map { ints($0, "shifts") }, [1, 1, 1, 1], "shifts by the hour")
+    equal(fineHours.map { ints($0, "drifts") }, [3, 1, 0, 0], "drifts by the hour")
+    let fineFirst = fineDetail["first"] as? [String: Any] ?? [:]
+    equal((fineFirst["place"] as? [String: Any])?["name"] as? String, "YouTube", "what the day began with")
+    equal(ints(fineFirst, "days"), 2, "on both days")
+    equal(ints(fineFirst, "of"), 2, "of two")
+    let fineKinds = fine["kinds"] as? [[String: Any]] ?? []
+    equal(ints(fineKinds.first { $0["kind"] as? String == "coding" } ?? [:], "before"), 1200, "a kind against the week before")
+    equal(ints(fineKinds.first { $0["kind"] as? String == "writing" } ?? [:], "before"), 0, "a kind that is new this week")
+    let alone = week(reply("week", "2026-12-14", days: ["2026-12-14": make("2026-12-14", [("com.apple.dt.Xcode", "Xcode", 540, 570)])],
+                           saved: ["2026-12-14"]))
+    check((alone["kinds"] as? [[String: Any]])?.first?["before"] is NSNull, "with no week before, nothing is compared")
+    let aloneDetail = alone["detail"] as? [String: Any] ?? [:]
+    check(aloneDetail["back"] is NSNull && aloneDetail["first"] is NSNull, "and what did not happen is left out")
+    check((week(reply("week", "2026-12-14"))["detail"] as? [String: Any])?["stay"] is NSNull, "an empty week has no details")
 }
 
 func hasKeys(_ object: [String: Any], _ keys: [String], _ label: String) {

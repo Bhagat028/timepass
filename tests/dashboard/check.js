@@ -170,6 +170,27 @@ crowded.right.forEach(node => {
   near(used, node.h, node.name + ' ribbons');
 });
 
+// What the week's rows say at their ends, and what the clock says of the whole week.
+const morning = [{ start: 540, end: 600, kind: 'coding' }, { start: 600, end: 620, kind: 'distraction' }, { start: 620, end: 650, kind: 'break' }];
+assert.deepEqual(D.dayEdges(morning), { start: 540, end: 650, seconds: 6600 });
+assert.equal(D.dayEdges([]), null);
+assert.equal(D.focusShare(morning), 75, 'an hour of work against twenty minutes of drift; the break takes no side');
+assert.equal(D.focusShare([{ start: 0, end: 30, kind: 'break' }]), null, 'nothing to judge by');
+const clock = D.hourFocus([{ blocks: morning }, { blocks: [{ start: 570, end: 630, kind: 'writing' }, { start: 900, end: 1020, kind: 'distraction' }] }]);
+assert.equal(clock.length, 24);
+assert.equal(clock[9].work, 90, 'two days laid over each other');
+assert.equal(clock[10].work, 30);
+assert.equal(clock[10].drift, 20);
+assert.equal(clock[15].drift, 60);
+assert.deepEqual(D.bestWindow(clock, 'work'), { from: 8, to: 10, share: 1, percent: 100 });
+assert.equal(D.bestWindow(clock, 'drift').from, 14, 'the two hours with most drift');
+assert.equal(D.bestWindow(D.hourFocus([]), 'work'), null, 'too little to say');
+assert.equal(D.median([3, 1, 2]), 2);
+assert.equal(D.median([4, 1, 2, 3]), 2.5);
+assert.equal(D.median([]), null);
+const thin = D.donut([{ kind: 'coding', seconds: 99 }, { kind: 'break', seconds: 1 }]);
+assert.ok(thin[1].end > thin[1].start, 'a small kind is still an arc, not a dot');
+
 assert.equal(D.monotonePath([]), '');
 assert.ok(D.monotonePath([{ x: 1, y: 2 }]).indexOf('M 1 2') === 0);
 assert.ok(D.monotonePath([{ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 1 }]).indexOf('C ') > 0, 'a line of best fit is a curve');

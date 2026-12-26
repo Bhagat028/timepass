@@ -127,7 +127,7 @@ laid.mid.forEach(node => {
   near(used, node.h, node.kind + ' ribbons');
 });
 laid.right.forEach(node => {
-  const used = laid.links.filter(link => link.to === node.name && link.from !== 'all').reduce((s, link) => s + link.h, 0);
+  const used = laid.links.filter(link => link.to === node.key && link.from !== 'all').reduce((s, link) => s + link.h, 0);
   near(used, node.h, node.name + ' ribbons');
 });
 const odd = D.flow({
@@ -141,6 +141,34 @@ assert.equal(D.flow(weekReply.week, 0).left, null);
 for (let i = 0; i < laid.mid.length; i++) for (let j = i + 1; j < laid.mid.length; j++) {
   assert.ok(!overlap({ x: 0, y: laid.mid[i].y, w: 10, h: laid.mid[i].h }, { x: 0, y: laid.mid[j].y, w: 10, h: laid.mid[j].h }), 'kind nodes overlap');
 }
+
+// A real week: dozens of places, most of them a minute or two.
+const many = [];
+for (let i = 0; i < 40; i++) many.push({ place: { name: 'site' + i + '.example', app: null, site: 'site' + i + '.example' }, kind: i % 2 ? 'coding' : 'distraction', seconds: i < 6 ? 7200 - i * 600 : 60 + i, change: null });
+const kept = D.fewer(many.filter(row => row.kind === 'coding'), 6, 600);
+assert.equal(kept.length, 4, 'three large ones and one row for the rest');
+assert.equal(kept[3].more, 17, 'which says how many it stands for');
+near(kept.reduce((s, row) => s + row.seconds, 0), many.filter(row => row.kind === 'coding').reduce((s, row) => s + row.seconds, 0), 'nothing is dropped');
+assert.equal(D.fewer(many.slice(0, 2), 1, 0).length, 2, 'one left over keeps its name');
+assert.deepEqual(D.fewer([], 6, 0), []);
+assert.equal(D.fewer([{ seconds: 5, kind: 'other', place: { name: 'a' } }, { seconds: 4, kind: 'other', place: { name: 'b' } }, { seconds: 3, kind: 'other', place: { name: 'c' } }], 6, 100)[0].place.name, 'a', 'the largest shows even when all are small');
+const tidy = D.tidyPlaces([
+  { place: { name: 'in.pinterest.com', app: null, site: 'in.pinterest.com' }, kind: 'distraction', seconds: 100, change: 10 },
+  { place: { name: 'pinterest.com', app: null, site: 'pinterest.com' }, kind: 'distraction', seconds: 50, change: -4 },
+  { place: { name: 'pinterest.com', app: null, site: 'pinterest.com' }, kind: 'research', seconds: 30, change: null }
+], place => 'Pinterest');
+assert.equal(tidy.length, 2, 'one row per name and kind');
+assert.equal(tidy[0].seconds, 150);
+assert.equal(tidy[0].change, 6);
+assert.equal(tidy[1].change, null, 'an unknown week before stays unknown');
+const crowded = D.flow({ kinds: [{ kind: 'coding', seconds: 20 * 3600 }, { kind: 'distraction', seconds: 20 * 3600 }], places: many }, 500);
+assert.ok(crowded.right.length <= 10, 'a crowded week is a short list (' + crowded.right.length + ')');
+assert.equal(crowded.right.filter(node => node.more).length, 2, 'with one row for the rest of each kind');
+near(crowded.right.reduce((s, n) => s + n.h, 0), crowded.left.h, 'and still adds up to the whole');
+crowded.right.forEach(node => {
+  const used = crowded.links.filter(link => link.to === node.key).reduce((s, link) => s + link.h, 0);
+  near(used, node.h, node.name + ' ribbons');
+});
 
 assert.equal(D.monotonePath([]), '');
 assert.ok(D.monotonePath([{ x: 1, y: 2 }]).indexOf('M 1 2') === 0);

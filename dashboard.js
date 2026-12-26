@@ -280,6 +280,46 @@
   }
 
   // items: [{key, value}] in the order to keep. box: {x, y, w, h}.
+  // A week of real use holds dozens of places, most of them a minute or two. Each kind
+  // keeps its largest few; the rest become one row that says how many they are.
+  const TREE_KEEP = 6, TREE_LEAST = 0.04, FLOW_KEEP = 4, FLOW_LEAST = 0.02;
+
+  // One row per name and kind: "in.pinterest.com" and "pinterest.com" are one place to a person.
+  function tidyPlaces(places, nameOf) {
+    const rows = new Map();
+    list(places).forEach(row => {
+      if (!row || !row.place || !(num(row.seconds) > 0)) return;
+      const name = (nameOf ? nameOf(row.place) : row.place.name) || 'Somewhere';
+      const key = row.kind + '\n' + name;
+      const got = rows.get(key);
+      if (!got) {
+        rows.set(key, { place: Object.assign({}, row.place, { name: name }), kind: row.kind, seconds: num(row.seconds),
+          change: row.change === null || row.change === undefined ? null : num(row.change) });
+        return;
+      }
+      got.seconds += num(row.seconds);
+      // The week before is known for the place only when it is known for every part of it.
+      got.change = got.change === null || row.change === null || row.change === undefined ? null : got.change + num(row.change);
+    });
+    return [...rows.values()].sort((a, b) => b.seconds - a.seconds);
+  }
+
+  // The largest `keep` rows that are each at least `least` seconds, then one row for the rest.
+  function fewer(rows, keep, least) {
+    const sorted = list(rows).filter(row => row && num(row.seconds) > 0).sort((a, b) => num(b.seconds) - num(a.seconds));
+    let cut = 0;
+    while (cut < sorted.length && cut < keep && num(sorted[cut].seconds) >= least) cut++;
+    // The largest always shows, and "1 more" would hide a name to save nothing.
+    if (!cut && sorted.length) cut = 1;
+    if (sorted.length - cut <= 1) return sorted;
+    const rest = sorted.slice(cut);
+    return sorted.slice(0, cut).concat([{
+      more: rest.length, kind: rest[0].kind, change: null,
+      seconds: rest.reduce((sum, row) => sum + num(row.seconds), 0),
+      place: { name: rest.length + ' more', app: null, site: null }
+    }]);
+  }
+
   function treemap(items, box) {
     const listIn = list(items).filter(it => it && num(it.value) > 0).map(it => ({ key: it.key, value: num(it.value) }));
     const sum = listIn.reduce((s, it) => s + it.value, 0);
@@ -298,13 +338,17 @@
     if (!(total > 0) || !(height > 0)) return empty;
 
     const byName = new Map();
-    list(source.places).forEach(row => {
-      if (!row || !row.place || row.kind === 'break' || !(num(row.seconds) > 0)) return;
-      if (!kinds.some(k => k.kind === row.kind)) return;
+    const shown = [];
+    kinds.forEach(k => {
+      const mine = list(source.places).filter(row => row && row.place && row.kind === k.kind && num(row.seconds) > 0);
+      fewer(mine, FLOW_KEEP, total * FLOW_LEAST).forEach(row => shown.push(row));
+    });
+    shown.forEach(row => {
       const name = row.place.name || 'Somewhere';
-      const got = byName.get(name) || { name: name, place: row.place, byKind: {} };
+      const key = row.more ? 'more:' + row.kind : name;
+      const got = byName.get(key) || { key: key, name: name, place: row.more ? null : row.place, more: row.more || 0, byKind: {} };
       got.byKind[row.kind] = (got.byKind[row.kind] || 0) + num(row.seconds);
-      byName.set(name, got);
+      byName.set(key, got);
     });
     kinds.forEach(k => {
       let sum = 0;
@@ -328,6 +372,8 @@
       };
       const pa = primary(a), pb = primary(b);
       if (pa[0] !== pb[0]) return pa[0] - pb[0];
+      // The rest of a kind closes its group, however large it adds up to.
+      if (!a.more !== !b.more) return a.more ? 1 : -1;
       return b.seconds - a.seconds;
     });
 
@@ -351,15 +397,15 @@
     const links = mid.map(n => ({ from: 'all', to: n.kind, kind: n.kind, seconds: n.seconds, y0: n.y, y1: n.y, h: n.h }));
     const fromY = {}, toY = {};
     mid.forEach(n => { fromY[n.kind] = n.y; });
-    right.forEach(n => { toY[n.name] = n.y; });
+    right.forEach(n => { toY[n.key] = n.y; });
     mid.forEach(n => {
       right.forEach(r => {
         const seconds = r.byKind[n.kind] || 0;
         if (!(seconds > 0)) return;
         const h = seconds * scale;
-        links.push({ from: n.kind, to: r.name, kind: n.kind, seconds: seconds, y0: fromY[n.kind], y1: toY[r.name], h: h });
+        links.push({ from: n.kind, to: r.key, kind: n.kind, seconds: seconds, y0: fromY[n.kind], y1: toY[r.key], h: h });
         fromY[n.kind] += h;
-        toY[r.name] += h;
+        toY[r.key] += h;
       });
     });
     return { left: left, mid: mid, right: right, links: links };
@@ -403,7 +449,7 @@
     fmtDur: fmtDur, fmtLong: fmtLong, fmtClock: fmtClock, fmtHour: fmtHour, fmtChange: fmtChange, fmtSpan: fmtSpan,
     atBound: atBound, hourRange: hourRange, squares: squares, frontSquares: frontSquares, heatCells: heatCells,
     distractionSpans: distractionSpans, percents: percents, donut: donut, tileShows: tileShows, treemap: treemap,
-    flow: flow, monotonePath: monotonePath
+    flow: flow, monotonePath: monotonePath, tidyPlaces: tidyPlaces, fewer: fewer
   };
 
   function install() {
@@ -481,8 +527,23 @@
       arm();
     }
 
+    // "youtube.com" is an address; "YouTube" is what a person calls it. The other pages say it this way too.
+    function nameOf(place) {
+      const name = place && place.name ? String(place.name) : '';
+      return name && root.Story && root.Story.placeName ? root.Story.placeName(name) : name;
+    }
+    function rename(place) { if (place && place.name) place.name = nameOf(place); }
+
     function onData(payload) {
       if (!payload || (payload.view !== 'day' && payload.view !== 'week')) return;
+      if (payload.view === 'day' && payload.day) {
+        list(payload.day.blocks).forEach(block => rename(block && block.place));
+        list(payload.day.drifts).forEach(drift => rename(drift && drift.place));
+        rename(payload.day.pattern && payload.day.pattern.longest && payload.day.pattern.longest.place);
+      } else if (payload.view === 'week' && payload.week) {
+        list(payload.week.days).forEach(day => list(day && day.blocks).forEach(block => rename(block && block.place)));
+        payload.week.places = tidyPlaces(payload.week.places, nameOf);
+      }
       if (payload.view === 'day' && payload.day) {
         if (dayLock && payload.day.date !== dayLock) return;
         dayPayload = payload;
@@ -1022,7 +1083,10 @@
         place(frame, rect, 3);
         frame.style.background = mix(KIND_COLOR[rect.key] || '#CFCFCF', 0.88);
         const head = el('div', 'dash-kind-head');
-        head.append(el('span', '', KIND_LABEL[rect.key] || rect.key), el('span', '', fmtDur(kind ? kind.seconds : rect.value)));
+        // A narrow box has room for the name or the time, not both. The name says more.
+        head.append(el('span', '', KIND_LABEL[rect.key] || rect.key));
+        if (rect.w >= 150) head.append(el('span', '', fmtDur(kind ? kind.seconds : rect.value)));
+        frame.title = (KIND_LABEL[rect.key] || rect.key) + ' · ' + fmtDur(kind ? kind.seconds : rect.value);
         frame.append(head);
         const gutter = 5;
         const headH = 26;
@@ -1032,7 +1096,8 @@
           w: Math.max(0, rect.w - gutter * 2),
           h: Math.max(0, rect.h - headH - gutter)
         };
-        const places = list(week.places).filter(p => p && p.kind === rect.key && num(p.seconds) > 0);
+        const all = list(week.places).filter(p => p && p.kind === rect.key && num(p.seconds) > 0);
+        const places = fewer(all, TREE_KEEP, all.reduce((sum, p) => sum + num(p.seconds), 0) * TREE_LEAST);
         treemap(places.map((p, i) => ({ key: String(i), value: num(p.seconds) })), inner).forEach(tile => {
           const placeRow = places[+tile.key];
           const node = el('div', 'dash-tile');
@@ -1042,7 +1107,13 @@
           const name = placeRow.place && placeRow.place.name ? placeRow.place.name : 'Somewhere';
           const change = fmtChange(placeRow.change);
           node.title = name + ' · ' + fmtDur(placeRow.seconds) + (change ? ' · ' + change : '');
-          if (mode === 'logo') {
+          if (placeRow.more) {
+            // Many small places: how many, and what they add up to. No logo stands for them.
+            node.classList.add('more');
+            node.title = placeRow.more + ' smaller ones · ' + fmtDur(placeRow.seconds);
+            if (mode !== 'logo') node.append(el('span', 'dash-tile-name', name));
+            if (mode === 'full') node.append(el('span', 'dash-tile-time', fmtDur(placeRow.seconds)));
+          } else if (mode === 'logo') {
             node.classList.add('logo-only');
             node.append(logo(placeRow.place, 16));
           } else if (mode === 'name') {
@@ -1118,7 +1189,7 @@
         const midBy = {};
         const rightBy = {};
         midRows.forEach(row => { midBy[row.node.kind] = row; });
-        rightRows.forEach(row => { rightBy[row.node.name] = row; });
+        rightRows.forEach(row => { rightBy[row.node.key] = row; });
         const drawn = [];
         let leftCursor = laid.left ? laid.left.y : 0;
         laid.links.forEach(link => {

@@ -124,7 +124,10 @@ body.dash-on .close.down { left: 1148px; }
   display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px 0;
   color: #4B4B4B; font-size: 13px; font-weight: 650; white-space: nowrap;
 }
-.dash-kind-head span:last-child { color: #777; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dash-kind-head span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dash-kind-head span:last-child { flex: none; color: #777; font-weight: 600; }
+.dash-tile.more { opacity: .72; }
+.dash-tile.more .dash-tile-name { font-weight: 600; color: #777; }
 .dash-tile { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 2px 6px; color: #4B4B4B; z-index: 1; }
 .dash-kind { z-index: 0; }
 .dash-kind-head { position: relative; z-index: 2; }

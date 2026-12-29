@@ -137,7 +137,7 @@ body { font-family: var(--sans); color: var(--ink); }
 .note { font: 400 12px/1.4 var(--sans); color: var(--lost); }
 /* The window has two views. Today is what opens; the year and the rules editor
    are the second tab, so the one question asked every time is not buried. */
-.top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; padding-right: 34px; }
+.tm-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; padding-right: 34px; }
 .tabs { grid-column: 2; display: flex; padding: 4px; border-radius: 18px; background: var(--well); }
 .tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 13px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: 550 13px/1 var(--sans); cursor: pointer; }
 .tab svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -482,7 +482,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
   <div class="grip"></div>
   <button class="close" id="closeMap" aria-label="Close time map">×</button>
   <section class="panel">
-    <div class="top">
+    <div class="tm-top">
     <div id="dashNav"></div>
     <div class="tabs" role="tablist" aria-label="Time map views" id="tabs">
       <button class="tab" role="tab" type="button" id="tabToday" aria-controls="viewToday" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Day</button>

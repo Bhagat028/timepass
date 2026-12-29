@@ -16,7 +16,7 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     private var panel: InteractivePanel!
     private var webView: WKWebView!
     private var dragOverlay: DragOverlay!
-    private var lastSize = NSSize(width: 798, height: 430)
+    private var lastSize = NSSize(width: 1170, height: 430)
     /// Where the window was before it was expanded to fill the screen. Nil at its usual size.
     private var frameBeforeZoom: NSRect?
     /// Bumps each time the page asks, so a slow week cannot paint over a newer one.
@@ -102,13 +102,13 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
         config.userContentController.add(self, name: "siteRules")
         config.userContentController.add(self, name: "screenTime")
         config.setURLSchemeHandler(AppIcons(), forURLScheme: AppIcons.scheme)
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 798, height: 430), configuration: config)
+        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1170, height: 430), configuration: config)
         webView.setValue(false, forKey: "drawsBackground")
         loadPage()
     }
 
     private func buildPanel() {
-        panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 798, height: 430),
+        panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 1170, height: 430),
                                  styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
@@ -126,7 +126,7 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
         container.addSubview(webView)
 
         // The outer warm margin contains the grip; keep the close control clickable.
-        dragOverlay = DragOverlay(frame: NSRect(x: 70, y: 406, width: 650, height: 24))
+        dragOverlay = DragOverlay(frame: NSRect(x: 70, y: 406, width: 1022, height: 24))
         dragOverlay.autoresizingMask = [.width, .minYMargin]
         container.addSubview(dragOverlay)
 

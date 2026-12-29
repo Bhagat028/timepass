@@ -41,7 +41,9 @@
 html, body { margin: 0; background: transparent; }
 html { overflow-y: auto; }
 body { font-family: var(--sans); color: var(--ink); }
-.stage { position: relative; width: 798px; min-height: 430px; display: flex; align-items: flex-start; justify-content: center; padding: 28px 24px 24px; border-radius: 26px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--hair); }
+/* One width for every tab. The window is sized from this box, so a width that changed with
+   the tab moved the window's edge, and the tabs with it, away from the pointer on every click. */
+.stage { position: relative; width: 1170px; min-height: 430px; display: flex; align-items: flex-start; justify-content: center; padding: 28px 24px 24px; border-radius: 26px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--hair); }
 .grip { position: absolute; left: 50%; top: 10px; width: 38px; height: 4px; transform: translateX(-50%); border-radius: 8px; background: var(--edge); }
 /* The window's three buttons, where a Mac window has them. Fixed, not absolute: once the
    page is taller than the window it scrolls, and the way out must not scroll away with it. */
@@ -52,11 +54,11 @@ body { font-family: var(--sans); color: var(--ink); }
 .lights:hover svg, .lights button:focus-visible svg { opacity: 1; }
 .lights button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .lights button:active { filter: brightness(.85); }
-/* Expanded, the window fills the screen and the page fills the window. Garden and Topics keep their own width, in the middle. */
-body.wide .stage, body.wide.dash-on .stage { width: 100%; min-height: 100vh; }
-body.wide .panel, body.wide.dash-on .panel { width: 100%; max-width: 750px; }
+/* Expanded, the window fills the screen and the page fills the window. Garden and Topics keep their usual width, in the middle. */
+body.wide .stage { width: 100%; min-height: 100vh; }
+body.wide .panel { width: 100%; max-width: 1122px; }
 body.wide.dash-on .panel { max-width: 1560px; }
-.panel { width: 750px; display: flex; flex-direction: column; gap: 12px; animation: tp-fade .5s ease; }
+.panel { width: 1122px; display: flex; flex-direction: column; gap: 12px; animation: tp-fade .5s ease; }
 .line { font: 400 13px/1.45 var(--sans); color: var(--ink); }
 .muted { color: var(--muted); }
 #viewRules .line { font-size: 15px; }
@@ -211,6 +213,12 @@ html:not(.kbd) .tab:focus, html:not(.kbd) .today :focus { outline: none; }
 .f-land svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .f-month { display: grid; grid-template-columns: 430px 1fr; gap: 24px; align-items: center; }
 .f-month { margin-bottom: 12px; }
+/* The next plant sits beside the garden. With every plant open, the garden has the middle to itself. */
+#viewForest:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 12px; }
+#viewForest > * { grid-column: 1 / -1; min-width: 0; }
+#viewForest > .f-month { grid-column: 1; margin-bottom: 0; }
+#viewForest > .f-next { grid-column: 2; align-self: center; flex-direction: column; gap: 16px; padding-block: 28px; text-align: center; }
+#viewForest > .f-month:has(+ .f-next[hidden]) { grid-column: 1 / -1; justify-self: center; width: 750px; margin-bottom: 12px; }
 .f-month .f-land { margin: -58px 0 0; }
 .f-month h2 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -.01em; }
 .f-month p { margin: 4px 0 24px !important; color: var(--on-soft); font-size: 16px; }
@@ -2618,8 +2626,8 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
   requestAnimationFrame(report);
   window.addEventListener('load', report);
   // The actual fix for the clipping problem, and the same line index.html has
-  // always run on its own panel. .stage is a fixed width (798px, or 1170px on
-  // Day and Week) with only its height driven by content, so the native resize
+  // always run on its own panel. .stage is a fixed width (1170px on every tab)
+  // with only its height driven by content, so the native resize
   // can never feed back into the observed box and there is no loop. Expanded, the
   // stage follows the window instead, and the window does not listen.
   if (window.ResizeObserver) new ResizeObserver(report).observe(document.querySelector('.stage'));

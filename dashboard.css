@@ -1,9 +1,6 @@
 /* Day and Week charts for the time map. Each chart is a sheet of its own on the page.
    Words, lines and sheets take the page's colours (--ink, --sub, --faint, --line, --sheet,
    --wash and --blue, set in time-map.html), so the charts turn dark with the window. */
-body.dash-on .stage { width: 1170px; }
-body.dash-on .panel { width: 1122px; }
-
 /* The six kinds of work, and the measures drawn from them. Light cards use each colour
    as it is. Dark cards keep the hues for marks and lines, show a solid colour with dark
    words where a light card has a pale tint (a weak tint on a dark card turns muddy),

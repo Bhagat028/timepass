@@ -1211,64 +1211,6 @@
       return card;
     }
 
-    function paintWeekFlow(week, range) {
-      const card = el('section', 'dash-block');
-      card.append(el('h2', 'dash-h', 'Your workflow this week'));
-      card.append(el('p', 'dash-cap', 'Each square shows the main activity for 15 minutes. Select a day to see its timeline.'));
-      const wrap = el('div', 'dash-wf');
-      const edges = [];
-      list(week.days).forEach(day => {
-        const slots = frontSquares(day.blocks, range);
-        const edge = dayEdges(day.blocks);
-        if (edge) edges.push({ day: day, edge: edge });
-        const has = list(day.blocks).length > 0;
-        const row = el(has ? 'button' : 'div', 'dash-wf-row' + (has ? ' dash-open' : ''));
-        const dated = parts(day.date);
-        const word = (day.label || '') + (dated ? ' ' + dated.d : '');
-        if (has) {
-          row.type = 'button';
-          row.setAttribute('aria-label', 'Open ' + word);
-          row.onclick = () => openDay(day.date);
-        }
-        row.append(el('span', 'dash-wf-name dash-day', word));
-        const grid = el('div', 'dash-sqs');
-        grid.style.setProperty('--n', String(slots.length));
-        slots.forEach(slot => {
-          const cell = el('i', 'dash-sq' + (slot.frac >= 0.999 ? ' on' : slot.frac > 0 ? ' part' : ''));
-          if (slot.kind && slot.frac > 0) cell.style.background = slot.frac >= 0.85 ? KIND_COLOR[slot.kind] : mix(KIND_COLOR[slot.kind], 0.45);
-          cell.title = (day.label || day.date || '') + ' · ' + squareTitle(slot.start, slot.end, slot.kind ? KIND_LABEL[slot.kind] : 'Nothing', slot.seconds, slot.frac);
-          grid.append(cell);
-        });
-        const tail = el('span', 'dash-wf-end wide', edge ? fmtClock(edge.start) + ' – ' + fmtClock(edge.end) : '');
-        if (edge) tail.title = (day.label || '') + ' · ' + fmtDur(edge.seconds) + ' counted';
-        row.append(grid, tail);
-        wrap.append(row);
-      });
-      const axis = el('div', 'dash-wf-row dash-wf-axis');
-      axis.append(el('span', 'dash-wf-name'), hours(range), el('span', 'dash-wf-end wide'));
-      wrap.append(axis);
-      card.append(wrap);
-      const totals = el('div', 'dash-totals');
-      list(week.kinds).filter(k => k && num(k.seconds) > 0).forEach(k => {
-        const item = el('span');
-        item.title = (KIND_LABEL[k.kind] || k.kind) + ' · ' + fmtDur(k.seconds);
-        item.append(kindDot(k.kind), document.createTextNode((KIND_LABEL[k.kind] || k.kind) + ' ' + fmtDur(k.seconds)));
-        totals.append(item);
-      });
-      card.append(totals);
-      if (edges.length > 1) {
-        const early = edges.reduce((a, b) => b.edge.start < a.edge.start ? b : a), late = edges.reduce((a, b) => b.edge.end > a.edge.end ? b : a);
-        const long = edges.reduce((a, b) => b.edge.seconds > a.edge.seconds ? b : a);
-        const line = el('p', 'dash-cap');
-        line.append('You usually start at ', strong(fmtClock(Math.round(median(edges.map(e => e.edge.start))))),
-          ' · earliest ', strong((early.day.label || '') + ' ' + fmtClock(early.edge.start)),
-          ' · latest finish ', strong((late.day.label || '') + ' ' + fmtClock(late.edge.end)),
-          ' · fullest day ', strong((long.day.label || '') + ', ' + fmtDur(long.edge.seconds)));
-        card.append(line);
-      }
-      return card;
-    }
-
     function heatColor(cell) {
       const tint = (name, pct) => 'color-mix(in srgb, var(--' + name + ') ' + pct + '%, var(--sheet))';
       if (cell.tone === 'drift') return cell.frac >= 0.5 ? 'var(--drift)' : tint('drift', 50);
@@ -1284,11 +1226,17 @@
     function paintHeat(week, range) {
       const card = el('section', 'dash-block');
       card.append(el('h2', 'dash-h', 'Focus and drift heat map'));
-      card.append(el('p', 'dash-cap', 'Each mark spans 5 minutes. The percentages compare work with distractions and exclude breaks.'));
+      card.append(el('p', 'dash-cap', 'Each mark spans 5 minutes. The percentages compare work with distractions and exclude breaks. Select a day to see its timeline.'));
       const wrap = el('div', 'dash-wf');
-      const heatRow = (label, cells, endText, endTitle, name) => {
-        const row = el('div', 'dash-wf-row' + (name ? ' ' + name : ''));
-        row.append(el('span', 'dash-wf-name dash-day', label));
+      const heatRow = (label, cells, endText, endTitle, name, date) => {
+        const row = el(date ? 'button' : 'div', 'dash-wf-row' + (name ? ' ' + name : '') + (date ? ' dash-open' : ''));
+        const dated = date ? parts(date) : null, word = label + (dated ? ' ' + dated.d : '');
+        if (date) {
+          row.type = 'button';
+          row.setAttribute('aria-label', 'Open ' + word);
+          row.onclick = () => openDay(date);
+        }
+        row.append(el('span', 'dash-wf-name dash-day', word));
         const grid = el('div', 'dash-heat');
         grid.style.setProperty('--n', String(cells.length));
         cells.forEach(cell => {
@@ -1306,7 +1254,7 @@
       const days = list(week.days);
       days.forEach(day => {
         const share = focusShare(day.blocks);
-        heatRow(day.label || '', heatCells(day.blocks, range), share === null ? '' : share + '% work', share === null ? '' : (100 - share) + '% drift');
+        heatRow(day.label || '', heatCells(day.blocks, range), share === null ? '' : share + '% work', share === null ? '' : (100 - share) + '% drift', '', list(day.blocks).length ? day.date : '');
       });
       // Every day laid over the others: the shape the week has by the clock.
       const withData = days.filter(day => list(day.blocks).length);
@@ -1597,7 +1545,7 @@
       rootNode.append(split);
       const details = paintDetails(week);
       if (details) rootNode.append(details);
-      rootNode.append(paintWeekFlow(week, range), paintHeat(week, range), paintTree(week), paintSankey(week));
+      rootNode.append(paintHeat(week, range), paintTree(week), paintSankey(week));
     }
 
     function mix(hex, towardWhite) {

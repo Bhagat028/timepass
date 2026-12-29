@@ -421,45 +421,65 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
 .h-bars i.none { background: var(--track); }
 .h-bars span { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); color: var(--on-soft); font: 400 13px/18px var(--sans); white-space: nowrap; }
 /* The Week page: last week in pictures, and two buttons. Then the rules, folded away. */
-#viewRules .card.w { padding: 12px 24px 16px; }
-.w-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 4px; }
-.w-stats b { margin-right: 6px; font-size: 26px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.w-stats span { font-size: 16px; opacity: .8; }
-.w-tip { display: grid; grid-template-columns: 1fr 208px; gap: 24px; align-items: center; min-height: 48px; }
-.w-tip + .w-tip { margin-top: 16px; }
-.w-tip b { display: block; overflow-wrap: anywhere; font-size: 17px; font-weight: 600; line-height: 1.3; }
-.w-tip p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 24px; color: var(--on-soft); font-size: 15px; line-height: 1.3; }
-.w-tip .n-btn { width: 100%; padding: 0; }
+#viewRules .card.w { padding: 20px 24px 22px; }
+/* Last week in four numbers, on a sheet like the day's. */
+.w-top:has(#wStats:not([hidden])) { padding: 20px 24px 22px; border-radius: 20px; background: var(--sheet); box-shadow: 0 1px 3px rgba(0,0,0,.04), 0 0 0 .5px var(--hair); }
+.w-top:has(#wStats:not([hidden])) .n-date { margin-bottom: 14px !important; color: var(--on); font: 600 17px/1.3 var(--sans); letter-spacing: -.022em; }
+.w-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.w-stats > div { display: flex; flex-direction: column-reverse; gap: 2px; padding-left: 16px; border-left: 1px solid var(--hair); }
+.w-stats > div:first-child { padding-left: 0; border-left: 0; }
+.w-stats b { font-size: 28px; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.w-stats span { display: block; color: var(--on-soft); font-size: 13px; }
+.w-stats span::first-letter { text-transform: uppercase; }
+.w-stats > div { position: relative; }
+.w-stats > div:is(:nth-child(2), :nth-child(3)) span { padding-left: 13px; }
+.w-stats > div:is(:nth-child(2), :nth-child(3))::before { content: ""; position: absolute; left: 16px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--focus); }
+.w-stats > div:nth-child(3)::before { background: var(--distraction); }
+/* What to plan from it: one line each, and one button. */
+.w-tip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; min-height: 44px; }
+.w-tip + .w-tip { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.w-tip b { display: block; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.w-tip p { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 22px; margin-top: 2px; color: var(--on-soft); font-size: 13px; line-height: 1.35; }
+.w-tip p .a-app, .w-tip p .a-app img { width: 18px; height: 18px; } .w-tip p .a-app.brand { border-radius: 5px; } .w-tip p .a-app.brand svg { width: 12px; height: 12px; }
+.w-tip .n-btn { height: 34px; padding: 0 16px; border-radius: 17px; font-size: 14px; }
 .w-tip .n-btn:not(.go) { background: var(--well); }
-.w-set { font-size: 15px; line-height: 1.35; text-align: center; }
+.w-set { color: var(--on-soft); font-size: 13px; line-height: 1.35; text-align: right; }
 .w-set .t-link { margin-left: 8px; }
-.w-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.w-title { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .w-title h2 { flex: 1; }
-.w-title > span { width: 44px; color: var(--on-soft); font-size: 13px; text-align: center; }
-.w-info { width: 20px; height: 20px; padding: 0; border: 1.5px solid var(--on-soft); border-radius: 50%; background: none; color: var(--on-soft); font: 600 13px/1 var(--sans); cursor: pointer; }
-/* One row a day. A stretch of deep work is as wide as it was long, and what ended it comes after. */
-.w-days { display: grid; grid-template-columns: 44px 1fr; gap: 8px 0; align-items: center; color: var(--on-soft); font-size: 15px; }
-.w-days > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; min-height: 28px; }
-.w-days > .none { grid-column: 1 / 3; }
-.w-block { position: relative; display: flex; flex: none; align-items: center; gap: 6px; height: 28px; padding: 0 3px; border: 0; border-radius: 8px; background: var(--work-tint); color: var(--ink); font: 600 14px/1 var(--sans); white-space: nowrap; cursor: default; }
-.w-block .a-app { width: 22px; height: 22px; background: #fff; border-radius: 6px; }
-.w-end { display: flex; flex: none; margin: 0 14px 0 4px; }
-.w-end .a-app { width: 22px; height: 22px; }
-.w-block:not(:has(+ .w-end)) { margin-right: 14px; }
-.w-bubble { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 6px); display: none; padding: 8px 12px; border-radius: 8px; background: #1d1d1f; color: #fff; box-shadow: 0 0 0 .5px rgba(255,255,255,.2); font: 500 14px/1.4 var(--sans); text-align: left; white-space: nowrap; pointer-events: none; }
+.w-title > span { width: 44px; color: var(--on-soft); font-size: 12px; text-align: center; }
+.w-info { width: 18px; height: 18px; padding: 0; border: 1.3px solid var(--on-soft); border-radius: 50%; background: none; color: var(--on-soft); font: 600 11px/1 var(--sans); cursor: pointer; }
+/* Deep work, day by day: a bar for each stretch, as long as it lasted, and what came after it. */
+.w-days { display: grid; grid-template-columns: 52px 1fr; gap: 10px 0; align-items: center; font-size: 13px; }
+.w-days > span { color: var(--on); font-weight: 600; }
+.w-days > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; min-height: 28px; }
+.w-days > .none { grid-column: 1 / 3; min-height: 0; color: var(--on-soft); }
+.w-block { position: relative; display: flex; flex: none; align-items: center; gap: 6px; height: 28px; padding: 0 4px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--focus) 26%, var(--sheet)); color: var(--ink); font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
+.w-block .a-app, .w-block .a-app img { width: 20px; height: 20px; }
+.w-block .a-app { border-radius: 6px; background: var(--sheet); color: var(--on); }
+.w-block .a-app svg { width: 13px; height: 13px; } .w-block .a-app.letter { font-size: 11px; }
+.w-end { position: relative; display: flex; flex: none; margin: 0 16px 0 12px; }
+.w-end::before { content: ""; position: absolute; right: 100%; top: 50%; width: 8px; height: 1.5px; margin-right: 2px; background: var(--on-soft); opacity: .6; }
+.w-end .a-app, .w-end .a-app img { width: 20px; height: 20px; } .w-end .a-app.brand { border-radius: 6px; } .w-end .a-app.brand svg { width: 13px; height: 13px; } .w-end .a-app.letter { font-size: 11px; }
+.w-block:not(:has(+ .w-end)) { margin-right: 16px; }
+@media (prefers-color-scheme: dark) { .w-block { background: color-mix(in srgb, var(--focus) 40%, var(--sheet)); } }
+.w-key { margin-top: 14px !important; color: var(--on-soft); font-size: 13px; line-height: 1.4; }
+.w-bubble { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 6px); display: none; padding: 8px 12px; border-radius: 8px; background: #1d1d1f; color: #fff; box-shadow: 0 0 0 .5px rgba(255,255,255,.2); font: 500 13px/1.4 var(--sans); text-align: left; white-space: nowrap; pointer-events: none; }
 .w-block:is(:hover, :focus-visible) .w-bubble { display: block; }
-.w-block:focus-visible, .w-info:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
-/* The bar behind a name is as long as the time it took. */
-.w-pull { position: relative; display: grid; grid-template-columns: 24px 1fr 76px 72px 44px; gap: 12px; align-items: center; min-height: 32px; padding-left: 8px; font-size: 16px; }
-.w-pull + .w-pull { margin-top: 4px; }
-.w-pull > * { position: relative; }
-.w-pull i { position: absolute; inset: 0 auto 0 0; min-width: 4px; border-radius: 8px; background: var(--well); }
-.w-pull .n { text-align: right; font-variant-numeric: tabular-nums; }
-.w-pull .n.soft { color: var(--on-soft); }
-.w-pull b { overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.w-block:focus-visible, .w-info:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* What the time was lost to: a coral bar for how much, and a switch to block it. */
+.w-pull { display: grid; grid-template-columns: 24px minmax(0, 1fr) 72px clamp(110px, 26vw, 320px) 64px 44px; gap: 12px; align-items: center; min-height: 44px; font-size: 15px; }
+.w-pull + .w-pull { border-top: 1px solid var(--hair); }
+.w-pull > * { grid-row: 1; }
+.w-pull > .a-app { grid-column: 1; } .w-pull > b { grid-column: 2; } .w-pull > .n.soft { grid-column: 3; } .w-pull > i { grid-column: 4; } .w-pull > .n:not(.soft) { grid-column: 5; } .w-pull > :last-child { grid-column: 6; }
+.w-pull i { min-width: 3px; height: 6px; border-radius: 3px; background: var(--distraction); }
+.w-pull .n { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-pull .n:not(.soft) { font-weight: 500; }
+.w-pull .n.soft { color: var(--on-soft); font-size: 13px; }
+.w-pull b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .w-pull .sw { justify-self: center; margin: 0; background: var(--none); }
 .w-pull .sw[aria-checked="true"] { background: var(--go); }
-.w-pull .sw:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+.w-pull .sw:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .w-more > summary { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; color: var(--ink); font-size: 15px; list-style: none; cursor: pointer; }
 .w-more > summary::-webkit-details-marker { display: none; }
 .w-more > summary::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
@@ -468,7 +488,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
 .w-more > .card { margin-top: 12px; }
 #viewRules .t-link { color: var(--on-soft); font-size: 15px; }
 #viewRules .t-link:hover { color: var(--on); }
-#viewRules .w-note { margin-top: 12px; color: var(--on-soft); font-size: 15px; }
+#viewRules .w-note { margin-top: 12px; color: var(--on-soft); font-size: 13px; line-height: 1.4; }
 #viewRules .w-note + .w-note { margin-top: 8px; }
 #viewRules :not(:empty) + .w-note { margin-top: 16px; }
 @keyframes tp-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
@@ -581,11 +601,12 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
     <div class="view today" id="viewRules" role="tabpanel" aria-labelledby="tabRules" hidden>
     <div id="dashWeek"></div>
     <h2 class="dash-old">Planning from last week</h2>
-    <div><p class="n-date" id="wDate"></p><h1 class="n-head"><span id="wHead">Counting your time…</span></h1><p class="n-next" id="wNext"></p><div class="w-stats" id="wStats" hidden></div></div>
+    <div class="w-top"><p class="n-date" id="wDate"></p><h1 class="n-head"><span id="wHead">Counting your time…</span></h1><p class="n-next" id="wNext"></p><div class="w-stats" id="wStats" hidden></div></div>
     <div class="card w" id="wDo" hidden><div id="wTips"></div><p class="w-note" id="wNoTips">Your best hours are not clear yet.</p></div>
     <div class="card w" id="wDeep" hidden>
       <div class="w-title"><h2>Deep work, and what ended it</h2></div>
       <div class="w-days" id="wLong"></div>
+      <p class="w-key">Each bar is one stretch of deep work, as long as it lasted. The icon after it is what ended it.</p>
     </div>
     <div class="card w" id="wPulls" hidden>
       <div class="w-title"><h2>What pulled you away</h2><button class="w-info" id="wInfo" type="button" aria-label="About these numbers" aria-controls="wNotes" aria-expanded="false">i</button><span id="wBlockName">Block</span></div>
@@ -2269,7 +2290,7 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
     const most = Math.max(...pulls.map(p => p.minutes));
     const row = (p, side) => {
       const r = el('div', 'w-pull'), bar = el('i');
-      bar.style.width = `calc((100% - 50px) * ${p.minutes / most})`;
+      bar.style.width = `${p.minutes / most * 100}%`;
       r.append(bar, itemIcon(p.item), el('b', '', p.place), el('span', 'n soft', p.drifts === 1 ? 'once' : `${p.drifts} times`), el('span', 'n', about(p.minutes)), side);
       return r;
     };

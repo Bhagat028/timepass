@@ -10,7 +10,7 @@ body.dash-on .close.down { left: 1148px; }
    as it is. Dark cards keep the hues for marks and lines, show a solid colour with dark
    words where a light card has a pale tint (a weak tint on a dark card turns muddy),
    and run ramps from the dark card up to the colour. */
-.dash, .n-log {
+.dash, .n-log, .w-top, .card.w {
   --coding: #6C8CFF; --writing: #2DBFAE; --research: #B984FF; --communication: #FFC800;
   --break: #A8B2C2; --distraction: #FF5950; --other: #C7C7CC;
   --focus: #4276E9; --drift: #FC7645; --shift: #A78CFF; --lost: #FF8A8A;
@@ -22,7 +22,7 @@ body.dash-on .close.down { left: 1148px; }
   color: var(--ink); font-family: var(--sans); font-variant-numeric: tabular-nums;
 }
 @media (prefers-color-scheme: dark) {
-  .dash, .n-log {
+  .dash, .n-log, .w-top, .card.w {
     --break: #7E8796; --other: #636366; --focus: #6C8CFF; --green: #57CF96; --red: #FF9466; --tint-boost: 1.35;
     --up-bg: color-mix(in srgb, #089041 34%, var(--sheet)); --down-bg: color-mix(in srgb, #E25922 30%, var(--sheet));
   }
@@ -70,6 +70,7 @@ body.dash-on .close.down { left: 1148px; }
 .dash-sum strong.dash-sum-n { margin-top: 2px; font-size: 36px; line-height: 1.14; font-weight: 650; letter-spacing: -.04em; }
 
 .dash-wf { display: flex; flex-direction: column; gap: 6px; }
+.dash-cap + .dash-wf { margin-top: 10px; }
 .dash-wf-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dash-wf-name {
   width: 132px; flex: none; display: flex; align-items: center; gap: 8px;
@@ -170,8 +171,6 @@ button.dash-wf-row .dash-day { color: var(--blue-ink); }
 .dash-lines line { stroke: var(--line); }
 .dash-axis { fill: var(--sub); font-size: 15px; font-family: var(--sans); }
 .dash-axis.ahead { opacity: .5; }
-.dash-totals { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; color: var(--ink); font-size: 13px; }
-.dash-totals span { display: inline-flex; align-items: center; gap: 6px; }
 .dash-scale { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--sub); font-size: 12px; }
 .dash-scale-bar {
   flex: 1; height: 8px; border-radius: 4px;
@@ -248,7 +247,7 @@ h2.dash-old { margin: 8px 0 0; color: var(--ink); font: 600 17px/1.3 var(--sans)
 /* What a chart is, in one grey line under its title, and what it found, under the chart. */
 .dash-cap { margin: 0 0 12px; color: var(--sub); font-size: 14px; line-height: 1.45; }
 .dash-h + .dash-cap { margin-top: -6px; }
-:is(.dash-wf, .dash-scale, .dash-donut-row, .dash-totals, .dash-lines) + .dash-cap { margin: 12px 0 0; }
+:is(.dash-wf, .dash-scale, .dash-donut-row, .dash-lines) + .dash-cap { margin: 12px 0 0; }
 .dash-cap b { color: var(--ink); font-weight: 600; }
 .dash-cap b.good { color: var(--green); }
 .dash-cap b.bad { color: var(--red); }

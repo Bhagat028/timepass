@@ -124,7 +124,9 @@ the app in front; for browsers it counts the site, once you allow that. Right-cl
 tracking off. Everything stays in
 `~/Library/Application Support/TimepassPanel/activity`, one small file per day.
 
-The time map (**··· → Open time map**) has four tabs.
+The time map (**··· → Open time map**) has four tabs. The three dots at its top left work as on any Mac
+window: red closes it, yellow sends it to the Dock, and green makes it fill the screen (press
+it again for the usual size).
 
 - **Today** tells the day in order: what you were on, for how long, and what was lost.
   Each row covers its full time; click it to see every visit in it. **Every visit** lists

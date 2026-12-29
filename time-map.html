@@ -43,12 +43,19 @@ html { overflow-y: auto; }
 body { font-family: var(--sans); color: var(--ink); }
 .stage { position: relative; width: 798px; min-height: 430px; display: flex; align-items: flex-start; justify-content: center; padding: 28px 24px 24px; border-radius: 26px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--hair); }
 .grip { position: absolute; left: 50%; top: 10px; width: 38px; height: 4px; transform: translateX(-50%); border-radius: 8px; background: var(--edge); }
-/* Fixed, not absolute: once the page is taller than the capped window it scrolls,
-   and the only way out must not scroll away with it. 750 = 798 - 24 - 24, in line with the cards. */
-.close { position: fixed; z-index: 4; left: 750px; top: 33px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--well); color: var(--on); font: 600 14px/22px var(--sans); cursor: pointer; }
-/* Further down it moves to the edge beside the cards, so it covers no times. */
-.close.down { left: 776px; top: 8px; width: 20px; height: 20px; font-size: 13px; line-height: 18px; }
-.close:hover { background: var(--track); }
+/* The window's three buttons, where a Mac window has them. Fixed, not absolute: once the
+   page is taller than the window it scrolls, and the way out must not scroll away with it. */
+.lights { position: fixed; z-index: 4; left: 18px; top: 10px; display: flex; gap: 8px; }
+.lights button { display: grid; place-items: center; width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.2); cursor: pointer; }
+.l-close { background: #FF5F57; } .l-min { background: #FEBC2E; } .l-zoom { background: #28C840; }
+.lights svg { width: 8px; height: 8px; opacity: 0; fill: none; stroke: rgba(0,0,0,.6); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.lights:hover svg, .lights button:focus-visible svg { opacity: 1; }
+.lights button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lights button:active { filter: brightness(.85); }
+/* Expanded, the window fills the screen and the page fills the window. Garden and Topics keep their own width, in the middle. */
+body.wide .stage, body.wide.dash-on .stage { width: 100%; min-height: 100vh; }
+body.wide .panel, body.wide.dash-on .panel { width: 100%; max-width: 750px; }
+body.wide.dash-on .panel { max-width: 1560px; }
 .panel { width: 750px; display: flex; flex-direction: column; gap: 12px; animation: tp-fade .5s ease; }
 .line { font: 400 13px/1.45 var(--sans); color: var(--ink); }
 .muted { color: var(--muted); }
@@ -137,7 +144,7 @@ body { font-family: var(--sans); color: var(--ink); }
 .note { font: 400 12px/1.4 var(--sans); color: var(--lost); }
 /* The window has two views. Today is what opens; the year and the rules editor
    are the second tab, so the one question asked every time is not buried. */
-.tm-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; padding-right: 34px; }
+.tm-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 36px; }
 .tabs { grid-column: 2; display: flex; padding: 4px; border-radius: 18px; background: var(--well); }
 .tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 13px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: 550 13px/1 var(--sans); cursor: pointer; }
 .tab svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -500,7 +507,11 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
 <body>
 <main class="stage">
   <div class="grip"></div>
-  <button class="close" id="closeMap" aria-label="Close time map">×</button>
+  <div class="lights">
+    <button class="l-close" id="closeMap" type="button" aria-label="Close time map" title="Close"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1.6 1.6 6.4 6.4M6.4 1.6 1.6 6.4"/></svg></button>
+    <button class="l-min" id="miniMap" type="button" aria-label="Minimise time map" title="Minimise"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1.2 4h5.6"/></svg></button>
+    <button class="l-zoom" id="zoomMap" type="button" aria-label="Expand time map" aria-pressed="false" title="Expand"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 5.2V2h3.2M6 2.8V6H2.8"/></svg></button>
+  </div>
   <section class="panel">
     <div class="tm-top">
     <div id="dashNav"></div>
@@ -2582,8 +2593,17 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
     paintClock(now);
   }
 
-  addEventListener('scroll', () => $('closeMap').classList.toggle('down', scrollY > 24), { passive: true });
   $('closeMap').onclick = () => post('timeMapAction', { action:'close' });
+  $('miniMap').onclick = () => post('timeMapAction', { action:'minimise' });
+  $('zoomMap').onclick = () => post('timeMapAction', { action:'zoom' });
+  // The window says when it fills the screen; the page then fills the window.
+  window.__tpSetWide = on => {
+    document.body.classList.toggle('wide', !!on);
+    $('zoomMap').setAttribute('aria-pressed', String(!!on));
+    $('zoomMap').setAttribute('aria-label', on ? 'Return the time map to its usual size' : 'Expand time map');
+    $('zoomMap').title = on ? 'Usual size' : 'Expand';
+    report();
+  };
 
   wireRules();
   $('wInfo').onclick = () => { const open = $('wNotes').hidden; $('wNotes').hidden = !open; $('wInfo').setAttribute('aria-expanded', String(open)); report(); };
@@ -2600,7 +2620,8 @@ button.v-hour[aria-expanded="true"]::after { top: 20px; transform: rotate(225deg
   // The actual fix for the clipping problem, and the same line index.html has
   // always run on its own panel. .stage is a fixed width (798px, or 1170px on
   // Day and Week) with only its height driven by content, so the native resize
-  // can never feed back into the observed box and there is no loop.
+  // can never feed back into the observed box and there is no loop. Expanded, the
+  // stage follows the window instead, and the window does not listen.
   if (window.ResizeObserver) new ResizeObserver(report).observe(document.querySelector('.stage'));
 })();
 </script>

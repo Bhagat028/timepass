@@ -17,6 +17,8 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     private var webView: WKWebView!
     private var dragOverlay: DragOverlay!
     private var lastSize = NSSize(width: 798, height: 430)
+    /// Where the window was before it was expanded to fill the screen. Nil at its usual size.
+    private var frameBeforeZoom: NSRect?
     /// Bumps each time the page asks, so a slow week cannot paint over a newer one.
     /// Kept per view: asking for the week must not drop the answer about the day.
     private var dashboardTickets: [String: Int] = [:]
@@ -44,6 +46,7 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
         pushScreenTime(force: true)
         pushHabits(force: true)
         webView.evaluateJavaScript("window.__tpShowTab && window.__tpShowTab('\(rules ? "rules" : "today")')")
+        if panel.isMiniaturized { panel.deminiaturize(nil) }
         panel.orderFrontRegardless()
         // The editor has text fields, so the window has to be able to take key
         // focus for typing to land anywhere.
@@ -106,7 +109,7 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
 
     private func buildPanel() {
         panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 798, height: 430),
-                                 styleMask: [.borderless], backing: .buffered, defer: false)
+                                 styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = .floating
@@ -167,11 +170,28 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     }
 
     @objc private func moved() {
+        // Filling the screen is not a place the window was put: the next launch opens where it was before.
+        guard frameBeforeZoom == nil else { return }
         defaults.set(NSStringFromPoint(panel.frame.origin), forKey: "timeMapOrigin")
     }
 
+    /// Fills the screen the window is on, or goes back to where and how large it was.
+    /// Expanded, the page follows the window; at its usual size the window follows the page.
+    private func toggleZoom() {
+        if let before = frameBeforeZoom {
+            panel.setFrame(before, display: true)
+            frameBeforeZoom = nil
+            webView.evaluateJavaScript("window.__tpSetWide && window.__tpSetWide(false)")
+            return
+        }
+        guard let visible = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
+        frameBeforeZoom = panel.frame
+        panel.setFrame(visible, display: true)
+        webView.evaluateJavaScript("window.__tpSetWide && window.__tpSetWide(true)")
+    }
+
     private func resize(width: Double, height: Double) {
-        guard width > 1, height > 1 else { return }
+        guard width > 1, height > 1, frameBeforeZoom == nil else { return }
         // The page can now grow — a rules editor opening, a forest paging in — so
         // the size itself is clamped, not just the origin. Without this a page
         // taller than the screen pushes the panel's bottom off the display and
@@ -208,6 +228,8 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
                   let action = body["action"] as? String else { return }
             switch action {
             case "close": panel.orderOut(nil)
+            case "minimise": panel.miniaturize(nil)
+            case "zoom": toggleZoom()
             // A text field inside a WKWebView does not reliably make a borderless
             // panel key on click, so the page asks explicitly when it opens a form.
             case "focus": panel.makeKey()

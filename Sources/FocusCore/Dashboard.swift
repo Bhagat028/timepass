@@ -310,7 +310,16 @@ public enum Dashboard {
                           earliest: earliest, latest: latest, kinds: kinds, topic: topic)
         }
         let facts = keys.map { measure(day($0), kinds: kinds, topic: topic, calendar: calendar) }
-        let earlier = beforeKeys.map { measure(day($0), kinds: kinds, topic: topic, calendar: calendar) }
+        // A week that is still going is held against the same days and hour of the last one:
+        // on a Wednesday afternoon, last week up to its Wednesday afternoon. A whole week
+        // against half of one would show less of everything.
+        let reached = keys.firstIndex(of: today)
+        let earlier = beforeKeys.enumerated().map { index, key -> Measured in
+            guard let reached else { return measure(day(key), kinds: kinds, topic: topic, calendar: calendar) }
+            if index > reached { return Measured(spans: [], blocks: []) }
+            return measure(day(key), kinds: kinds, topic: topic, calendar: calendar,
+                           until: index == reached ? clockSecond(now, calendar) : nil)
+        }
         let beforeSeconds = earlier.reduce(0) { $0 + $1.tracked }
         var kindSeconds: [String: Double] = [:]
         var places: [String: (place: Place, kind: String, seconds: Double)] = [:]
@@ -353,6 +362,7 @@ public enum Dashboard {
             "earliest": box(earliest), "latest": box(latest),
             "total": whole(facts.reduce(0) { $0 + $1.tracked }),
             "before": before,
+            "sofar": reached != nil,
             "kinds": kindRows,
             "days": zip(keys.indices, facts).map { index, fact in
                 ["date": keys[index], "label": shortLabels[index], "blocks": fact.blocks,
@@ -430,10 +440,22 @@ public enum Dashboard {
         var tracked = 0.0
     }
 
+    /// `until` leaves out what came after that second of the day. A day saved without
+    /// a timeline has no hours to cut at and is counted whole.
     private static func measure(_ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
-                                calendar: Calendar) -> Measured {
-        let spans = makeSpans(day, kinds: kinds, topic: topic, calendar: calendar)
+                                calendar: Calendar, until: Double? = nil) -> Measured {
+        var spans = makeSpans(day, kinds: kinds, topic: topic, calendar: calendar)
         if spans.isEmpty { return measureApps(day, kinds: kinds, topic: topic) }
+        if let until {
+            spans = spans.filter { $0.start < until }.map { span in
+                guard span.end > until else { return span }
+                var cut = span
+                cut.seconds *= (until - span.start) / (span.end - span.start)
+                cut.end = until
+                return cut
+            }
+            if spans.isEmpty { return Measured(spans: [], blocks: []) }
+        }
         var fact = Measured(spans: spans, blocks: blockJSON(blocks(from: spans)))
         fact.drifts = drifts(in: spans, plan: [])
         fact.shifts = shifts(in: spans)

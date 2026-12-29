@@ -103,7 +103,8 @@
   function fmtChange(seconds) {
     if (seconds === null || seconds === undefined || !Number.isFinite(Number(seconds))) return null;
     const n = Number(seconds);
-    return (n < 0 ? '- ' : '+ ') + fmtDur(Math.abs(n));
+    if (Math.abs(n) < 60) return 'same';
+    return (n < 0 ? '↓ ' : '↑ ') + fmtDur(Math.abs(n));
   }
 
   function fmtSpan(start, end) {
@@ -1068,11 +1069,11 @@
         const item = el('li');
         const known = k.before !== null && k.before !== undefined;
         const change = known ? fmtChange(num(k.seconds) - num(k.before)) : '';
-        item.title = (KIND_LABEL[k.kind] || k.kind) + ' · ' + fmtDur(k.seconds) + ' · ' + pct[i] + '%' + (known ? ' · ' + fmtDur(k.before) + ' the week before' : '');
+        item.title = (KIND_LABEL[k.kind] || k.kind) + ' · ' + fmtDur(k.seconds) + ' · ' + pct[i] + '%' + (known ? ' · ' + fmtDur(k.before) + (week.sofar ? ' by this time last week' : ' the week before') : '');
         item.append(kindDot(k.kind), el('span', 'dash-key-name', KIND_LABEL[k.kind] || k.kind), el('span', 'dash-key-time', fmtDur(k.seconds)), el('b', '', pct[i] + '%'));
         // More work is good news and more drift is not: the pill takes its colour from the kind.
-        const more = num(k.seconds) - num(k.before) > 0;
-        const good = k.kind === 'distraction' ? !more : WORKING[k.kind] ? more : null;
+        const more = num(k.seconds) - num(k.before) > 0, same = Math.abs(num(k.seconds) - num(k.before)) < 60;
+        const good = same ? null : k.kind === 'distraction' ? !more : WORKING[k.kind] ? more : null;
         item.append(change ? el('span', 'dash-pill ' + (good === null ? 'flat' : good ? 'up' : 'down'), change) : el('span', 'dash-pill none', ''));
         key.append(item);
       });
@@ -1081,7 +1082,10 @@
       if (week.before !== null && week.before !== undefined && num(week.before) > 0) {
         const diff = total - num(week.before);
         const line = el('p', 'dash-cap');
-        line.append(el('b', '', fmtDur(Math.abs(diff))), (diff >= 0 ? ' more' : ' less') + ' counted than the week before. The small tags compare each kind.');
+        // A week that is still going is held against the same days and hour of the last one.
+        line.append(el('b', '', fmtDur(Math.abs(diff)) + (diff >= 0 ? ' more' : ' less')), week.sofar
+          ? ' tracked than by this time last week. The arrows compare each kind the same way.'
+          : ' tracked than the week before. The arrows compare each kind.');
         card.append(line);
       }
       return card;
@@ -1385,7 +1389,7 @@
             line.append(logo(placeRow.place, 16), el('span', 'dash-clip', name));
             node.append(line, el('span', 'dash-tile-time', fmtDur(placeRow.seconds)));
             if (change) {
-              const pill = el('span', 'dash-pill ' + (num(placeRow.change) < 0 ? 'down' : 'up'), change);
+              const pill = el('span', 'dash-pill ' + (Math.abs(num(placeRow.change)) < 60 ? 'flat' : num(placeRow.change) < 0 ? 'down' : 'up'), change);
               node.append(pill);
             }
           }

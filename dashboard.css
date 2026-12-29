@@ -53,7 +53,7 @@ body.dash-on .close.down { left: 1148px; }
 }
 .dash-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: stretch; }
 .dash-split > .dash-block { display: flex; flex-direction: column; }
-.dash-split .dash-donut-row { margin-block: auto; }
+.dash-split .dash-donut-row { margin-block: auto; padding-block: 16px 10px; }
 .dash-split .dash-lines { margin-block: auto 0; }
 .dash-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .dash-head .dash-h { flex: 1 1 180px; }

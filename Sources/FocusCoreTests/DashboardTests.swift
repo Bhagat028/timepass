@@ -301,6 +301,20 @@ func runDashboardTests() {
                               days: ["2026-12-07": lastMonday, "2026-12-14": nowMonday],
                               saved: ["2026-12-07", "2026-12-14"]))
     equal(compared["before"] as? Int, (4 + 1 + 5) * 60, "the week before is its tracked seconds")
+    check(compared["sofar"] as? Bool == false, "a week that is over is compared whole")
+    // Wednesday 23 December, 2:40 PM: last week counts up to its Wednesday, 2:40 PM.
+    let going = week(reply("week", "2026-12-21", days: [
+        "2026-12-14": make("2026-12-14", [("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 10)]),
+        "2026-12-16": make("2026-12-16", [("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 4),
+                                          ("com.apple.dt.Xcode", "Xcode", 14 * 60 + 30, 14 * 60 + 50),
+                                          ("site:youtube.com", "YouTube", 16 * 60, 16 * 60 + 5)]),
+        "2026-12-17": make("2026-12-17", [("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 30)]),
+        "2026-12-21": make("2026-12-21", [("com.apple.dt.Xcode", "Xcode", 9 * 60, 9 * 60 + 20)]),
+    ], saved: ["2026-12-14", "2026-12-21"]))
+    check(going["sofar"] as? Bool == true, "a week that holds today says it is still going")
+    equal(going["before"] as? Int, (10 + 4 + 10) * 60, "and is held against last week up to the same day and hour")
+    equal(ints((going["kinds"] as? [[String: Any]])?.first { $0["kind"] as? String == "coding" } ?? [:], "before"), (10 + 4 + 10) * 60,
+          "each kind the same way")
     let places = compared["places"] as? [[String: Any]] ?? []
     func placeRow(_ name: String, _ kind: String) -> [String: Any]? {
         places.first { ($0["place"] as? [String: Any])?["name"] as? String == name && $0["kind"] as? String == kind }

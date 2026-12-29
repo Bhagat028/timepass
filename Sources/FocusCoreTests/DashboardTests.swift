@@ -219,7 +219,7 @@ func runDashboardTests() {
     let fridayRow = (friday["days"] as? [[String: Any]])?.first { $0["date"] as? String == "2026-12-18" }
     equal(fridayRow?["shifts"] as? Int, 3, "work to work is a shift; a distraction and a break are not")
     equal(fridayRow?["distractions"] as? Int, 1, "a week's distractions are that day's drifts")
-    equal(friday["note"] as? String, "Friday had the most interruptions, with 3 context shifts and 1 distraction.",
+    equal(friday["note"] as? String, "Friday had the most interruptions, with 3 changes of work type and 1 distraction.",
           "the busiest day is named")
 
     var brief = ActivityDay(day: "2026-12-18")

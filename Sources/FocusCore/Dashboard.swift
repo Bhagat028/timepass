@@ -380,7 +380,7 @@ public enum Dashboard {
         }
         guard let best else { return nil }
         let day = days[best.index]
-        let shifts = day.shifts == 1 ? "1 context shift" : "\(day.shifts) context shifts"
+        let shifts = day.shifts == 1 ? "1 change of work type" : "\(day.shifts) changes of work type"
         let drifts = day.distractions == 1 ? "1 distraction" : "\(day.distractions) distractions"
         return "\(longLabels[best.index]) had the most interruptions, with \(shifts) and \(drifts)."
     }

@@ -193,7 +193,7 @@ window.Habits = (() => {
 
   const clock = minutes => {
     const at = ((Math.round(minutes / 10) * 10) % 1440 + 1440) % 1440, h = Math.floor(at / 60), m = at % 60;
-    return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
+    return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
   };
   const long = minutes => { const m = Math.round(minutes); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`; };
   const near = minutes => long(minutes < 60 ? Math.round(minutes / 5) * 5 || Math.round(minutes) : Math.round(minutes / 15) * 15);

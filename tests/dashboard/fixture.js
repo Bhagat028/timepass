@@ -140,7 +140,7 @@ const week = {
   start: '2026-12-14', end: '2026-12-20', earliest: '2026-11-02', latest: '2026-12-27',
   total: 193980, before: 187200,
   kinds: kinds, days: days,
-  note: 'Friday had the most interruptions, with 14 context shifts and 2 distractions.',
+  note: 'Friday had the most interruptions, with 14 changes of work type and 2 distractions.',
   places: places
 };
 

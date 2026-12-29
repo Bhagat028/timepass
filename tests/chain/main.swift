@@ -362,7 +362,7 @@ for back in 1...14 {
 print("\nThe Week page")
 _ = ask(timeMap, "window.__tpSetHabits(\(app.habitsJSON)), window.__tpShowTab('rules'), true")
 check(text(timeMap, "wStats").contains("worked") && text(timeMap, "wStats").contains("drift"), "last week in four numbers: \(text(timeMap, "wStats"))")
-check(text(timeMap, "wTips").contains("Deep work, 9 to 10:30am"), "it names the best hours: \(text(timeMap, "wTips"))")
+check(text(timeMap, "wTips").contains("Deep work, 9 to 10:30 AM"), "it names the best hours: \(text(timeMap, "wTips"))")
 check(text(timeMap, "wLong").contains("Antigravity") && text(timeMap, "wPlaces").contains("YouTube"), "with the real apps")
 /// The plan the panel saves, or nothing if it had no reason to.
 func saved() -> [[String: Any]]? { ask(app.webView, "window.SAVED || null") as? [[String: Any]] }

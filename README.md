@@ -19,7 +19,15 @@ hide it. Drag it anywhere — its position is remembered. The menu bar hourglass
 shows time left in its tooltip, with optional countdown text next to the icon.
 
 - **Drag** the top handle or the space beside the header controls to move the panel.
-- **Double-click the bottom-right grip** to switch between mini and full width.
+- **Drag either corner** at the bottom of Garden to adjust width and height independently.
+  A curved mark appears when you hover over a corner. Drag a side edge to change
+  width, or the bottom edge to change height. Normal dragging allows 227–540 px
+  in width and 150–640 px in height at 100% zoom. The panel also fits within
+  the usable area of the current display.
+- **Choose Make square** in the Garden menu (···) to match the height to the width.
+  Choose **Fit content** to restore automatic height. Short panels scroll below the clock.
+- **Double-click either bottom corner** to switch between 150 × 150 mini mode
+  and the previous normal size.
 - **Right-click** the panel — or the menu bar item — for settings.
 - **Click** the menu bar hourglass to hide or show the panel.
 
@@ -28,7 +36,7 @@ Settings persist in `UserDefaults` and are injected into the same `index.html`:
 | Setting | Notes |
 | --- | --- |
 | Day starts / Day ends | Half-hour steps, or **Exact time…** for anything else (`7:35a`, `19:05`) |
-| Panel size | 50–200%, default 100%. Drag the bottom-right grip to change the panel's width |
+| Panel size | 50–200% zoom, default 100%. The panel remembers its width and Garden height |
 | Grey out weekends | Mutes weekend cells in the year grid |
 | Show countdown text | Off by default. Turn it on to show time left next to the menu bar hourglass |
 | Five-minute visual cue | On by default. A green dot appears briefly at each five-minute mark during your configured day, including on the Task timer ring |
@@ -36,19 +44,30 @@ Settings persist in `UserDefaults` and are injected into the same `index.html`:
 | Keep Structured running in background | Under **Structured Sync**. On by default. Structured only pulls iCloud changes onto this Mac while it runs, so Timepass keeps it open, hidden, and reopens it hidden if it quits |
 | Open at login | On by default. Registered with `SMAppService`, so it appears under System Settings → General → Login Items |
 
-**Garden** is the default view and fits the mini size. From top to bottom it says what
-you are doing and since when, how much of the task is left, and what comes next. The
-ring empties as the time goes, and the words below say the same ("About 50 minutes
-left"), with how much fits in that time. In the last ten minutes what is left turns
-white. The sky inside the ring has the light of the hour, with the sun until evening and
-then the moon, which sets when your day ends. Under it is your waking day, one block for
-each hour: gone hours are crumbs, the one that is on drains. At the mini size **+**, the
-bubble and the labels make room; the rest stays, long names included.
+**Garden** is the default view. **Now** shows the local time. **Current task** shows
+the planned task and the time left on its ring. Between tasks, the countdown and
+ring show how long until the next task starts. The green ring pulses white in
+the final ten minutes. Yellow and red warnings take priority over this cue.
+When nothing else is planned, the ring is empty. **Next** names the next unfinished task. The day strip below it
+shows the hours left in your day. Each block is an hour and the current one drains.
+
+After your day ends, Garden shows **Your day is complete** when no task or break
+is running and nothing else is scheduled today. **Add task** then starts on
+tomorrow at your configured day start. You can still select **Today**.
+
+**+** opens the task form, even at the mini size. Open **···** for task actions,
+the time map, view picker and theme. During a distraction warning, the task
+and countdown stay visible above the message.
+
+During a ten-minute break, the ring and countdown both show the time left on
+the break. **Next** shows the first unfinished task that will still be available
+when the break ends. The schedule keeps running. Choose **End break** in the header
+to return early. On narrow panels this button shows just the play icon.
 
 **One task is one plant.** Under 25 minutes it is a flower, longer it is a tree. It grows
 on the land inside the ring while the task runs, and stays there afterwards. A plant that
 died says where its time went; click it to read which task it was. Time outside the plan
-has no plant; **Make this a task** gives it one. A task away from the Mac was not seen, so
+has no plant; **··· → Make this a task** gives it one. A task away from the Mac was not seen, so
 it gets its plant when you tick it off.
 
 **Plants open one by one.** There are 18, in five stages. Pine and daisy are there from
@@ -62,18 +81,25 @@ row are dead the newest one stays away; the next plant kept alive brings it back
 panel shows the newest one, the **Garden** page all of them. Nothing about them is saved:
 they are worked out from the plants.
 
-**Each task remembers its apps.** The first time a task runs, the panel asks which apps
-belong to it. From then on any other app counts as random during that task, also on
-other days. At the mini size **Pick its apps** opens the question in a larger panel. **Its apps** changes the choice. Finder, System Settings, Structured and a
+**Each task remembers its apps.** Choose **··· → Its apps** to pick or change the
+apps that belong to the current task. From then on any other app counts as random
+during that task, including on other days. Finder, System Settings, Structured and a
 browser whose site can't be read are never held against a task. Until a task has its
 apps, only distractions count.
 
-**When you slip**, the tree suffers and the panel asks. After two minutes on something
-random the ring turns yellow, the tree dries and the Mac beeps once. After ten the ring
-turns red, the sky dulls and it beeps twice; going back still saves the tree. On a short
-task the red comes sooner, when half of what the tree can take is gone. If a quarter of
-a task's time is lost, its tree is dead for good. **Warning sounds** in the menu turns the
-beeps off. The minutes it names are the ones in a row; when the whole day there is at
+**The plant has three messages while it is alive.**
+
+- **I am growing** means the task is on track.
+- **Come back to me** appears after two continuous minutes of distraction.
+  The plant wilts, the ring turns yellow and the Mac beeps once.
+- **Go back, or I will wither** appears when the ring turns red. The sky dims
+  and the Mac beeps twice. This happens after one eighth of the scheduled
+  task length spent distracted in a row, with a minimum of three minutes
+  and a maximum of ten. Returning to the task can still save the plant.
+
+If the app counts at least a quarter of the task as distraction, the plant dies
+and the bubble names what took its time. **Warning sounds** in the menu turns
+the beeps off. The minutes it names are the ones in a row; when the whole day there is at
 least five more, that is named beside them ("1h 41m today"). There are three answers:
 
 - **Go back** hides that app and brings your last other app forward.
@@ -82,8 +108,8 @@ least five more, that is named beside them ("1h 41m today"). There are three ans
   the minutes just spent.
 - **A break** gives you ten minutes, after which it asks again.
 
-**Done** ticks off a task made in the panel. Tasks from Structured can only be ticked
-off there, so for those the button opens Structured. **+** adds a task.
+**··· → Done** ticks off a task made in the panel. Tasks from Structured can only be ticked
+off there, so for those the button opens Structured.
 
 **+** in the Garden view opens a small form, and **Add to Structured** puts the task in
 your Structured account. The first time, Structured's own sign-in page opens in the
@@ -98,7 +124,7 @@ the app in front; for browsers it counts the site, once you allow that. Right-cl
 tracking off. Everything stays in
 `~/Library/Application Support/TimepassPanel/activity`, one small file per day.
 
-The time map (`···`) has four tabs:
+The time map (**··· → Open time map**) has four tabs.
 
 - **Today** tells the day in order: what you were on, for how long, and what was lost.
   Each row covers its full time; click it to see every visit in it. **Every visit** lists
@@ -219,6 +245,17 @@ Todoist needs no permission from the Mac, only its token. Without Automation it 
 counts the browser, only not the site. Without Structured it
 uses the tasks you add in the panel. You can change every answer later in System Settings
 → Privacy & Security.
+
+## Review the Garden across a week
+
+Run `swift tests/garden-week/main.swift` from the project root, then open
+`build/garden-week/index.html`. The size picker shows the same seven sample
+days at six sizes. The checks also cover widths and heights between these examples.
+The preview runs the panel in WebKit with a local test clock and synthetic tasks.
+
+To preview a draft before changing the app, pass a directory containing the draft
+`index.html` and its scripts and images as the last argument. The full test suite
+regenerates the preview from the project version.
 
 ## Run in a browser
 

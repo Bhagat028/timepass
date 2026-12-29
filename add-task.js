@@ -68,8 +68,8 @@ function makeAddTask({holder, told, post, dayStart, tasksOn, dateKey, fmt, add, 
   function open(draft = {}) {
     opensOn = new Date();
     const minute = opensOn.getHours() * 60 + opensOn.getMinutes();
-    ahead = 0;
-    start = draft.start ?? (Math.floor(minute / 15) + 1) * 15;
+    ahead = draft.tomorrow ? 1 : 0;
+    start = draft.start ?? (ahead ? dayStart() : (Math.floor(minute / 15) + 1) * 15);
     // Nothing starts today any more, so the form begins with tomorrow.
     if (start >= 1440) { ahead = 1; start = dayStart(); }
     length = 60;

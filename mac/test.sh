@@ -6,6 +6,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 swift run FocusCoreTests
+swift tests/garden-week/main.swift
 if command -v node >/dev/null; then node tests/habits/check.js; node tests/planner/check.js; node tests/dashboard/check.js; fi
 
 OUT="$(mktemp -d)"

@@ -240,6 +240,9 @@ let done = [task("Poster sketch", -200, 60), task(long, -140, 20), task("Read", 
 let walk = task("Walk", 70, 30)
 setPlan(done + [walk])
 agree("A plan, matched with what was used")
+equal(text(app.webView, "gardenDoing"), "Free time", "a gap is not the foreground app")
+equal(text(app.webView, "gardenNext"), "Walk", "the next task has its own line")
+check(text(app.webView, "gardenTimer").hasSuffix("until next task"), "the gap counts down to the next task")
 let past = plants(app.webView, land: "gardenLand")
 equal(past["Poster sketch"], picture(1), "an hour of work grew the tree that had just opened")
 equal(past[long], picture(28) + " dead", "a flower lost to YouTube is a dead flower, under its whole name")
@@ -265,7 +268,13 @@ use(claude, "claude.ai", -10, now + 1)
 agree("A task that is on")
 equal(ask(app.webView, "document.documentElement.dataset.garden") as? String, "calm", "the widget is calm")
 equal(text(app.webView, "gardenDoing"), "Map study", "and names the task")
+equal(text(app.webView, "shortDate"), "Now", "the clock is labelled")
+check(text(app.webView, "clockTime").contains(":"), "the live clock includes minutes")
+equal(text(app.webView, "gardenNext"), "Walk", "the next task has no clock times attached")
+check(text(app.webView, "gardenTimer").hasSuffix(" left"), "the countdown belongs to the task")
 check(plants(app.webView, land: "gardenLand")["Map study"] != nil, "its plant grows on the widget")
+equal(text(app.webView, "gardenNow"), "I am growing", "the active plant keeps its original message")
+check(ask(app.webView, "document.getElementById('gardenNow').offsetWidth > 0") as? Bool == true, "the growing bubble is visible")
 check(plants(timeMap, land: "fLand")["Map study"] == nil, "and is not in the forest before it is over")
 equal(text(timeMap, "fOpensLeft"), "4 of 5 plants alive", "nor counted")
 
@@ -287,7 +296,24 @@ again(code, "Antigravity")
 agree("The same task, on an app that is not one of its own")
 let mood = ask(app.webView, "document.documentElement.dataset.garden") as? String ?? ""
 check(mood == "asking" || mood == "lost", "the widget asks or says it is lost, though the app is work elsewhere (\(mood))")
-check(text(app.webView, "gardenDoing").contains("Antigravity"), "and names the app")
+check(text(app.webView, "gardenStatus").contains("Antigravity"), "and names the app")
+equal(text(app.webView, "gardenDoing"), "Map study", "a warning leaves the current task visible")
+equal(text(app.webView, "gardenNext"), "Walk", "a warning leaves the next task visible")
+let miniAdd = ask(app.webView, """
+(() => {
+  const add = document.getElementById('gardenAdd'), form = document.getElementById('addTask');
+  document.getElementById('resizeLeft').ondblclick();
+  const visible = add.offsetWidth > 0;
+  add.click();
+  const expanded = !form.hidden && document.documentElement.dataset.stage !== 'mini';
+  form.querySelector('[data-add="cancel"]').click();
+  const restored = form.hidden && document.documentElement.dataset.stage === 'mini';
+  document.getElementById('resizeGrip').ondblclick();
+  __tpSetPanel(250);
+  return visible && expanded && restored;
+})()
+""") as? Bool
+check(miniAdd == true, "+ works during a warning at mini size and Cancel restores the size")
 wait(1.2) { beeps > 0 }
 check(beeps > 0, "and beeps (\(beeps))")
 equal(text(timeMap, "fOpensLeft"), "4 of 5 plants alive", "the count waits for the end of the task")
@@ -313,7 +339,7 @@ equal(distraction(), 1200, "and no more time is lost than before")
 again(claude, "claude.ai", videoBeside: true, handsOff: true)
 agree("Watching YouTube on the other screen, Claude still in front")
 check((ask(app.webView, "document.documentElement.dataset.garden") as? String ?? "calm") != "calm", "the widget sees it")
-check(text(app.webView, "gardenDoing").contains("YouTube"), "and names YouTube")
+check(text(app.webView, "gardenStatus").contains("YouTube"), "and names YouTube")
 check(abs(Double(distraction() - 1200) - (now + 10) * 60) <= 61, "the time since the hands stopped is lost (\(distraction() - 1200) s)")
 
 // MARK: - The user corrects the sorting
@@ -479,7 +505,9 @@ let form = ask(app.webView, """
   window.PLAN = null; window.ASKED = null;
   window.webkit = { messageHandlers: { taskStore: { postMessage: message => { PLAN = message.tasks; } },
                                        structuredTask: { postMessage: message => { ASKED = message; } } } };
-  __tpAddTask();
+  const add = document.getElementById('gardenAdd');
+  if (!add.offsetWidth) return false;
+  add.click();
   const field = name => document.querySelector(`[data-add="${name}"]`);
   const open = !document.getElementById('addTask').hidden && field('send').disabled;
   field('name').value = 'Cut the intro';
@@ -529,6 +557,152 @@ app.handleStructuredTask("keep", id: "One")
 app.handleStructuredTask("keep", id: "Two")
 equal(app.unsentTaskJSON, "null", "Keep here ends it for good")
 setPlan([])
+// Exercise the widget's three live plant messages with a short countdown.
+// The two warning colours must override the white final-ten-minute cue.
+let stages = ask(app.webView, """
+(() => {
+  const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+  __tpSetTasks([{id: "plant", name: "Map study", start: minute - 22, duration: 30}]);
+  return [0, 1, 2, 0].map(warning => {
+    __tpSetActivity({warning, distractedFor: warning * 120, distractedBy: "Example"});
+    const bubble = document.getElementById('gardenNow');
+    const ring = getComputedStyle(document.getElementById('dayOverview')).getPropertyValue('--left').trim();
+    return [bubble.offsetWidth ? bubble.textContent : 'hidden', ring].join(' ');
+  });
+})()
+""") as? [String]
+equal(stages, ["I am growing #ffffff", "Come back to me #ffc800",
+               "Go back, or I will wither #ff4b4b", "I am growing #ffffff"],
+      "plant messages and ring colours change and recover together")
+
+print("\nResizing the floating panel")
+let screenArea = NSRect(x: 0, y: 0, width: 1416, height: 922)
+let smallFrame = NSRect(x: 1258, y: 400, width: 158, height: 436)
+let largerFrame = AppDelegate.fittedFrame(smallFrame, size: NSSize(width: 388, height: 680),
+                                          visible: screenArea, fromLeft: true)
+equal(largerFrame, NSRect(x: 1028, y: 156, width: 388, height: 680), "expanding left keeps the top right fixed")
+equal(AppDelegate.fittedFrame(smallFrame, size: NSSize(width: 1456, height: 1600), visible: screenArea,
+                              fromLeft: false), screenArea, "a zoomed panel stays on the visible screen")
+equal(AppDelegate.draggedSize(largerFrame, scale: 2), NSSize(width: 227, height: 332),
+      "zoom cannot drag below the normal width")
+equal(AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 2000, height: 2000), scale: 1),
+      NSSize(width: 540, height: 640), "edge drags stop at the Garden maximum")
+equal(AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 10, height: 10), scale: 1),
+      NSSize(width: 227, height: 150), "edge drags stop at the Garden minimum")
+equal(AppDelegate.panelMaximum(visible: screenArea.size, scale: 2), NSSize(width: 540, height: 453),
+      "zoomed limits account for the menu bar, Dock and panel padding")
+equal(AppDelegate.panelMaximum(visible: NSSize(width: 760, height: 675), scale: 1.5),
+      NSSize(width: 498, height: 442), "fractional zoom rounds down inside the display")
+equal(AppDelegate.draggedSize(largerFrame.insetBy(dx: 0, dy: 30), scale: 1), NSSize(width: 380, height: 612),
+      "a vertical edge drag changes only height")
+let drags = ask(app.webView, """
+(() => {
+  __tpSetPanel(380, false, 500);
+  const saved = [], frames = [], handlers = window.webkit.messageHandlers;
+  handlers.panelScale = {postMessage: m => saved.push([m.size, m.height])};
+  handlers.panelSize = {postMessage: m => frames.push(m)};
+  const right = document.getElementById('resizeGrip'), left = document.getElementById('resizeLeft');
+  function drag(grip, x, y) {
+    grip.setPointerCapture = () => {};
+    const e = {pointerId: 7, button: 0, screenX: 0, screenY: 0, preventDefault() {}};
+    grip.onpointerdown(e);
+    // Move and release before the queued animation frame has run.
+    grip.onpointermove({...e, screenX: x / 2, screenY: y / 2});
+    grip.onpointerup({...e, type: 'pointerup', screenX: x, screenY: y});
+  }
+  drag(right, -70, 0);
+  drag(right, 0, -80);
+  drag(left, -120, 0);
+  window.TIMEPASS_ZOOM = 2;
+  drag(right, 120, 0);
+  window.TIMEPASS_ZOOM = 1;
+  right.ondblclick();
+  left.ondblclick();
+  drag(right, -900, 0);
+  drag(left, -900, 0);
+  drag(right, -160, -39);
+  drag(left, 900, -900);
+  left.ondblclick();
+  right.ondblclick();
+  drag(right, 900, 900);
+  if (frames.length !== saved.length || frames.some((m, i) => !m.committed || m.w !== saved[i][0] + 8 || m.h !== saved[i][1] + 8)
+      || !frames[2].fromLeft || frames[0].fromLeft) return [];
+  return saved;
+})()
+""") as? [[Int]]
+equal(drags, [[310,500], [310,420], [430,420], [490,420], [150,150], [490,420], [227,420], [540,420], [380,381], [227,150], [150,150], [227,150], [540,640]],
+      "corner drags support zoom and preserve both dimensions even near a square")
+let squares = ask(app.webView, """
+(() => {
+  const el = id => document.getElementById(id), panel = document.querySelector('.panel');
+  for (const width of [227, 230, 260, 320, 380, 540]) {
+    __tpSetPanel(width);
+    el('gardenMenuButton').click();
+    el('makeSquare').click();
+    __tpRepaint();
+    if (panel.offsetHeight !== width || panel.offsetWidth !== width) return 'size ' + width;
+    for (const id of ['gardenAdd', 'resizeGrip', 'resizeLeft', 'gardenMenuButton']) {
+      const rect = el(id).getBoundingClientRect();
+      if (document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== el(id))
+        return 'covered ' + id + ' ' + width;
+    }
+  }
+  const limits = {minWidth:227, minHeight:150, maxWidth:540, maxHeight:640, mini:150};
+  __tpSetLimits({...limits,maxHeight:453}, 2);
+  if (panel.offsetWidth !== 453 || panel.offsetHeight !== 453) return 'zoom lost square';
+  __tpSetLimits(limits,1);
+  if (panel.offsetWidth !== 540 || panel.offsetHeight !== 540) return 'zoom reset lost size';
+  __tpSetPanel(351, true, 351);
+  el('resizeLeft').ondblclick();
+  el('gardenAdd').click();
+  if (panel.offsetWidth < 250 || panel.offsetHeight <= 150) return 'add did not expand';
+  el('addTask').querySelector('[data-add="cancel"]').click();
+  if (panel.offsetWidth !== 150 || panel.offsetHeight !== 150) return 'cancel changed square';
+  el('resizeGrip').ondblclick();
+  if (panel.offsetWidth !== 351 || panel.offsetHeight !== 351) return 'mini did not restore square';
+  __tpSetPanel(351, false, 300);
+  __tpSetPanel(351, true, null);
+  if (panel.offsetHeight !== 351) return 'returning to start changed height';
+  el('gardenMenuButton').click();
+  el('fitHeight').click();
+  return panel.offsetHeight > 150 ? 'ok' : 'fit content';
+})()
+""") as? String
+equal(squares, "ok", "square survives updates, keeps grips and + usable, and can return to auto height")
+let clipped = ask(app.webView, """
+(() => {
+  const errors = [], el = id => document.getElementById(id);
+  const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+  __tpSetTasks([{id: "plant", name: "Reading a book", start: minute - 22, duration: 30},
+                {id: "later", name: "Write down what I did today and plan tomorrow", start: minute + 15, duration: 10}]);
+  __tpSetActivity({warning: 2, distractedFor: 240, distractedBy: "Example"});
+  for (const width of [227, 229, 230, 250, 299, 300, 359, 360, 380, 540]) {
+    __tpSetPanel(width);
+    const panel = document.querySelector('.panel').getBoundingClientRect();
+    const content = el('dayOverview'), scroller = content.parentElement;
+    scroller.scrollTop = 0;
+    if (panel.bottom > innerHeight) errors.push(width + ' off screen');
+    for (const id of ['shortDate','clockTime','gardenDoing','gardenTimer','gardenNext','gardenNow',
+                      'gardenFace','gardenAdd','gardenHours','resizeLeft','resizeGrip']) {
+      const node = el(id), box = node.getBoundingClientRect();
+      if (!box.width || box.left < panel.left - 1 || box.right > panel.right + 1 ||
+          box.bottom > (content.contains(node) ? content.getBoundingClientRect().bottom : panel.bottom) + 1 ||
+          node.scrollWidth > node.clientWidth + 1)
+        errors.push(width + ' ' + id);
+      if (id.startsWith('resize') && document.elementFromPoint(box.x + 16, box.y + 15) !== node)
+        errors.push(width + ' blocked grip ' + id);
+    }
+    if (el('gardenTimer').getBoundingClientRect().bottom > el('gardenNow').getBoundingClientRect().top)
+      errors.push(width + ' timer overlaps bubble');
+    scroller.scrollTop = scroller.scrollHeight;
+    if (el('gardenHours').getBoundingClientRect().bottom > el('resizeGrip').getBoundingClientRect().top + 1)
+      errors.push(width + ' day strip unreachable');
+    scroller.scrollTop = 0;
+  }
+  return errors;
+})()
+""") as? [String]
+equal(clipped, [], "clock, countdown, next task, garden, + and grips fit at every size boundary")
 equal(ask(app.webView, "PAGE_ERRORS") as? [String], [], "no page errors")
 
 defaults.removePersistentDomain(forName: settings)

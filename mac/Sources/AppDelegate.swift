@@ -17,6 +17,8 @@ private let kPanelZoom = "panelZoom"
 private let kLoginItemAsked = "loginItemRegistered"
 private let kPlannerTasks = "plannerTasksJSON"
 private let kPanelWidth = "panelWidthCSS"
+private let kGardenHeight = "gardenHeightCSS"
+private let kPanelMini = "panelMini"
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
@@ -31,14 +33,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelCornerRadius: CGFloat = 28
     private var timer: Timer?
     private var activityToken: NSObjectProtocol?
-    private var lastDraggedWidth: Double = 0
+    private var liveResizeStart: NSRect?
+    private var lastDraggedSize: NSSize?
+    private var waitingForResize = false
     private var sizedOnce = false
+    private var showingMini = false
     /// Whether the current page load has proved it can receive tasks. Unlike
     /// `sizedOnce`, this resets on every load.
     private var pageAcceptedTasks = false
     /// Last size the page reported, in CSS pixels — scaled by `zoom` for the window.
     private var lastReportedSize: NSSize?
     private var headerDragSize = NSSize.zero
+    private var reportedGripHeight: CGFloat = 0
     // Not private: Welcome.swift is a separate file.
     lazy var structuredSync = StructuredSync(defaults: defaults) { [weak self] in
         self?.settleSentTasks()
@@ -294,13 +300,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildPanel() {
         // .resizable on a borderless window is what gives the native edge and
-        // corner resize cursors — the same trick every custom-chrome app uses.
-        // The user drags any edge like a normal Mac window; the width is pushed
-        // into the page, which reflows and reports its own height back.
+        // corner resize cursors. Garden accepts both dimensions independently.
         panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 388, height: 461),
                                  styleMask: [.borderless, .resizable],
                                  backing: .buffered, defer: false)
-        panel.minSize = NSSize(width: 110, height: 110)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = .floating
@@ -329,9 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The web page reports the free space beside its header controls, so
         // the drag surface can extend into the header without covering buttons.
-        let gripHeight = Self.gripHeight(for: CGFloat(storedPanelWidth), zoom: webView.pageZoom)
-        dragOverlay = DragOverlay(frame: NSRect(x: 0, y: container.bounds.height - gripHeight,
-                                                width: container.bounds.width, height: gripHeight))
+        dragOverlay = DragOverlay(frame: .zero)
         dragOverlay.autoresizingMask = [.width, .minYMargin]
         dragOverlay.onRightClick = { [weak self] event, view in
             guard let self else { return }
@@ -341,9 +342,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         panel.contentView = container
         restoreOrigin()
+        showingMini = defaults.bool(forKey: kPanelMini)
+        updateResizeLimits()
+        NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
+                                               name: NSWindow.didChangeScreenNotification, object: panel)
+        NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         NotificationCenter.default.addObserver(self, selector: #selector(panelMoved),
                                                name: NSWindow.didMoveNotification, object: panel)
+        NotificationCenter.default.addObserver(self, selector: #selector(panelResizeStarted),
+                                               name: NSWindow.willStartLiveResizeNotification, object: panel)
         NotificationCenter.default.addObserver(self, selector: #selector(panelResized),
                                                name: NSWindow.didResizeNotification, object: panel)
         NotificationCenter.default.addObserver(self, selector: #selector(panelResizeEnded),
@@ -356,34 +365,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// would quietly grow the window by this much.
     private static let stagePadding: Double = 8
 
-    private static func gripHeight(for panelWidth: CGFloat, zoom: CGFloat) -> CGFloat {
-        let cssHeight: CGFloat = panelWidth < 230 ? 22 : 28
-        return ceil(cssHeight * zoom)
+    // The content limits exclude the transparent band around the card.
+    static let minimumPanel = NSSize(width: 227, height: 150)
+    static let maximumPanel = NSSize(width: 540, height: 640)
+    static let miniSide: CGFloat = 150
+
+    static func panelMaximum(visible: NSSize?, scale: CGFloat) -> NSSize {
+        guard let visible else { return maximumPanel }
+        return NSSize(width: min(maximumPanel.width, floor(visible.width / scale) - stagePadding),
+                      height: min(maximumPanel.height, floor(visible.height / scale) - stagePadding))
     }
 
-    private var draggedPanelWidth: Double {
-        Double(panel.frame.width) / Double(webView.pageZoom) - Self.stagePadding
+    private var currentMaximum: NSSize {
+        let screen = panel?.screen ?? NSScreen.main
+        return Self.panelMaximum(visible: screen?.visibleFrame.size, scale: webView.pageZoom)
     }
 
-    /// Live drag: hand the page its new width and let it reflow in real time.
-    /// Guarded on inLiveResize because programmatic setFrame fires this too, and
-    /// echoing those back would loop through resizePanel for ever.
+    private var limitsJSON: String {
+        let maximum = currentMaximum
+        return """
+        {minWidth:\(Self.minimumPanel.width), minHeight:\(Self.minimumPanel.height), maxWidth:\(maximum.width), maxHeight:\(maximum.height), mini:\(Self.miniSide)}
+        """
+    }
+
+    private func updateResizeLimits() {
+        let maximum = currentMaximum
+        let minimumWidth = showingMini ? Self.miniSide : Self.minimumPanel.width
+        func points(_ value: CGFloat) -> CGFloat { ceil((value + Self.stagePadding) * webView.pageZoom) }
+        panel.minSize = NSSize(width: points(min(minimumWidth, maximum.width)),
+                               height: points(min(Self.minimumPanel.height, maximum.height)))
+        panel.maxSize = NSSize(width: points(maximum.width), height: points(maximum.height))
+    }
+
+    @objc private func screenChanged() {
+        updateResizeLimits()
+        webView.evaluateJavaScript("window.__tpSetLimits?.(\(limitsJSON), \(webView.pageZoom))")
+    }
+
+    @objc private func panelResizeStarted() {
+        liveResizeStart = panel.frame
+        waitingForResize = false
+        lastDraggedSize = nil
+    }
+
+    static func draggedSize(_ frame: NSRect, scale: CGFloat) -> NSSize {
+        let width = (frame.width / scale - stagePadding).rounded()
+        let height = (frame.height / scale - stagePadding).rounded()
+        return NSSize(width: min(maximumPanel.width, max(minimumPanel.width, width)),
+                      height: min(maximumPanel.height, max(minimumPanel.height, height)))
+    }
+
+    private func sendPanelSize(from start: NSRect, commit: Bool) {
+        let size = Self.draggedSize(panel.frame, scale: webView.pageZoom)
+        guard commit || size != lastDraggedSize else { return }
+        lastDraggedSize = size
+        // Preserve automatic height on horizontal drags. Pass null when a
+        // vertical drag returns to its starting point to restore the old setting.
+        let height = panel.frame.height == start.height ? "null" : String(Int(size.height))
+        webView.evaluateJavaScript("window.__tpSetPanel?.(\(Int(size.width)), \(commit), \(height))")
+    }
+
     @objc private func panelResized() {
-        guard panel.inLiveResize else { return }
-        let width = draggedPanelWidth
-        guard abs(width - lastDraggedWidth) >= 3 else { return }
-        lastDraggedWidth = width
-        webView.evaluateJavaScript("window.__tpSetPanel && window.__tpSetPanel(\(Int(width.rounded())))")
+        guard panel.inLiveResize, let start = liveResizeStart else { return }
+        sendPanelSize(from: start, commit: false)
     }
 
-    /// Drag released: persist the width, and snap the window's height to what
-    /// the content actually needs — the width is the one degree of freedom, the
-    /// height always follows the page.
     @objc private func panelResizeEnded() {
-        lastDraggedWidth = 0
-        webView.evaluateJavaScript(
-            "window.__tpSetPanel && window.__tpSetPanel(\(Int(draggedPanelWidth.rounded())), true)")
-        if let css = lastReportedSize { resizePanel(toCSS: css) }
+        guard let start = liveResizeStart else { return }
+        liveResizeStart = nil
+        // Ignore stale measurements until the page reports the release size.
+        waitingForResize = true
+        sendPanelSize(from: start, commit: true)
     }
 
     private func restoreOrigin() {
@@ -401,6 +453,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func panelMoved() {
+        // The temporary startup frame can be clamped before WebKit has
+        // measured the saved panel. Don't overwrite its actual position.
+        guard sizedOnce else { return }
         defaults.set(NSStringFromPoint(panel.frame.origin), forKey: kPanelOrigin)
     }
 
@@ -967,7 +1022,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.TIMEPASS_UNSENT = \(unsentTaskJSON);
         window.TIMEPASS_RULES = \(siteRulesJSON);
         window.TIMEPASS_PANEL = \(storedPanelWidth);
+        window.TIMEPASS_GARDEN_HEIGHT = \(storedGardenHeight);
+        window.TIMEPASS_MINI = \(defaults.bool(forKey: kPanelMini));
+        window.TIMEPASS_LIMITS = \(limitsJSON);
+        window.TIMEPASS_ZOOM = \(webView.pageZoom);
         """
+        waitingForResize = false
         pageAcceptedTasks = false
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
@@ -983,8 +1043,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// too small to use or larger than the screen.
     private var storedPanelWidth: Int {
         let stored = defaults.integer(forKey: kPanelWidth)
-        // 150 is the mini square — small enough to stop distracting, still a clock.
-        return stored == 0 ? 380 : min(720, max(150, stored))
+        return stored == 0 ? 380 : min(Int(Self.maximumPanel.width), max(Int(Self.minimumPanel.width), stored))
+    }
+
+    private var storedGardenHeight: Int {
+        let height = defaults.integer(forKey: kGardenHeight)
+        return height > 0 ? min(Int(Self.maximumPanel.height), max(Int(Self.minimumPanel.height), height)) : 0
     }
 
     /// The tasks the Week page added, which it can take out again.
@@ -1083,6 +1147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let effective = zoom
         if abs(webView.pageZoom - effective) > 0.001 {
             webView.pageZoom = effective
+            screenChanged()
             if let css = lastReportedSize { resizePanel(toCSS: css) }
         }
     }
@@ -1244,10 +1309,18 @@ extension AppDelegate: WKScriptMessageHandler {
             guard let body = message.body as? [String: Any],
                   let w = body["w"] as? Double, let h = body["h"] as? Double,
                   w > 1, h > 1 else { return }
+            if waitingForResize && body["committed"] as? Bool != true { return }
+            waitingForResize = false
+            let mini = body["mini"] as? Bool == true
+            if mini != showingMini {
+                showingMini = mini
+                updateResizeLimits()
+            }
             let css = NSSize(width: w, height: h)
             lastReportedSize = css
             let dragWidth = body["dragWidth"] as? Double ?? 0
             let dragHeight = body["dragHeight"] as? Double ?? 0
+            reportedGripHeight = min(max(0, body["gripHeight"] as? Double ?? 0), h)
             headerDragSize = NSSize(width: min(max(0, dragWidth), w),
                                     height: min(max(0, dragHeight), h))
             if let radius = body["radius"] as? Double { panelCornerRadius = CGFloat(max(0, radius)) }
@@ -1256,11 +1329,16 @@ extension AppDelegate: WKScriptMessageHandler {
             // While the user is dragging an edge, the drag owns the frame — a
             // programmatic setFrame mid-gesture fights the mouse. The remembered
             // size is applied the moment the drag ends.
-            if !panel.inLiveResize { resizePanel(toCSS: css) }
+            if liveResizeStart == nil && !panel.inLiveResize {
+                resizePanel(toCSS: css, fromLeft: body["fromLeft"] as? Bool == true)
+            }
 
             if !sizedOnce {
-                sizedOnce = true
                 restoreOrigin()
+                resizePanel(toCSS: css)
+                sizedOnce = true
+                panelMoved()
+                screenChanged()
             }
 
             // index.html posts this on requestAnimationFrame and again on load, so
@@ -1297,7 +1375,15 @@ extension AppDelegate: WKScriptMessageHandler {
         case "panelScale":
             guard let body = message.body as? [String: Any],
                   let size = body["size"] as? Double, size > 1 else { return }
-            defaults.set(Int(min(720, max(150, size.rounded()))), forKey: kPanelWidth)
+            let mini = body["mini"] as? Bool == true
+            defaults.set(mini, forKey: kPanelMini)
+            // Mini is a toggle, not a replacement for the saved normal size.
+            guard !mini else { return }
+            defaults.set(Int(min(Self.maximumPanel.width, max(Self.minimumPanel.width, size.rounded()))), forKey: kPanelWidth)
+            if let height = body["height"] as? Int {
+                let clamped = min(Int(Self.maximumPanel.height), max(Int(Self.minimumPanel.height), height))
+                defaults.set(height > 0 ? clamped : 0, forKey: kGardenHeight)
+            }
 
         case "structuredTask":
             guard let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
@@ -1315,23 +1401,30 @@ extension AppDelegate: WKScriptMessageHandler {
     }
 
     /// The page measures itself in CSS pixels; `pageZoom` decides what that is on screen.
-    func resizePanel(toCSS css: NSSize) {
-        // pageZoom already carries the escalation multiplier; zoom alone does not.
-        let effective = webView.pageZoom
-        let size = NSSize(width: ceil(css.width * effective), height: ceil(css.height * effective))
-        // Grow from the top-left corner so the panel doesn't crawl when it resizes.
-        var frame = panel.frame
-        frame.origin.y += frame.height - size.height
-        frame.size = size
-
-        // A bigger zoom can push the panel off-screen — pull it back in.
-        if let visible = (panel.screen ?? NSScreen.main)?.visibleFrame {
-            frame.origin.x = min(max(visible.minX, frame.origin.x), visible.maxX - frame.width)
-            frame.origin.y = min(max(visible.minY, frame.origin.y), visible.maxY - frame.height)
+    static func fittedFrame(_ frame: NSRect, size requested: NSSize, visible: NSRect?, fromLeft: Bool) -> NSRect {
+        var size = requested
+        if let visible {
+            size.width = min(size.width, visible.width)
+            size.height = min(size.height, visible.height)
         }
-        panel.setFrame(frame, display: true)
+        var result = NSRect(x: fromLeft ? frame.maxX - size.width : frame.minX,
+                            y: frame.maxY - size.height, width: size.width, height: size.height)
+        if let visible {
+            result.origin.x = min(max(visible.minX, result.minX), visible.maxX - size.width)
+            result.origin.y = min(max(visible.minY, result.minY), visible.maxY - size.height)
+        }
+        return result
+    }
 
-        let gripHeight = Self.gripHeight(for: css.width - CGFloat(Self.stagePadding), zoom: effective)
+    func resizePanel(toCSS css: NSSize, fromLeft: Bool = false) {
+        let effective = webView.pageZoom
+        let requested = NSSize(width: ceil(css.width * effective), height: ceil(css.height * effective))
+        let frame = Self.fittedFrame(panel.frame, size: requested,
+                                     visible: (panel.screen ?? NSScreen.main)?.visibleFrame, fromLeft: fromLeft)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        let size = frame.size
+
+        let gripHeight = floor(reportedGripHeight * effective)
         let headerSize = NSSize(width: floor(headerDragSize.width * effective),
                                 height: floor(headerDragSize.height * effective))
         let dragHeight = gripHeight + headerSize.height

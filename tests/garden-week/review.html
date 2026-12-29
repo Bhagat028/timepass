@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garden · Week preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground, #253e35);font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:1160px;margin:auto}
+header,figcaption{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin:6px 0 20px}
+h1{font-size:19px;letter-spacing:-.5px;margin:0 0 3px}
+p,span{margin:0;font-size:12px;opacity:.75}
+select{font:inherit;font-weight:600;padding:7px 11px;border-radius:9px;border:1px solid var(--border,#bac6bd);background:var(--card,#f3f7f5);color:inherit}
+section:not([hidden]){display:grid;gap:20px 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(204px,calc(var(--w) * .8))),1fr))}
+figure{margin:0;max-width:var(--w);width:100%;justify-self:center}
+figcaption{margin-bottom:7px}img{width:100%;height:auto;display:block}
+@media(prefers-color-scheme:dark){body{color:var(--foreground,#e1eee8)}select{background:var(--card,#293f34)}}
+</style>
+<main><header><div><h1>Garden · Week preview</h1><p>Seven sample days from the Mac panel</p></div>
+<select aria-label="Panel size"><!--sizes--></select></header>
+<!--panels--></main>
+<script>
+const picker = document.querySelector('select');
+picker.onchange = () => document.querySelectorAll('section').forEach(s => s.hidden = s.dataset.size !== picker.value);
+</script></html>

@@ -50,15 +50,42 @@
   --timer-progress: #cbdcff;
   --time-cue-ink: #89e5a6;
 }
-*{box-sizing:border-box}html,body{margin:0;background:transparent}button,input,select{font:inherit}.stage{display:flex;align-items:center;justify-content:center}.panel{position:relative;width:var(--panel);overflow:hidden;border-radius:28px;background:var(--shell);box-shadow:0 20px 50px var(--shadow),0 1px 3px rgba(15,15,25,.16);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);transition:background .3s ease,border-color .4s ease}.grip{height:28px;display:flex;align-items:center;justify-content:center}.grip:after{content:"";width:44px;height:4px;border-radius:8px;background:var(--panel-edge)}.header{height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}.date-line{display:flex;align-items:baseline;gap:9px;min-width:0}.date{font-size:13px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.clock-time{font-size:17.5px;font-weight:750;letter-spacing:-.02em;color:var(--timer-progress);font-variant-numeric:tabular-nums;order:-1}.controls{display:flex;align-items:center;gap:7px}.chip,.more{border:0;cursor:pointer;background:transparent}.chip{height:26px;padding:0 9px;border-radius:999px;color:var(--muted);border:1px solid var(--line);font-size:10.5px;font-weight:700;white-space:nowrap;flex:0 0 auto}.more{width:28px;height:28px;color:var(--muted);font-size:17px;letter-spacing:1px}.clock-wrap{position:relative;width:var(--panel);height:var(--panel)}.face-disc{position:absolute;left:16.32%;top:16.32%;width:67.37%;height:67.37%;border:1px solid var(--line);border-radius:50%;background:var(--face)}.clock-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}.arc{stroke-linejoin:round;cursor:pointer;transition:opacity .3s ease}.arc:hover{filter:brightness(1.04)}.open-face{fill:transparent;cursor:pointer}.resize{position:absolute;right:0;bottom:0;width:24px;height:24px;z-index:14;cursor:nwse-resize;touch-action:none;background:transparent}.resize:after{content:"";position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);border-radius:0 0 4px 0;opacity:.5;transition:opacity .18s ease}.resize:hover:after{opacity:1}.clock-note{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;pointer-events:none}.palette{display:none}.marker{width:25px;border:0;padding:0;background:transparent;cursor:pointer;transition:transform .16s ease}.marker.selected{transform:translateY(-8px)}.marker-cap{width:15px;height:9px;margin:auto;border-radius:4px 4px 2px 2px}.marker-body{width:25px;height:34px;border-radius:6px 6px 4px 4px;box-shadow:inset -5px 0 0 rgba(0,0,0,.06),inset 0 0 0 1px rgba(0,0,0,.05)}.editor-shade{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;padding:12px;background:rgba(0,0,0,.2);backdrop-filter:blur(6px)}.editor-shade[hidden]{display:none}.editor{width:100%;max-height:100%;overflow-y:auto;padding:17px;border:1px solid var(--line);border-radius:20px;background:var(--shell);box-shadow:0 20px 50px var(--shadow)}.editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.editor-head strong{font-size:15px}.close{border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer}.field{display:block;margin-top:9px}.field>span{display:block;margin-bottom:4px;color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}input,select{width:100%;height:36px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:var(--face);color:var(--text);outline:none}input:focus,select:focus{border-color:var(--accent)}.emoji-editor{display:flex;align-items:flex-start;gap:8px}.emoji-input{width:46px!important;flex:0 0 46px;text-align:center;font-size:19px}.emoji-browse{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--face);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer}.emoji-browse:hover{color:var(--text);border-color:var(--accent)}.emoji-row{display:flex;flex:1;gap:6px;flex-wrap:wrap}.emoji-choice{width:31px;height:31px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--face);font-size:16px;cursor:pointer}.emoji-choice.selected{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--shell)}.swatches{display:flex;gap:8px}.swatch{width:25px;height:25px;padding:0;border:2px solid transparent;border-radius:50%;cursor:pointer}.swatch.selected{border-color:var(--text);box-shadow:inset 0 0 0 3px var(--shell)}.actions{display:flex;gap:8px;margin-top:14px}.actions button{height:37px;padding:0 13px;border:0;border-radius:10px;font-weight:750;cursor:pointer}.save{flex:1;background:var(--accent);color:#17171c}.cancel{background:var(--line);color:var(--text)}.delete{background:transparent;color:var(--accent)}html.esc-warm .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px #c8834a}html.esc-urgent .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px var(--accent)}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}button,input,select{font:inherit}.stage{display:flex;align-items:center;justify-content:center}.panel{position:relative;width:var(--panel);overflow:hidden;border-radius:28px;background:var(--shell);box-shadow:0 20px 50px var(--shadow),0 1px 3px rgba(15,15,25,.16);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);transition:background .3s ease,border-color .4s ease}.grip{height:28px;display:flex;align-items:center;justify-content:center}.grip:after{content:"";width:44px;height:4px;border-radius:8px;background:var(--panel-edge)}.header{height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}.date-line{display:flex;align-items:baseline;gap:9px;min-width:0}.date{font-size:13px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.clock-time{font-size:17.5px;font-weight:750;letter-spacing:-.02em;color:var(--timer-progress);font-variant-numeric:tabular-nums;order:-1}.controls{display:flex;align-items:center;gap:7px}.chip,.more{border:0;cursor:pointer;background:transparent}.chip{height:26px;padding:0 9px;border-radius:999px;color:var(--muted);border:1px solid var(--line);font-size:10.5px;font-weight:700;white-space:nowrap;flex:0 0 auto}.more{width:28px;height:28px;color:var(--muted);font-size:17px;letter-spacing:1px}.clock-wrap{position:relative;width:var(--panel);height:var(--panel)}.face-disc{position:absolute;left:16.32%;top:16.32%;width:67.37%;height:67.37%;border:1px solid var(--line);border-radius:50%;background:var(--face)}.clock-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none}.arc{stroke-linejoin:round;cursor:pointer;transition:opacity .3s ease}.arc:hover{filter:brightness(1.04)}.open-face{fill:transparent;cursor:pointer}.clock-note{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap;pointer-events:none}.palette{display:none}.marker{width:25px;border:0;padding:0;background:transparent;cursor:pointer;transition:transform .16s ease}.marker.selected{transform:translateY(-8px)}.marker-cap{width:15px;height:9px;margin:auto;border-radius:4px 4px 2px 2px}.marker-body{width:25px;height:34px;border-radius:6px 6px 4px 4px;box-shadow:inset -5px 0 0 rgba(0,0,0,.06),inset 0 0 0 1px rgba(0,0,0,.05)}.editor-shade{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;padding:12px;background:rgba(0,0,0,.2);backdrop-filter:blur(6px)}.editor-shade[hidden]{display:none}.editor{width:100%;max-height:100%;overflow-y:auto;padding:17px;border:1px solid var(--line);border-radius:20px;background:var(--shell);box-shadow:0 20px 50px var(--shadow)}.editor-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.editor-head strong{font-size:15px}.close{border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer}.field{display:block;margin-top:9px}.field>span{display:block;margin-bottom:4px;color:var(--muted);font-size:9.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}input,select{width:100%;height:36px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:var(--face);color:var(--text);outline:none}input:focus,select:focus{border-color:var(--accent)}.emoji-editor{display:flex;align-items:flex-start;gap:8px}.emoji-input{width:46px!important;flex:0 0 46px;text-align:center;font-size:19px}.emoji-browse{height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--face);color:var(--muted);font-size:10px;font-weight:700;cursor:pointer}.emoji-browse:hover{color:var(--text);border-color:var(--accent)}.emoji-row{display:flex;flex:1;gap:6px;flex-wrap:wrap}.emoji-choice{width:31px;height:31px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--face);font-size:16px;cursor:pointer}.emoji-choice.selected{border-color:var(--text);box-shadow:inset 0 0 0 2px var(--shell)}.swatches{display:flex;gap:8px}.swatch{width:25px;height:25px;padding:0;border:2px solid transparent;border-radius:50%;cursor:pointer}.swatch.selected{border-color:var(--text);box-shadow:inset 0 0 0 3px var(--shell)}.actions{display:flex;gap:8px;margin-top:14px}.actions button{height:37px;padding:0 13px;border:0;border-radius:10px;font-weight:750;cursor:pointer}.save{flex:1;background:var(--accent);color:#17171c}.cancel{background:var(--line);color:var(--text)}.delete{background:transparent;color:var(--accent)}html.esc-warm .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px #c8834a}html.esc-urgent .panel{box-shadow:0 20px 50px var(--shadow),0 0 0 2px var(--accent)}
 /* The day overview stays visible as the timeline and clock controls drop away. */
 html:is([data-stage=slim],[data-stage=compact],[data-stage=mini]) :is(.stats,.clock-note){display:none}
 html:is([data-stage=compact],[data-stage=mini]) .daybar{display:none}
 html[data-stage=mini] .header{display:none}
 html[data-stage=mini] .grip{height:22px}
 html[data-stage=mini] .panel{border-radius:20px}html.embed.framed .stage{padding:0 8px 8px 0}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Wide hit areas inside the card, clear of the native window border. */
+.resize {
+  position: absolute; bottom: 0; right: 0; width: 32px; height: 30px; z-index: 14;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: nwse-resize;
+}
+.resize::after {
+  content: ""; display: block; position: absolute; right: 9px; bottom: 9px;
+  width: 13px; height: 13px; opacity: .65;
+  background: linear-gradient(135deg, transparent 43%, var(--muted) 44% 52%, transparent 53% 66%, var(--muted) 67% 75%, transparent 76%);
+}
+.resize.left {left: 0; right: auto; transform: scaleX(-1); cursor: nesw-resize}
+.resize:hover::after, .resize:active::after {opacity: 1}
+/* Show only the corner under the pointer. The full drag area stays live. */
+html[data-garden] .resize::after {
+  width: 18px; height: 18px; bottom: 5px; right: 5px;
+  background: none; border: solid rgba(234, 255, 244, .86); border-width: 0 2.5px 2.5px 0;
+  border-bottom-right-radius: 100%; opacity: 0; pointer-events: none;
+}
+html[data-garden] .resize:hover::after {opacity: .88}
+html[data-garden] .resize:active::after {opacity: 1}
+/* On a short screen only the task content scrolls. Both grips remain usable. */
+html[data-garden] .day-overview {padding-bottom: 0}
+html[data-garden] .panel {padding-bottom: 30px}
+html.embed[data-garden] .panel {display: flex; flex-direction: column; max-height: min(calc(100vh - 8px), var(--panel-max-height, 640px))}
+html.embed[data-garden] :is(.header, .grip) {flex-shrink: 0}
+html.embed[data-garden] .garden-scroll {overflow-y: auto; min-height: 0}
 /* The page reports its requested width before AppKit can resize its viewport. */
-html.embed .panel{flex-shrink:0}
+html.embed .stage {justify-content: flex-start}
+html.embed .panel {flex-shrink: 0}
 .panel {background: var(--panel-surface)}
 :root[data-glass-background="on"] .face-disc {background: transparent}
 /* Inset so the edge stays visible where the native window clips the shadow. */
@@ -175,7 +202,7 @@ html.embed .panel{flex-shrink:0}
    screens of the app Forest. The sky dulls when time slips, so it is caught
    from the corner of the eye. */
 .day-overview {
-  --task: #8fb4c4;
+  --leaf: #c0ef99;
   --soft: rgba(24, 51, 41, .5);
   --quiet: #e6f1eb;
   --go: #8dbc50;
@@ -188,34 +215,41 @@ html.embed .panel{flex-shrink:0}
   display: flex;
   flex-direction: column;
   gap: var(--part);
-  padding: 12px 16px 24px;
+  padding: 12px 22px 20px;
   color: #ffffff;
 }
 .panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) {transition: none}
-.panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) .header {
+.panel:has(.clock-wrap[data-mode="day"]:not([hidden])) .header {
   height: 32px;
   padding-inline: 16px 12px;
 }
 html:is(.esc-warm, .esc-urgent) .panel:has(.day-overview:not([hidden]), .clock-wrap[data-mode="day"]:not([hidden])) {
   box-shadow: 0 20px 50px var(--shadow);
 }
-html[data-garden] {--sky-top: #47806d; --sky: #2f5c4c}
-html[data-garden][data-theme="dark"] {--sky-top: #2f4f40; --sky: #1f352b}
+html[data-garden] {--sky-top: #416f5d; --sky: #2f5c4c}
+html[data-garden][data-theme="dark"] {--sky-top: #254b3f; --sky: #132e27}
 html[data-garden][data-theme="dark"] .day-overview {--soft: rgba(255, 255, 255, .13)}
 html[data-garden="asking"][data-theme] {--sky-top: #62695a; --sky: #434a3d}
 html[data-garden="lost"][data-theme] {--sky-top: #5c4e3c; --sky: #3a3125}
 html[data-garden] .panel {
   --muted: #ffffff;
   --line: rgba(255, 255, 255, .3);
-  background: linear-gradient(var(--sky-top), var(--sky));
-  border-radius: 34px;
+  --gutter: clamp(12px, calc(var(--panel) * .055), 22px);
+  --handle: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: radial-gradient(ellipse at top left, #ffffff0f, transparent 60%),
+              linear-gradient(145deg, var(--sky-top), var(--sky) 92%);
+  border-radius: clamp(20px, calc(var(--panel) * .09), 30px);
+  corner-shape: superellipse(1.3);
 }
-html[data-garden][data-stage="mini"] .panel {border-radius: 26px}
+html[data-garden][data-short] .panel {--handle: clamp(12px, calc(var(--garden-height) * .05), 20px)}
 html[data-garden][data-glass-background="on"] .panel {
   background: linear-gradient(color-mix(in srgb, var(--sky-top) 88%, transparent), color-mix(in srgb, var(--sky) 88%, transparent));
 }
-html[data-garden] .panel::after {border-color: rgba(255, 255, 255, .28); box-shadow: none}
-html[data-garden] .grip::after {background: rgba(255, 255, 255, .45)}
+html[data-garden] .panel::after {border-color: #ffffff30; box-shadow: inset 0 1px 0 #ffffff12; corner-shape: inherit}
+html[data-garden] .grip {height: var(--handle)}
+html[data-garden] .grip::after {width: 32px; height: 3px; background: #ffffff4f}
 html[data-garden] #modeSelect {background-color: rgba(24, 51, 41, .5); color: #ffffff}
 html[data-garden] #modeSelect option {color: #17181a; background: #ffffff}
 html[data-garden] .editor {--muted: #555961; --line: #d5d8dd}
@@ -223,12 +257,62 @@ html[data-garden][data-theme="dark"] .editor {--muted: #b1b6bf; --line: #474a52}
 
 .day-overview[hidden] {display: none}
 .day-overview > * {margin-block: 0; flex: none}
-/* Long names take more lines; none is cut short. */
-.garden-doing strong, .garden-doing p, .garden-left p {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; overflow-wrap: anywhere}
-.garden-doing :is(strong, p)[hidden], .garden-left p[hidden] {display: none}
-.garden-doing strong {font-size: 25px; font-weight: 700; line-height: 1.2}
-.garden-doing p, .garden-left p {margin: 4px 0 0; color: var(--quiet); font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums}
-.garden-face {position: relative; width: 78%; margin-inline: auto; aspect-ratio: 1}
+/* Keep the clock separate from the planned task, even when a warning appears. */
+.garden-clock, #gardenMenuButton {display: none}
+.panel-menu {display: contents}
+html[data-garden] .panel .header {display: flex; height: 30px; padding-inline: var(--gutter)}
+html[data-garden] .panel:has(.is-adding) .controls {visibility: hidden}
+html[data-garden] .date-line {align-items: center; gap: 8px}
+html[data-garden] .garden-clock {display: block; color: #c0ef99}
+html[data-garden] .date {font-size: 16px; font-weight: 500; color: #d6e4de}
+html[data-garden] .clock-time {order: 0; color: white; font-size: 21px; font-weight: 600; white-space: nowrap}
+html[data-garden] .controls {gap: 5px}
+html[data-garden] #gardenMenuButton {
+  display: grid; place-items: center; padding: 0; width: 26px; height: 26px;
+  background: #ffffff15; border-radius: 50%; box-shadow: inset 0 0 0 1px #ffffff12;
+}
+html[data-garden] #gardenMenuButton::after {
+  content: ""; width: 3px; height: 3px; border-radius: 50%;
+  background: currentColor; box-shadow: -4.6px 0, 4.6px 0;
+}
+/* End break occupies toolbar space so the task and break share one layout. */
+html:not([data-garden]) #endBreak, #endBreak[hidden] {display: none}
+#endBreak {
+  display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  background: #ffffff1c; color: white; border: 1px solid #ffffff24; border-radius: 999px;
+  box-shadow: inset 0 1px 0 #ffffff0a; font-size: 12px; font-weight: 550; white-space: nowrap; cursor: pointer;
+}
+#endBreak svg {width: 10px; height: 10px; flex: none}
+#endBreak:focus-visible {outline: 2px solid white; outline-offset: 2px}
+html[data-garden] :is(#endBreak, #gardenMenuButton):hover {background-color: #ffffff30}
+html[data-garden] .panel-menu {
+  display: none; position: absolute; top: calc(var(--handle) + 30px); right: 10px; z-index: 120;
+  width: min(225px, 100% - 20px); padding: 7px; gap: 4px;
+  background: #183429; border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 8px 24px #11251c55;
+}
+html[data-garden] #gardenMenuButton[aria-expanded="true"] + .panel-menu {display: grid}
+html[data-garden] .panel-menu :is(button, select) {
+  width: 100%; min-width: 0; height: auto; min-height: 32px; padding: 6px 9px;
+  font-size: 13px; font-weight: 550; letter-spacing: normal; text-align: left;
+  border: 0; background: transparent; color: #fff; border-radius: 7px; cursor: pointer;
+}
+html[data-garden] .panel-menu :is(button, select):hover {background: #ffffff1c}
+html:not([data-garden]) #gardenAnswers {display: none}
+.garden-doing, .garden-next, .garden-hours {padding-top: var(--part)}
+.garden-next, .garden-hours {border-top: 1px solid #ffffff21}
+.garden-label {display: flex; align-items: center; gap: 5px; color: var(--leaf); font-size: 12px; font-weight: 500}
+.garden-label::before {content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor}
+.garden-next .garden-label {color: #c3d9cd}
+.garden-next .garden-label::before {background: transparent; box-shadow: inset 0 0 0 1.5px currentColor}
+.garden-doing strong, .garden-next strong {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; overflow-wrap: anywhere; margin-top: 7px}
+.garden-doing strong {font-size: 30px; font-weight: 650; line-height: 1.14; letter-spacing: -.025em}
+.garden-next strong {font-size: 19px; font-weight: 500; line-height: 1.28; letter-spacing: -.015em; color: var(--quiet)}
+#gardenTimer {margin: 8px 0 0; font-size: 18px; font-weight: 550; letter-spacing: -.015em; line-height: 1.35; font-variant-numeric: tabular-nums; color: var(--leaf)}
+.garden-status {overflow-wrap: anywhere; font-size: 15px; line-height: 1.35}
+.garden-status:empty {display: none}
+.garden-scene {position: relative}
+.garden-face {position: relative; width: min(77%, 350px); margin-inline: auto; aspect-ratio: 1}
 .face-dial {position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible}
 .face-dial circle {fill: none; stroke: rgba(12, 32, 24, .45); stroke-width: 14}
 .face-dial #faceLeft {stroke: var(--left)}
@@ -237,7 +321,7 @@ html[data-garden][data-theme="dark"] .editor {--muted: #b1b6bf; --line: #474a52}
 .face-dial .crumb {fill: var(--left); stroke: none}
 /* The sky inside the ring has the light of the hour outside. */
 .face-sky {position: absolute; inset: 7%; border-radius: 50%; overflow: hidden; background: linear-gradient(var(--sky-high), var(--sky-low)); transition: filter .8s ease}
-.face-sky .light {position: absolute; width: 17%; height: 17%; border-radius: 50%; background: #fffaf0; transform: translate(-50%, -50%)}
+.face-sky .light {position: absolute; left: var(--light-x); top: var(--light-y); width: 17%; height: 17%; border-radius: 50%; background: #fffaf0; transform: translate(-50%, -50%)}
 .face-sky[data-moon] .light {background: #dbe3ee; box-shadow: inset -.3em -.1em 0 #aab6c6}
 .face-sky .stars {position: absolute; left: 0; top: 0; width: 2px; height: 2px; border-radius: 50%; opacity: var(--night)}
 html[data-garden="lost"] .face-sky {filter: saturate(.35) brightness(.8)}
@@ -252,7 +336,6 @@ html[data-hurry="task"] :is(#faceLeft, #faceKnob), html[data-hurry="day"] .hours
 html[data-garden="asking"] .day-overview {--left: #ffc800}
 html[data-garden="lost"] .day-overview {--left: #ff4b4b}
 .garden-land {position: absolute; left: 16%; top: 13%; width: 68%}
-.garden-left strong {display: block; font-size: 21px; font-weight: 700; line-height: 1.25}
 .garden-note { font-size: 14px; font-weight: 600}
 .garden-note[hidden] {display: none}
 .garden-land {aspect-ratio: 1}
@@ -343,7 +426,7 @@ html[data-garden="lost"] .day-overview {--left: #ff4b4b}
 .add-told .garden-answers {margin-top: 8px}
 .garden-hours[hidden] {display: none}
 .garden-hours p {display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 8px; color: var(--quiet); font-size: 13px; font-variant-numeric: tabular-nums}
-.garden-hours strong {color: #ffffff; font-size: 16px; font-weight: 650}
+.garden-hours strong {color: #ffffff; font-size: 16px; font-weight: 600}
 /* One block for each hour of the day. Gone, it is a crumb; now, it drains. */
 .hours-row {display: flex; align-items: flex-end; gap: 3px; height: 26px}
 .hours-row i {position: relative; flex: 1; height: 100%; border-radius: 4px; background: #ffffff; overflow: hidden}
@@ -358,53 +441,299 @@ html[data-garden="lost"] .day-overview {--left: #ff4b4b}
 .garden-add {
   position: absolute;
   /* In the free corner beside the ring, at the edge of the text. */
-  right: -14.1%;
+  right: 0;
   bottom: 0;
   width: 36px;
   height: 36px;
   border: 0;
   border-radius: 50%;
-  background: var(--go);
+  background: #c0ed98;
+  box-shadow: inset 0 1px 1px #ffffff75, 0 1px 4px #0b191a36;
   cursor: pointer;
 }
 .garden-add::before, .garden-add::after {
   content: "";
   position: absolute;
   left: 10px;
-  top: 16px;
+  top: 16.5px;
   width: 16px;
-  height: 4px;
+  height: 3px;
   border-radius: 2px;
   background: var(--go-ink);
 }
 .garden-add::after {transform: rotate(90deg)}
 
-:is([data-stage="compact"], [data-stage="slim"]) .day-overview {padding-inline: 12px}
+.day-overview:not(.is-adding) {padding-inline: var(--gutter); padding-top: 6px}
 [data-stage="compact"] .garden-doing strong, [data-stage="slim"] .garden-doing strong {font-size: 21px}
-/* Narrow, the controls give way so the time of day is never cut. */
-html[data-garden][data-stage="compact"] .header {padding-inline: 12px 8px}
-html[data-garden][data-stage="compact"] #modeSelect {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 68px;
-  padding: 0 0 0 8px;
-  background: rgba(24, 51, 41, .5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 7px center;
-}
-html[data-garden][data-stage="compact"] .chip {padding-inline: 7px}
-html[data-garden][data-stage="compact"] .more {width: 22px; padding: 0}
+html[data-garden]:not([data-stage="full"]) .garden-clock {display: none}
+html[data-garden][data-stage="slim"] .clock-time {font-size: 18px}
+html[data-garden][data-stage="slim"] .date {font-size: 14px}
+html[data-garden][data-stage="slim"] .date-line {gap: 5px}
+html[data-garden][data-stage="compact"] .clock-time {font-size: 15px}
+html[data-garden][data-stage="compact"] .date {font-size: 12px}
+html[data-garden]:is([data-stage="mini"], [data-stage="compact"]) .date-line {gap: 4px}
+html[data-garden]:is([data-stage="mini"], [data-stage="compact"]) #gardenMenuButton {width: 22px; height: 22px}
+:is([data-stage="mini"], [data-stage="compact"]) #endBreak {height: 22px; padding-inline: 6px; gap: 3px; font-size: 10.5px}
+[data-stage="mini"] #endBreak {padding-inline: 5px}
+:is([data-stage="compact"], [data-stage="slim"]) .garden-next strong {font-size: 16px}
 [data-stage="compact"] .garden-hours p {white-space: nowrap; font-size: 12px}
 [data-stage="compact"] .garden-hours strong {font-size: 14px}
 /* Small, it still says what is on, how much is left and what comes next. */
-[data-stage="mini"] .day-overview {--part: 12px; padding: 0 12px 16px}
-[data-stage="mini"] :is(.garden-now, .garden-add, .garden-note, .garden-lost, .garden-hours p, .hours-labels) {display: none}
+[data-stage="mini"] .day-overview {--part: 12px; padding-bottom: 16px}
+[data-stage="mini"] :is(.garden-note, .hours-labels) {display: none}
+[data-stage="mini"] .garden-hours p {font-size: 11px; gap: 4px; flex-wrap: wrap}
+[data-stage="mini"] .garden-hours strong {font-size: 12px}
+[data-stage="mini"] .garden-now {font-size: 10px; padding: 2px 5px; max-width: min(100px, 140%)}
+[data-stage="mini"] .garden-scene {margin-top: 12px}
 [data-stage="mini"] .hours-row {height: 16px; gap: 2px}
 [data-stage="mini"] .hours-row i {border-radius: 2px}
 [data-stage="mini"] .garden-doing strong {font-size: 15px}
-[data-stage="mini"] .garden-left strong {font-size: 14.5px}
-[data-stage="mini"] :is(.garden-doing, .garden-left) p {font-size: 12px}
-[data-stage="mini"] .garden-face {width: 84%}
+[data-stage="mini"] .garden-next strong {font-size: 14px}
+[data-stage="mini"] #gardenTimer {font-size: 13px}
+[data-stage="mini"] .garden-add {transform: scale(.8); transform-origin: bottom right}
+html[data-garden][data-stage="mini"] .date {font-size: 11px}
+html[data-garden][data-stage="mini"] .clock-time {font-size: 13px}
+html[data-garden][data-tight] .panel .header {padding-inline: 10px 7px}
+html[data-garden][data-tight] .controls {gap: 3px}
+html[data-garden][data-tight] .clock-time {font-size: 12px}
+html[data-garden][data-tight] .date {font-size: 10px}
+[data-tight] #endBreak {width: 22px; padding: 0; justify-content: center}
+[data-tight] #endBreak span {display: none}
 [data-stage="mini"] .garden-answers {gap: 8px}
 [data-stage="mini"] .garden-answers button {height: 32px; padding: 0 4px; border-radius: 8px; font-size: 12px}
+/* In a short Garden the clock stays pinned and the middle scrolls. */
+html[data-garden] .panel:not(:has(.is-adding)) {height: var(--garden-height, auto)}
+html[data-garden] .panel-menu {max-height: calc(100% - var(--handle) - 38px); overflow-y: auto}
+html:not([data-garden]) .garden-size {display: none}
+[data-short] .garden-doing strong {font-size: 17px; margin-top: 4px}
+[data-short] #gardenTimer {font-size: 13px; margin-top: 4px; line-height: 1.2}
+[data-short] .garden-next strong {font-size: 14px; margin-top: 4px}
+[data-short] .garden-now {font-size: 10px; padding: 2px 5px; max-width: min(110px, 140%)}
+[data-short] .garden-add {transform: scale(.75); transform-origin: bottom right}
+[data-short] .garden-hours p {margin-bottom: 4px}
+[data-short] .garden-hours strong {font-size: 13px}
+[data-short] .hours-row {height: 14px}
+[data-short] .hours-labels {font-size: 11px}
+[data-short][data-stage="mini"] .garden-doing {padding-top: 3px}
+[data-short][data-stage="mini"] .garden-doing strong {font-size: 14px; margin-top: 2px}
+[data-short][data-stage="mini"] #gardenTimer {font-size: 12px; margin-top: 2px}
+/* Keep the add button at the same point between the resize handles. */
+html[data-short] .garden-scene {position: static}
+html[data-short] .garden-add {
+  bottom: 3px; right: calc(50% - 12px); transform: scale(.66);
+}
+[data-short] .garden-doing {order: -2}
+[data-short] .garden-next {order: -1}
+[data-short] .garden-answers:not(:empty) {gap: 5px}
+[data-short="wide"] #gardenResponses button {flex: 1 1 0; padding: 0 4px; height: 30px; font-size: 12px}
+[data-short] .garden-status {font-size: 13px}
+html[data-short] .day-overview:not(.is-adding, [hidden]) {
+  --part: clamp(4px, calc(var(--garden-height) * .04 - 7px), 10px);
+  gap: var(--part);
+}
+html[data-short="wide"] .day-overview:not(.is-adding, [hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(40%, calc(var(--panel) - 165px), calc(var(--garden-height) * .4), 260px);
+  grid-template-rows: auto 1fr;
+  align-items: start; padding-top: var(--part);
+}
+[data-short="wide"] .day-overview > * {grid-column: 1 / -1}
+[data-short="wide"] .day-overview .garden-doing {grid-column: 1; border: 0; padding: 0}
+[data-short="wide"] .day-overview .garden-next {grid-column: 1}
+/* Extra height moves the garden below the two titles. Only then can it
+   grow towards the centre without covering either title. */
+[data-short="wide"] .day-overview .garden-scene {
+  grid-column: 2; grid-row: 1 / 3; align-self: center;
+  margin-top: clamp(0px, calc((var(--garden-height) - 380px) * .78), 166px);
+}
+[data-short="wide"] .garden-face {
+  --extra: clamp(0px, calc(var(--garden-height) - 590px), 100px);
+  width: min(calc(100% + var(--extra)), calc(var(--panel) - 36px));
+  margin-left: max(calc(-2.7 * var(--extra)), calc((100% - var(--panel) + 24px - var(--extra)) / 2));
+}
+[data-short="wide"] .garden-doing strong {-webkit-line-clamp: 3}
+[data-short="wide"] .garden-next strong {-webkit-line-clamp: 2}
+[data-short="wide"] .garden-now {max-width: min(110px, calc(var(--panel) - 158px)); overflow-wrap: anywhere}
+/* Leave room for the extra warning text and actions. */
+html[data-short="wide"]:not([data-glance]) .day-overview:not(.is-adding, [hidden]) {
+  --part: clamp(5px, calc(var(--garden-height) * .08 - 14px), 18px);
+}
+html[data-short="wide"][data-garden]:not([data-garden="calm"]) .day-overview:not(.is-adding, [hidden]) {--part: 6px}
+html[data-short="wide"]:not([data-low]) .garden-doing strong {font-size: clamp(17px, calc(var(--panel) * .06), 24px)}
+html[data-short="wide"]:not([data-low]) #gardenTimer {font-size: clamp(13px, calc(var(--panel) * .046), 18px)}
+html[data-short="wide"]:not([data-low]) .garden-next strong {font-size: clamp(14px, calc(var(--panel) * .047), 18px)}
+html[data-short="wide"][data-low]:not([data-glance]) .garden-doing strong {-webkit-line-clamp: 2}
+
+/* Stack the ring between the two tasks when there is enough room. */
+html[data-tall] .day-overview:not(.is-adding, [hidden]) {display: flex; align-items: stretch; gap: 14px}
+html[data-tall] .day-overview .garden-scene {align-self: stretch; margin: 0; order: -1}
+html[data-tall] .garden-face {margin-inline: auto; width: min(78%, calc(var(--garden-height) - 390px), 320px)}
+html[data-tall] .garden-next {order: 0}
+html[data-tall] .hours-row {height: 21px}
+html[data-tall] .garden-hours p {margin-bottom: 8px}
+html[data-tall]:is([data-garden="lost"], [data-garden="asking"]) .garden-face {
+  width: min(70%, calc(var(--garden-height) - 450px), 300px);
+}
+html[data-tall]:is([data-garden="lost"], [data-garden="asking"]) .day-overview:not(.is-adding, [hidden]) {gap: 8px}
+
+html[data-garden][data-glance] .panel .header {padding-right: 9px}
+html[data-glance] .day-overview:not(.is-adding, [hidden]) {row-gap: 6px; padding-top: 5px}
+html[data-glance] .garden-doing {padding-top: 0}
+html[data-glance] .garden-doing .garden-label {display: none}
+html[data-glance] .garden-doing strong {margin: 0; font-size: 17px}
+html[data-glance] #gardenTimer {font-size: 13px; margin-top: 3px}
+html[data-glance] .garden-next {display: flex; align-items: baseline; gap: 5px; padding-top: 4px; min-width: 0}
+html[data-glance] .garden-next .garden-label {font-size: 11px; flex: none}
+html[data-glance] .garden-next .garden-label::before {display: none}
+html[data-glance] .garden-next strong {margin: 0; font-size: 12px; font-weight: 550; min-width: 0}
+html[data-glance] .garden-next strong, html[data-glance] .garden-doing strong {-webkit-line-clamp: 1}
+html[data-glance]:not([data-complete]) .garden-doing:has(#gardenTimer[hidden]) {padding-bottom: 16px}
+html[data-glance][data-short="wide"] .garden-scene {margin-top: 6px}
+html[data-glance] .garden-now {font-size: 9px; padding: 1px 3px}
+html[data-glance] .garden-hours {margin-top: 6px}
+/* After the last plan and the end of the day, the whole remaining area belongs
+   to the garden. The size queries use the visible card, including at high zoom. */
+.garden-summary, .garden-add > *, .night-stars {display: none}
+.garden-viewport {display: contents}
+html[data-complete] .panel:not(:has(.is-adding, .add-told:not([hidden]), .garden-note:not([hidden]))) {
+  container: day-end / size;
+  padding-bottom: 0;
+  border-radius: clamp(20px, calc(var(--panel) * .07), 30px);
+}
+html[data-complete]:not([data-short]) .panel:not(:has(.is-adding, .add-told:not([hidden]), .garden-note:not([hidden]))) {
+  height: clamp(320px, calc(var(--panel) + 240px), 620px);
+}
+html[data-complete][data-theme="dark"]:not([data-glass-background="on"]) .panel {
+  background: radial-gradient(ellipse at 50% 30%, #4b796331, transparent 67%),
+              linear-gradient(152deg, #284d40, #19382f 69%, #15312a);
+}
+@container day-end (width > 0px) {
+  html[data-garden] .panel .grip {height: 11px}
+  html[data-garden] .panel .header {height: clamp(33px, calc(11.5cqh - 11px), 49px); padding-inline: clamp(14px, 5cqw, 24px)}
+  html[data-garden] .panel .garden-clock {display: block; width: 16px; height: 16px}
+  html[data-garden] .panel .date-line {gap: 6px}
+  #shortDate {font-size: clamp(13px, 3.3cqw, 15px)}
+  #clockTime {font-size: clamp(15px, 4cqw, 19px)}
+  html[data-complete] .panel #gardenMenuButton {width: 28px; height: 28px}
+  .panel #panelMenu {top: clamp(44px, 11.5cqh, 60px); max-height: calc(100% - 68px)}
+  .garden-scroll {flex: 1; min-height: 0}
+  #dayOverview {
+    --space: clamp(9px, 2.5cqh, 18px);
+    display: grid; height: 100%; padding: var(--space) clamp(14px, 5cqw, 24px) clamp(14px, 4cqh, 23px);
+    grid-template-areas: "copy" "scene" "strip" "action";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr); gap: var(--space);
+  }
+  #dayOverview .garden-doing {grid-area: copy; align-self: center; padding: 0; text-align: center}
+  #dayOverview .garden-label, #dayOverview .garden-next, #dayOverview .face-dial {display: none}
+  #gardenDoing {
+    display: block; overflow: visible; margin: 0; font-size: clamp(21px, min(6.6cqw, 6.1cqh), 31px);
+    line-height: 1.16; font-weight: 650; letter-spacing: -.038em; text-wrap: balance;
+  }
+  .garden-summary {display: block; font-size: clamp(13px, 3.4cqw, 15px); color: #c0d6cb; letter-spacing: -.012em; margin: 4px 0 0; line-height: 1.32}
+  #dayOverview .garden-scene {display: contents}
+  .garden-viewport {grid-area: scene; align-self: stretch; display: grid; place-items: center; container-type: size}
+  #gardenFace {
+    width: min(100cqw, 100cqh, 330px); margin: 0; border-radius: 50%; background: #0c231dbd;
+    box-shadow: inset 0 0 0 1px #dafee508, 0 1px 0 #d9ffe009;
+  }
+  #faceSky {inset: 5.6%; box-shadow: inset 0 0 0 1px #dfedff10}
+  #faceSky[data-moon] {background: radial-gradient(ellipse at 55% 100%, #5e8686, #2e4c5a 34%, #182e42 62%, #101d30 88%)}
+  #faceSky[data-moon] .stars {display: none}
+  #faceSky[data-moon] .night-stars {display: block; width: 100%; height: 100%}
+  #faceSky[data-moon] .light {
+    left: 71.75%; top: 19.75%;
+    width: 15.5%; height: 15.5%; background: #fcf5d8;
+    box-shadow: inset -.23em 0 #e2dfcc, 0 0 18px #fff8cb56, 0 0 40px #badcf72e;
+  }
+  #gardenLand {width: 69%; top: 17%; left: 15.5%; filter: drop-shadow(0 6px 6px #050d1647)}
+  #gardenLand svg {filter: brightness(.76) saturate(.92)}
+  #gardenLand :is(.garden-tree, .garden-animal) {filter: brightness(.93)}
+  #gardenHours {grid-area: strip; align-self: center; min-width: 0; padding: 0; margin: 0; border: 0}
+  #gardenHours p {margin: 0; font-size: 14px; font-weight: 500; letter-spacing: -.02em}
+  #gardenHours strong {display: flex; align-items: center; gap: 5px; font-size: 13px; color: #c3eaa7; font-weight: 550; text-transform: capitalize}
+  #gardenHours strong::before {
+    content: ""; width: 15px; height: 15px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' stroke='%23c3eaa7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Ccircle cx='9' cy='9' r='7.4'/%3E%3Cpath d='m5.6 9 2.3 2.3 4.5-4.7'/%3E%3C/svg%3E");
+  }
+  #gardenHours .hours-row {height: 5px; margin: 8px 0 5px}
+  #gardenHours .hours-row i {height: 100%; background: #d3e7db60; border-radius: 5px}
+  #gardenHours .hours-labels {display: flex; margin: 0; font-size: 11px; color: #bbcdc5; letter-spacing: -.005em}
+  #gardenAdd {
+    color: #153523; position: static; transform: none; grid-area: action; place-self: center;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: auto; height: 37px; padding: 0 21px; border-radius: 24px; font-size: 14px; font-weight: 600; letter-spacing: -.02em;
+  }
+  #gardenAdd:hover {background: #cff5af}
+  #gardenAdd > * {display: block; pointer-events: none}
+  #gardenAdd::before, #gardenAdd::after {display: none}
+}
+@container day-end (height < 380px) {
+  html[data-garden] .panel .grip {height: 9px}
+  html[data-garden] .panel .header {height: 29px}
+  #dayOverview {--space: 8px; padding-bottom: 12px}
+  #gardenDoing {font-size: 20px}
+  .garden-summary {font-size: 12px; margin-top: 3px}
+  #gardenAdd {height: 32px; font-size: 13px; padding-inline: 16px}
+  #gardenHours p, #gardenHours strong {font-size: 12px}
+  #gardenHours .hours-row {margin: 5px 0 4px; height: 4px}
+}
+@container day-end (height < 303px) and (width >= 230px) {
+  #dayOverview {
+    grid-template-areas: "copy scene" "action scene" "strip strip";
+    grid-template-columns: minmax(0, 1fr) 40%; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+    --space: 7px; column-gap: 6px; padding-bottom: 14px;
+  }
+  #dayOverview .garden-doing {text-align: left; align-self: end}
+  #gardenDoing {font-size: clamp(17px, 5cqw, 22px)}
+  #gardenAdd {place-self: start; margin-bottom: 5px}
+}
+@container day-end (width < 292px) {
+  .garden-summary, html[data-garden] .panel .garden-clock {display: none}
+  html[data-complete] .panel #gardenMenuButton {width: 23px; height: 23px}
+  #dayOverview, html[data-garden] .panel .header {padding-inline: 12px}
+  #gardenHours p, #gardenHours strong {font-size: 12px}
+  #gardenHours .hours-row {gap: 2px}
+  #shortDate {font-size: 11px}
+  #clockTime {font-size: 13px}
+  #gardenDoing {font-size: 17px}
+}
+@container day-end (height < 250px) {
+  .garden-summary {display: none}
+}
+@container day-end (height < 219px) {
+  html[data-garden] .panel .header {height: 25px}
+  #dayOverview {
+    grid-template-areas: "copy scene" "action scene" "strip strip";
+    grid-template-columns: minmax(0, 1fr) 36%; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+    --space: 4px; column-gap: 4px; padding-bottom: 13px;
+  }
+  #dayOverview .garden-doing {text-align: left; align-self: end}
+  #gardenDoing {font-size: clamp(16px, 5.6cqw, 20px)}
+  #gardenHours {padding: 0 17px}
+  #gardenHours p {display: none}
+  #gardenHours .hours-labels {font-size: 10px}
+  #gardenHours .hours-row {margin: 1px 0 3px; gap: 2px; height: 3px}
+  #gardenAdd {font-size: 12px; height: 29px; padding-inline: 12px; gap: 4px; place-self: start; margin: 0}
+}
+@container day-end (width < 230px) and (height < 260px) and ((width < 210px) or (height >= 219px)) {
+  #gardenHours {display: none}
+  #dayOverview {grid-template-areas: "copy" "scene" "action"; grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr) auto}
+}
+@container day-end (width < 210px) and (height < 260px) {
+  #dayOverview {--space: 3px}
+  #dayOverview .garden-doing {align-self: center; text-align: center}
+  #shortDate {font-size: 10px}
+  #clockTime {font-size: 12px}
+  html[data-garden] .panel .header {height: 24px}
+  #gardenDoing {font-size: 15px}
+  #gardenAdd {place-self: center; height: 25px; width: 25px; padding: 0; margin: 0}
+  #gardenAdd span {display: none}
+}
+@container day-end (width < 190px) {
+  #gardenAdd {width: 27px; height: 27px; padding: 0}
+  #gardenAdd span {display: none}
+}
 @media (prefers-contrast: more) {
   .day-overview {--quiet: #ffffff; --soft: rgba(0, 0, 0, .35)}
 }
@@ -414,35 +743,72 @@ html[data-garden][data-stage="compact"] .more {width: 22px; padding: 0}
 <div class="stage"><main class="panel">
   <div class="grip"></div>
   <header class="header">
-    <div class="date-line"><span class="date" id="shortDate"></span><span class="clock-time" id="clockTime" hidden></span></div>
+    <div class="date-line">
+      <svg class="garden-clock" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2.5"/></svg>
+      <span class="date" id="shortDate"></span><span class="clock-time" id="clockTime" hidden></span></div>
     <div class="controls">
-      <select id="modeSelect" aria-label="Panel view">
-        <option value="garden">Garden</option>
-        <option value="timer">Task timer</option>
-        <option value="day">Clock</option>
-      </select>
-      <button class="chip" id="themeButton" title="Switch light and dark">Dark</button>
-      <button class="more" id="timeMapButton" title="Open your time map" aria-label="Open time map">···</button>
+      <button type="button" id="endBreak" aria-label="End break" title="End break" hidden><svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1.8a1 1 0 0 1 1.5-.85l7 4.2a1 1 0 0 1 0 1.7l-7 4.2A1 1 0 0 1 2 10.2z"/></svg><span>End break</span></button>
+      <button type="button" class="more" id="gardenMenuButton" aria-label="Panel options" aria-expanded="false" aria-controls="panelMenu"></button>
+      <div class="panel-menu" id="panelMenu">
+        <button type="button" class="garden-size" id="makeSquare">Make square</button>
+        <button type="button" class="garden-size" id="fitHeight">Fit content</button>
+        <div id="gardenAnswers"></div>
+        <select id="modeSelect" aria-label="Panel view">
+          <option value="garden">Garden</option>
+          <option value="timer">Task timer</option>
+          <option value="day">Clock</option>
+        </select>
+        <button class="chip" id="themeButton" title="Switch light and dark">Dark</button>
+        <button class="more" id="timeMapButton" title="Open your time map" aria-label="Open time map">···</button>
+      </div>
     </div>
   </header>
+  <div class="garden-scroll">
   <section class="day-overview" id="dayOverview" aria-label="Today's time">
-    <div class="garden-doing"><strong id="gardenDoing"></strong><p id="gardenSince"></p></div>
-    <div class="garden-face" id="gardenFace">
-      <svg class="face-dial" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="92" pathLength="100"/>
-        <circle id="faceLeft" cx="100" cy="100" r="92" pathLength="100" transform="matrix(0 -1 -1 0 200 200)"/>
-        <circle class="knob" id="faceKnob" cx="100" cy="8" r="11"/>
-      </svg>
-      <div class="face-sky" id="faceSky" aria-hidden="true"><i class="stars"></i><i class="light"></i></div>
-      <div class="garden-land" id="gardenLand" role="img">
-        <svg id="gardenGround" viewBox="0 0 200 200" aria-hidden="true"></svg>
-        <div id="gardenTrees" aria-hidden="true"></div>
-        <button type="button" class="garden-now" id="gardenNow" hidden></button>
-      </div>
-      <button type="button" class="garden-add" id="gardenAdd" title="Add a task" aria-label="Add a task"></button>
+    <div class="garden-doing">
+      <span class="garden-label">Current task</span>
+      <strong id="gardenDoing"></strong>
+      <p id="gardenTimer" role="timer"></p>
+      <p class="garden-summary">Nothing else scheduled today.</p>
     </div>
-    <div class="garden-left"><strong id="gardenTimer"></strong><p id="gardenSmall"></p></div>
-    <div class="garden-answers" id="gardenAnswers"></div>
+    <div class="garden-scene">
+      <div class="garden-viewport">
+        <div class="garden-face" id="gardenFace">
+          <svg class="face-dial" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="92" pathLength="100"/>
+            <circle id="faceLeft" cx="100" cy="100" r="92" pathLength="100" transform="matrix(0 -1 -1 0 200 200)"/>
+            <circle class="knob" id="faceKnob" cx="100" cy="8" r="11"/>
+          </svg>
+          <div class="face-sky" id="faceSky" aria-hidden="true">
+            <i class="stars"></i><i class="light"></i>
+            <svg class="night-stars" viewBox="0 0 200 200" fill="#e5ebf8">
+              <path fill="#fff9de" d="M54 49l.9 3.3L58 53l-3.1.7L54 57l-.9-3.3L50 53l3.1-.7zM103 19l.7 2.3 2.3.7-2.3.7L103 25l-.7-2.3L100 22l2.3-.7z"/>
+              <circle cx="20" cy="71" r="1"/><circle cx="33" cy="43" r="1.3"/><circle cx="46" cy="51" r=".8"/>
+              <circle cx="65" cy="23" r="1.1"/><circle cx="93" cy="14" r="1.2"/><circle cx="112" cy="27" r="1.3"/>
+              <circle cx="81" cy="39" r=".9"/><circle cx="68" cy="48" r=".6"/><circle cx="121" cy="41" r=".6"/>
+              <circle cx="173" cy="68" r=".7"/><circle cx="183" cy="88" r="1.1"/><circle cx="36" cy="79" r=".6"/>
+              <circle cx="15" cy="103" r=".9"/><circle cx="22" cy="120" r=".6"/><circle cx="170" cy="48" r=".65"/>
+              <circle cx="95" cy="33" r=".7"/><circle cx="46" cy="28" r=".6"/><circle cx="120" cy="13" r=".7"/>
+            </svg>
+          </div>
+          <div class="garden-land" id="gardenLand" role="img">
+            <svg id="gardenGround" viewBox="0 0 200 200" aria-hidden="true"></svg>
+            <div id="gardenTrees" aria-hidden="true"></div>
+            <button type="button" class="garden-now" id="gardenNow" hidden></button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="garden-add" id="gardenAdd" title="Add a task" aria-label="Add a task">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M2 9h14M9 2v14"/></svg>
+        <span>Add task</span>
+      </button>
+    </div>
+    <div class="garden-next">
+      <span class="garden-label">Next</span>
+      <strong id="gardenNext"></strong>
+    </div>
+    <div class="garden-status" id="gardenStatus" role="status"></div>
+    <div class="garden-answers" id="gardenResponses"></div>
     <div class="garden-apps" id="gardenApps" hidden>
       <strong>Which apps belong to this task?</strong>
       <p>Any other app will count as random.</p>
@@ -452,13 +818,14 @@ html[data-garden][data-stage="compact"] .more {width: 22px; padding: 0}
     <p class="garden-lost" id="gardenLost" hidden></p>
     <div class="add-told" id="addTold" role="status" hidden></div>
     <div class="garden-hours" id="gardenHours" role="img">
-      <p aria-hidden="true"><span></span><strong></strong></p>
+      <p aria-hidden="true"><span>Your day</span><strong></strong></p>
       <div class="hours-row" aria-hidden="true"></div>
       <div class="hours-labels" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
     <p class="garden-note" id="gardenNote" hidden></p>
     <form class="add-task" id="addTask" hidden></form>
   </section>
+  </div>
   <dl class="clock-context" id="clockContext" aria-label="Time remaining" hidden>
     <div>
       <dt>This hour</dt>
@@ -486,7 +853,8 @@ html[data-garden][data-stage="compact"] .more {width: 22px; padding: 0}
     </svg>
 <div class="clock-note" id="clockNote">Drag a ring to add time · click the clock for time map</div>
   </section>
-  <div class="resize" id="resizeGrip" title="Drag to resize"></div>
+  <div class="resize left" id="resizeLeft" title="Drag to resize · Double-click to toggle mini"></div>
+  <div class="resize" id="resizeGrip" title="Drag to resize · Double-click to toggle mini"></div>
   <div class="editor-shade" id="editorShade" hidden><form class="editor" id="editorForm"><div class="editor-head"><strong id="editorTitle">Add task</strong><button type="button" class="close" id="editorClose">×</button></div><label class="field"><span>Task</span><input id="taskName" maxlength="64" required placeholder="What are you doing?"></label><div class="field"><span>Emoji</span><div class="emoji-editor"><input class="emoji-input" id="taskEmoji" aria-label="Custom emoji" maxlength="16" placeholder="⚡"><button type="button" class="emoji-browse" id="browseEmoji" title="Open the macOS emoji picker">Browse…</button><div class="emoji-row" id="emojiRow"></div></div></div><div class="row"><label class="field"><span>Date</span><input id="taskDate" type="date" required></label><label class="field"><span>Starts</span><input id="taskStart" type="time" step="900" required></label></div><div class="row"><label class="field"><span>Duration</span><select id="taskDuration"></select></label><label class="field"><span>Ring</span><select id="taskLane"><option value="major">Main task</option><option value="subtask">Subtask</option></select></label></div><label class="field"><span>Repeat</span><select id="taskRepeat"><option value="none">Does not repeat</option><option value="weekly">Every week</option></select></label><div class="field"><span>Colour</span><div class="swatches" id="swatches"></div></div><label class="done-field" id="doneField" hidden><input type="checkbox" id="taskDone"><span>Done</span></label><div class="actions"><button type="button" class="delete" id="deleteTask">Delete</button><button type="button" class="cancel" id="cancelTask">Cancel</button><button class="save">Save</button></div></form></div>
 </main></div>
 <script src="story.js"></script>
@@ -517,10 +885,76 @@ let PANEL=380,SVGPX=460/PANEL;
 // through SVGPX to hold a constant on-screen size at any dial width.
 // Small sizes keep the day overview and give up the detailed timeline.
 const stageFor=p=>p<230?'mini':p<300?'compact':p<360?'slim':'full';
-function setPanel(px,persist){const next=Math.round(Math.min(720,Math.max(150,px)));if(next===PANEL&&!persist)return;PANEL=next;SVGPX=460/PANEL;document.documentElement.style.setProperty('--panel',PANEL+'px');document.documentElement.dataset.stage=stageFor(PANEL);buildStatic();render();if(persist)post('panelScale',{size:PANEL})}
-// The native window resize lands here: the user drags an edge like any Mac
-// window, Swift converts the frame to a width, and the page reflows to it.
-window.__tpSetPanel=(v,persist)=>setPanel(v,persist===true);
+// Zero means the content determines the height. Only Garden has a scrolling
+// body, so the dial views keep their natural proportions.
+let limits = window.TIMEPASS_LIMITS || {minWidth: 227, minHeight: 150, maxWidth: 540, maxHeight: 640, mini: 150};
+let mini = window.TIMEPASS_MINI === true;
+let savedWidth = Number(window.TIMEPASS_PANEL) || 380;
+let savedHeight = Number(window.TIMEPASS_GARDEN_HEIGHT) || 0;
+const widthWithinLimits = width => Math.min(limits.maxWidth, Math.max(limits.minWidth, Math.round(width)));
+const heightWithinLimits = height => height > 0 ? Math.min(limits.maxHeight, Math.max(limits.minHeight, Math.round(height))) : 0;
+function preferredSize() {
+  if (mini) return {width: limits.mini, height: limits.mini};
+  const width = widthWithinLimits(savedWidth), height = heightWithinLimits(savedHeight);
+  // A square stays square even when zoom makes the screen the tighter limit.
+  if (savedWidth === savedHeight) return {width: Math.min(width, height), height: Math.min(width, height)};
+  return {width, height};
+}
+let gardenHeight = preferredSize().height;
+function applyHeight() {
+  const root = document.documentElement;
+  root.style.setProperty('--garden-height', gardenHeight ? gardenHeight + 'px' : 'auto');
+  root.toggleAttribute('data-low', gardenHeight > 0 && gardenHeight < 285);
+  root.toggleAttribute('data-tall', PANEL >= 260 && gardenHeight >= 540);
+  root.toggleAttribute('data-tight', PANEL < 215);
+  root.toggleAttribute('data-glance', gardenHeight > 0 && gardenHeight < 235);
+  if (gardenHeight) {
+    root.dataset.short = PANEL >= 225 ? 'wide' : 'narrow';
+  } else delete root.dataset.short;
+}
+function setPanel(px, persist = false, fromLeft = false, height = gardenHeight) {
+  const adding = $('dayOverview').classList.contains('is-adding');
+  const next = mini && !adding && px === limits.mini ? limits.mini
+    : widthWithinLimits(adding ? Math.max(250, px) : px);
+  const nextHeight = heightWithinLimits(height);
+  const changed = next !== PANEL || nextHeight !== gardenHeight;
+  if (next !== PANEL) {
+    PANEL = next;
+    SVGPX = 460 / PANEL;
+    document.documentElement.style.setProperty('--panel', PANEL + 'px');
+    document.documentElement.dataset.stage = stageFor(PANEL);
+  }
+  if (changed) {
+    gardenHeight = nextHeight;
+    applyHeight();
+    render();
+  }
+  if (persist) {
+    smallPanel = 0; // An explicit resize supersedes the task form's temporary width.
+    if (!mini) {
+      savedWidth = PANEL;
+      savedHeight = gardenHeight;
+    }
+    post('panelScale', {size: PANEL, height: gardenHeight, mini});
+  }
+  // Report the final height even if the last live update already set this width.
+  // A left grip needs its anchor before ResizeObserver reports the same layout.
+  if (persist || (changed && (fromLeft || gardenHeight))) report(fromLeft, persist);
+}
+window.__tpSetPanel = (width, persist, height) => {
+  const requested = height === null ? (mini ? gardenHeight : savedHeight) : height;
+  mini = false;
+  setPanel(width, persist === true, false, $('dayOverview').hidden ? gardenHeight : requested);
+};
+// Refit on zoom or display changes without replacing the user's saved size.
+window.__tpSetLimits = (next, zoom) => {
+  window.TIMEPASS_ZOOM = zoom;
+  limits = next;
+  document.documentElement.style.setProperty('--panel-max-height', limits.maxHeight + 'px');
+  const preferred = preferredSize();
+  setPanel(smallPanel ? PANEL : preferred.width, false, false, preferred.height);
+  report();
+};
 document.documentElement.style.setProperty('--panel',PANEL+'px');
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 let theme = systemTheme.matches ? 'dark' : 'light';
@@ -572,28 +1006,25 @@ function atFiveMinuteCue(now, duringDay) {
   return visualCue && duringDay && !document.hidden &&
     now.getMinutes() % sproutMinutes === 0 && now.getSeconds() < 8;
 }
-const WARN_MINUTES = 10;
-
-// What the panel is counting down to right now: the end of the current task,
-// or, between tasks, the start of the next one (or the end of the day).
+// Only the current task or the gap before the next task owns the ring.
 function focusBlock(minute, list, current, next) {
-  const {start, end, before} = dayTiming(minute);
-  if (current) {
-    return {kind: 'task', from: current.start, to: current.start + current.duration, task: current, next};
-  }
-  const finished = list.filter(task => task.start + task.duration <= minute);
-  const previousEnd = finished.length ? Math.max(...finished.map(task => task.start + task.duration)) : -Infinity;
-  if (next) {
-    return {kind: 'free', from: Math.max(previousEnd, before ? 0 : start, next.start - 720), to: next.start, next};
-  }
-  if (before) return {kind: 'before', from: Math.max(previousEnd, 0, start - 720), to: start};
-  if (minute < end) return {kind: 'free', from: Math.max(previousEnd, start), to: end};
-  return {kind: 'ended'};
+  if (current) return {from: current.start, to: current.start + current.duration};
+  if (!next) return null;
+  const {start, before} = dayTiming(minute);
+  const previousEnd = list.reduce((last, task) => {
+    const end = task.start + task.duration;
+    return end <= minute ? Math.max(last, end) : last;
+  }, before ? 0 : start);
+  return {from: previousEnd, to: next.start};
 }
 
-const {herd, plantings, renderLand} = window.Garden, {placeName, readLog, sinceWhen} = window.Story;
-// Asked once for each task, and again whenever the user wants to change them.
-const askedLater = new Set();
+function remainingTime(minutes) {
+  const seconds = Math.max(1, Math.round(minutes * 60));
+  const whole = Math.ceil(seconds / 60);
+  return seconds < 60 ? `${seconds} sec` : whole < 60 ? `${whole} min` : durationLabel(whole);
+}
+
+const {herd, plantings, renderLand} = window.Garden, {placeName, readLog} = window.Story;
 let choosing = null, drawnChoices = '';
 function doneChoosing() {
   choosing = null;
@@ -604,7 +1035,7 @@ function renderApps(current, calm) {
   const task = activity?.task, box = $('gardenApps');
   const asks = calm && current && task?.name === current.name && task.choices.length > 0 && PANEL >= 230;
   if (choosing && (!asks || choosing !== task.name)) { choosing = null; setTimeout(doneChoosing); }
-  const open = asks && (choosing === task.name || (!task.chosen && !askedLater.has(task.name)));
+  const open = asks && choosing === task.name;
   box.hidden = !open;
   if (!open) { drawnChoices = ''; return false; }
   // Drawn once, so a tick or a new reading does not undo what was just picked.
@@ -636,18 +1067,21 @@ function renderApps(current, calm) {
     post('taskApps', {task: task.name, keys});
     doneChoosing();
   };
-  $('appsLater').onclick = () => { askedLater.add(task.name); doneChoosing(); };
+  $('appsLater').onclick = doneChoosing;
   return true;
 }
 
 let drawnAnswers = '';
 // The first answer is the main one. Rebuilt only when the choice changes, so a
 // tick never takes a button away from under the pointer.
-function renderAnswers(answers) {
-  const key = answers.map(([label, , id]) => label + (id || '')).join('|');
+function renderAnswers(answers, responding) {
+  const key = responding + ':' + answers.map(([label, , id]) => label + (id || '')).join('|');
   if (key === drawnAnswers) return;
   drawnAnswers = key;
-  $('gardenAnswers').replaceChildren(...answers.map(([label, act, , soft], index) => {
+  // Urgent responses stay on the panel. Routine task actions live in the menu.
+  const target = $(responding ? 'gardenResponses' : 'gardenAnswers');
+  $(responding ? 'gardenAnswers' : 'gardenResponses').replaceChildren();
+  target.replaceChildren(...answers.map(([label, act, , soft], index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
@@ -675,6 +1109,8 @@ const wholeMinutes = seconds => Math.floor((seconds || 0) / 60);
 function say(big, small) {
   said = {big, small, until: Date.now() + SAID_FOR_MS};
 }
+// Same ten-minute duration as SlipAnswer.breakLength in the Mac host.
+const breakMinutes = 10;
 function answerSlip(answer, plan) {
   const place = placeName(activity?.distractedBy || '');
   if (answer === 'work') {
@@ -682,13 +1118,13 @@ function answerSlip(answer, plan) {
     say(`${place} counts as work`, kept ? `for ${plan.name}, from now on` : plan ? `as ${plan.name}, just this once` : 'for the next hour');
   }
   // The app's next reading replaces this; the panel need not wait for it.
-  activity = {...activity, distractedFor: 0, warning: 0, breakUntil: answer === 'break' ? Date.now() + 600000 : null};
+  activity = {...activity, distractedFor: 0, warning: 0, breakUntil: answer === 'break' ? Date.now() + breakMinutes * 60000 : null};
   post('slipAnswer', {answer});
   render();
 }
-function finish(task, next) {
+function finish(task) {
   setDone(task, true);
-  say(`${task.name} is done`, next ? `Next is ${next.name} at ${fmt(next.start)}` : 'Nothing else is planned');
+  say(`${task.name} is done`, '');
   save();
   render();
 }
@@ -707,9 +1143,9 @@ function timeWords(minutes) {
 let faceAt = null;
 // The stretch from one planned thing to the next, emptying towards its end.
 function renderFace(minute, block) {
-  const long = block.to - block.from, left = block.kind === 'ended' ? 0 : clamp((block.to - minute) / long, 0, 1);
+  const left = block ? clamp((block.to - minute) / (block.to - block.from), 0, 1) : 0;
   $('faceLeft').setAttribute('stroke-dasharray', `${left > .985 ? 101 : left * 100} 100`);
-  $('faceLeft').hidden = left === 0;
+  $('faceLeft').toggleAttribute('hidden', left === 0);
   $('faceKnob').style.display = left === 0 ? 'none' : '';
   $('faceKnob').style.transform = `rotate(${-360 * left}deg)`;
   // Each minute that goes drops off the ring.
@@ -744,15 +1180,13 @@ function renderSky(minute, dayEnd) {
   sky.toggleAttribute('data-moon', moon);
   $('gardenLand').style.setProperty('--daylight', a[3] * (1 - t) + b[3] * t);
   const [stars, light] = sky.children;
-  Object.assign(light.style, {left: `${50 - 37 * Math.cos(Math.PI * way)}%`, top: `${46 - 33 * Math.sin(Math.PI * way)}%`, fontSize: `${wide * .1}px`});
+  light.style.setProperty('--light-x', `${50 - 37 * Math.cos(Math.PI * way)}%`);
+  light.style.setProperty('--light-y', `${46 - 33 * Math.sin(Math.PI * way)}%`);
+  light.style.fontSize = `${wide * .1}px`;
   stars.style.boxShadow = [[22, 28], [38, 13], [57, 20], [71, 10], [80, 34], [12, 45], [47, 31], [88, 50]].map(([x, y]) => `${x * wide / 100}px ${y * wide / 100}px 0 #dbe3ee`).join();
 }
 
-// How much fits in the time left, for someone who does not feel its size.
-const worth = minutes => minutes >= 75 ? 'Enough for one long task. ' : minutes > 25 ? 'Enough for one short task. '
-  : minutes > 10 ? 'Too short to start something big. ' : 'Wrap up now. ';
-
-function renderHours(minute, {start, end, before, ended}, repeats) {
+function renderHours(minute, {start, end, before, ended}) {
   const hours = $('gardenHours'), [heading, row, labels] = hours.children, count = Math.max(1, Math.ceil((end - start) / 60));
   while (row.children.length > count) row.lastElementChild.remove();
   while (row.children.length < count) row.append(document.createElement('i'));
@@ -764,14 +1198,14 @@ function renderHours(minute, {start, end, before, ended}, repeats) {
     if (block.dataset.hour !== state) { block.dataset.hour = state; block.replaceChildren(...(state === 'now' ? [document.createElement('b')] : [])); }
     if (state === 'now') block.firstElementChild.style.height = `${(to - minute) / (to - from) * 100}%`;
   });
-  const last = !before && !ended && end - minute <= 60;
-  heading.firstElementChild.textContent = last ? 'Last hour' : 'Your day';
-  heading.lastElementChild.textContent = before ? 'not started' : ended ? 'done' : repeats ? '' : `${timeWords(end - minute).toLowerCase()} left`;
-  hours.setAttribute('aria-label', `Your day: ${before ? 'not started' : ended ? 'done' : `${timeWords(end - minute).toLowerCase()} left`}`);
-  labels.children[0].textContent = now >= 0 && now < 3 ? '' : fmt(start);
+  const formatHour = value => ended ? fmt(value).replace(/(am|pm)$/, (_, period) => ' ' + period.toUpperCase()) : fmt(value);
+  const remaining = before ? 'not started' : ended ? 'done' : `${durationLabel(Math.ceil(end - minute))} left`;
+  heading.lastElementChild.textContent = remaining;
+  hours.setAttribute('aria-label', `Your day: ${remaining}`);
+  labels.children[0].textContent = now >= 0 && now < 3 ? '' : formatHour(start);
   labels.children[1].textContent = now >= 0 ? 'now' : '';
   labels.children[1].style.left = `${clamp((now + .5) / count * 100, 6, 94)}%`;
-  labels.children[2].textContent = now >= count - 4 && now >= 0 ? '' : fmt(end);
+  labels.children[2].textContent = now >= count - 4 && now >= 0 ? '' : formatHour(end);
 }
 
 // Where the time of a dead plant went.
@@ -792,30 +1226,23 @@ function plantWords(thing, mood) {
   return [`Lost to ${places[0] || 'other apps'}`, `The ${thing.flower ? 'flower' : 'tree'} of ${thing.name} died. Its time went to ${places.slice(0, 2).join(' and ') || 'other apps'}.`];
 }
 
-function renderDayOverview(now, minute, list, unfinished, current, next) {
+function renderDayOverview(now, minute, list, current, next, rest) {
   const {start, end, before, ended} = dayTiming(minute);
-  const block = focusBlock(minute, list, current, next);
-  const left = block.kind === 'ended' ? 0 : block.to - minute;
+  const block = rest ? {from: rest.start, to: rest.start + rest.duration} : focusBlock(minute, list, current, next);
+  const compact = document.documentElement.hasAttribute('data-glance');
+  const gapLabel = compact && PANEL < 320 ? 'until next' : 'until next task';
+  const timer = block ? `${remainingTime(block.to - minute)} ${rest || current ? 'left' : gapLabel}` : '';
   const things = plantings({minute, list, past: pastPlants, current, slots: activity?.slots, isDone});
   things.forEach(thing => { thing.label = `${thing.name}, ${fmt(thing.start)} to ${fmt(thing.end)}${thing.dead ? ', lost' : ''}`; });
   const off = wholeMinutes(activity?.distractedFor);
-  const breakLeft = activity?.breakUntil ? (activity.breakUntil - now) / 60000 : 0;
   if (said && now > said.until) said = null;
 
   const place = placeName(activity?.distractedBy || ''), on = activity?.now;
-  const then = next ? `Next, at ${fmt(next.start)}: ${next.name}` : 'Nothing else is planned today';
-  let mood = 'calm', answers = [];
-  // What you are doing, since when, and how long is left.
-  let doing = current ? current.name : on ? placeName(on.name) : activity?.paused ? 'Saving is paused' : 'No task now';
-  const from = on ? sinceWhen(dayLog, on.name) : null;
-  let since = current ? (on ? `On ${placeName(on.name)}${from === null ? '' : ` since ${fmt(Math.floor(from))}`}` : `Since ${fmt(current.start)}`)
-    : from !== null ? `Since ${fmt(Math.floor(from))}` : on ? 'Just started' : '';
-  let timer = `${timeWords(left)} ${current ? 'left' : next ? 'free' : 'left today'}`, small = then;
-  if (said) {
+  let mood = 'calm', answers = [], doing = '', since = '';
+  if (rest) {
+    said = null;
+  } else if (said) {
     [doing, since] = [said.big, said.small];
-  } else if (breakLeft > 0) {
-    [doing, since] = ['Break', `${timeWords(breakLeft)} left`];
-    answers = [['Back to work', () => answerSlip('back')]];
   } else if (activity?.warning) {
     // The app says when: yellow after two minutes away, red after ten, or sooner on a short task.
     mood = activity.warning > 1 || things.some(thing => thing.current && thing.dead) ? 'lost' : 'asking';
@@ -826,37 +1253,42 @@ function renderDayOverview(now, minute, list, unfinished, current, next) {
     const today = Math.round(dayLog.reduce((sum, x) => placeName(x.name) === place ? sum + x.end - x.start : sum, 0));
     if (today >= off + 5) since = `${durationLabel(today)} today · ${since}`;
     answers = [['Go back', () => answerSlip('back')], ["It's work", () => answerSlip('work', current), current?.id], ['A break', () => answerSlip('break')]];
-  } else if (block.kind === 'task') {
+  } else if (current) {
     // A task from a planner can only be ticked off there. An event in a calendar just ends.
-    answers = !current.readOnly ? [['Done', () => finish(current, next), current.id]]
+    answers = !current.readOnly ? [['Done', () => finish(current), current.id]]
       : current.source === 'calendar' ? []
       : [[`Tick it off in ${PLANNERS[current.source] || 'Structured'}`, () => post('slipAnswer', {answer: PLANNERS[current.source] ? current.source : 'structured'})]];
-    if (activity?.task?.name === current.name && activity.task.choices.length) answers.push(['Its apps', () => { choosing = current.name; render(); }, current.id]);
-  } else if (on && block.kind === 'free') {
+    if (activity?.task?.name === current.name && activity.task.choices.length) answers.push(['Its apps', () => {
+      choosing = current.name;
+      if (PANEL < 230) { smallPanel = PANEL; setPanel(380); } else render();
+    }, current.id]);
+  } else if (on && (next || (!before && !ended))) {
     answers = [['Make this a task', () => addTask.open({name: placeName(on.name), start: Math.floor(minute / 15) * 15}), on.name, true]];
   }
-  // The time belongs to the task, so it is named wherever the title is something else.
-  if (current && doing !== current.name) timer += ` for ${current.name}`;
-  const hurry = !before && !ended && block.kind !== 'ended' && left <= 10;
-  if (mood === 'calm' && !before && left <= (current ? 25 : 150)) small = `${worth(left)}${then}`;
-  document.documentElement.toggleAttribute('data-hurry', false);
-  if (hurry) document.documentElement.dataset.hurry = 'task';
-  else if (!before && !ended && end - minute <= 60) document.documentElement.dataset.hurry = 'day';
-  if (before) [timer, small] = [`${timeWords(left)} until your day starts`, next ? then : ''];
-  if (ended) [timer, small] = ['Your day is done', 'Time to rest'];
+  const root = document.documentElement;
+  if (!rest && block && block.to - minute <= 10) root.dataset.hurry = 'task';
+  else if (!before && !ended && end - minute <= 60) root.dataset.hurry = 'day';
+  else delete root.dataset.hurry;
 
   const overview = $('dayOverview');
-  document.documentElement.dataset.garden = mood;
-  const talker = things.find(thing => thing.current) || things.filter(thing => thing.dead).at(-1);
+  root.dataset.garden = mood;
+  // A late task, break or warning still owns the panel after the day ends.
+  const complete = ended && !current && !next && !rest && !said && mood === 'calm';
+  root.toggleAttribute('data-complete', complete);
+  const talker = complete ? null : things.find(thing => thing.current) || things.filter(thing => thing.dead).at(-1);
   if (talker) talker.speaks = true;
   const [words, more] = plantWords(talker, mood);
   const speaker = renderLand($('gardenLand'), things, {mood, small: PANEL < 230, animals: herd([...pastPlants, ...things]).here.slice(-1)});
-  $('gardenDoing').textContent = $('gardenDoing').title = doing;
-  $('gardenSince').textContent = $('gardenSince').title = since;
-  $('gardenSince').hidden = !since;
+  $('endBreak').hidden = !rest;
+  const title = complete ? (gardenHeight && gardenHeight < 219 ? 'Day complete' : 'Your day is complete')
+    : rest?.name || current?.name || (next ? 'Free time' : 'No current task');
+  $('gardenDoing').textContent = $('gardenDoing').title = title;
   $('gardenTimer').textContent = timer;
-  $('gardenSmall').textContent = $('gardenSmall').title = small;
-  $('gardenSmall').hidden = !small;
+  $('gardenTimer').hidden = !timer;
+  const following = rest ? rest.following : next;
+  $('gardenNext').textContent = $('gardenNext').title = following?.name || (compact ? 'None today' : 'Nothing else scheduled today');
+  const status = [doing, since].filter(Boolean).join(' · ');
+  if ($('gardenStatus').textContent !== status) $('gardenStatus').textContent = status;
   renderFace(minute, block);
   renderSky(minute, end);
   const bubble = $('gardenNow');
@@ -864,21 +1296,27 @@ function renderDayOverview(now, minute, list, unfinished, current, next) {
   bubble.textContent = words;
   bubble.toggleAttribute('data-more', !!more);
   // Kept inside the ring's own width, wherever the plant stands.
-  if (speaker) Object.assign(bubble.style, {left: `${clamp(speaker.x / 2, 24, 76)}%`, top: `calc(${speaker.y / 2 - 1}% - 5px)`});
-  const asking = renderApps(current, mood === 'calm' && !said && breakLeft <= 0);
-  // Small, there is room for one question only, and the apps need a larger panel.
-  if (PANEL < 230 && mood === 'calm' && breakLeft <= 0) {
-    answers = current && activity?.task?.name === current.name && !activity.task.chosen && activity.task.choices.length && !askedLater.has(current.name)
-      ? [['Pick its apps', () => { choosing = current.name; smallPanel = PANEL; setPanel(380); }, current.id]] : [];
+  if (speaker) {
+    const land = $('gardenLand').getBoundingClientRect();
+    const face = $('gardenFace').getBoundingClientRect();
+    const message = bubble.getBoundingClientRect();
+    const inset = land.width ? clamp(50 - 50 * (face.width - message.width) / land.width, 24, 50) : 50;
+    // A wrapped warning must clear the countdown above the ring.
+    const preceding = root.dataset.short === 'narrow' ? $('gardenNext') : $('gardenDoing');
+    const taskBottom = root.dataset.short === 'wide' ? Math.max(face.top - 12, $('dayOverview').getBoundingClientRect().top - 8)
+      : preceding.parentElement.getBoundingClientRect().bottom;
+    const minimumTop = taskBottom + 8 + message.height - land.top;
+    const top = `calc(${speaker.y / 2 - 1}% - 5px)`;
+    bubble.style.left = `${clamp(speaker.x / 2, inset, 100 - inset)}%`;
+    bubble.style.top = `max(${minimumTop}px, ${top})`;
   }
-  renderAnswers(asking ? [] : answers);
-  $('gardenAdd').hidden = mood !== 'calm';
-  const stretch = wholeMinutes(activity?.stretch), needsBreak = stretch >= BREAK_AFTER_MINUTES && breakLeft <= 0;
+  const asking = renderApps(current, mood === 'calm' && !said && !rest);
+  renderAnswers(asking ? [] : answers, mood !== 'calm');
+  const stretch = wholeMinutes(activity?.stretch), needsBreak = stretch >= BREAK_AFTER_MINUTES && !rest;
   $('gardenNote').hidden = !needsBreak;
   $('gardenNote').textContent = needsBreak ? `${durationLabel(stretch)} without a break. Stand up!` : '';
-  // With nothing more planned, the time left above is the day's.
   $('gardenHours').hidden = asking;
-  renderHours(minute, {start, end, before, ended}, block.kind === 'free' && !next);
+  renderHours(minute, {start, end, before, ended});
   $('gardenLost').hidden = asking || !more || !toldMore;
   $('gardenLost').textContent = more;
   overview.classList.toggle('is-cue', atFiveMinuteCue(now, !before && !ended));
@@ -922,7 +1360,9 @@ const clockHourSegments = Array.from({length: 60 / sproutMinutes}, (_, index) =>
   return {start, end, boundary, fill};
 });
 
+let dialWidth = 0;
 function buildStatic() {
+  dialWidth = PANEL;
   const tracks = $('tracks');
   const ticks = $('ticks');
   const hands = $('hands');
@@ -1303,6 +1743,20 @@ function renderClockContext(now, minute) {
   $('clockDayLandmark').textContent = `${landmark} ${fmt(end, true)}`;
   $('clockContext').classList.toggle('is-cue', atFiveMinuteCue(now, !before && !ended));
 }
+// A break changes the displayed countdown, never the plan. A task that
+// finishes before the break ends is not the task the user will return to.
+function activeBreak(now, minute, unfinished) {
+  if (!(activity?.breakUntil > now)) return null;
+  const end = new Date(activity.breakUntil);
+  const endMinute = end.getHours() * 60 + end.getMinutes();
+  let candidates = unfinished;
+  if (dateKey(end) !== dateKey(now)) {
+    candidates = tasks.filter(t => t.scheduled && matches(t, end) &&
+      !(t.repeat === 'weekly' ? t.completions.includes(dateKey(end)) : t.done)).sort((a,b) => a.start - b.start);
+  }
+  return {name: 'Break', start: minute + (end - now) / 60000 - breakMinutes, duration: breakMinutes,
+          following: candidates.find(t => t.start + t.duration > endMinute)};
+}
 function render(now = new Date()) {
   const minute = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   const key = dateKey(now);
@@ -1310,6 +1764,7 @@ function render(now = new Date()) {
   const unfinished = list.filter(task => !(task.repeat === 'weekly' ? task.completions.includes(key) : task.done));
   const current = unfinished.find(task => minute >= task.start && minute < task.start + task.duration);
   const next = unfinished.find(task => task.start > minute);
+  const rest = activeBreak(now, minute, unfinished);
   const timing = mode === 'timer';
   const garden = mode === 'garden' || (timing && !current && !next);
   const showSchedule = !garden && (timing || list.length > 0 || rules.some(rule => isRuleDay(rule, now) && coversDay(rule.window, now.getDay())));
@@ -1317,26 +1772,30 @@ function render(now = new Date()) {
   const accent = current?.color || PALETTE[draftColor] || PALETTE[0];
   root.dataset.theme = theme;
   root.style.setProperty('--accent', accent);
-  $('shortDate').textContent = garden ? fmt(Math.floor(minute)) + (PANEL < 300 ? '' : ` ${now.toLocaleDateString(undefined, {weekday: 'short'})}`) : now.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric'});
-  $('clockTime').hidden = garden || !timing;
-  $('clockTime').textContent = fmt(Math.floor(minute));
+  $('shortDate').textContent = garden ? 'Now' : now.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric'});
+  $('clockTime').hidden = !garden && !timing;
+  $('clockTime').textContent = fmt(Math.floor(minute), garden);
+  $('timeMapButton').textContent = garden ? 'Open time map' : '···';
   $('themeButton').textContent = theme === 'dark' ? 'Light' : 'Dark';
   $('dayOverview').hidden = !garden;
   $('clockContext').hidden = mode !== 'day';
   $('daySchedule').hidden = !showSchedule;
   $('clockWrap').hidden = garden;
   if (garden) {
-    renderDayOverview(now, minute, list, unfinished, current, next);
+    renderDayOverview(now, minute, list, current, next, rest);
     return;
   }
+  showGardenMenu(false);
   delete root.dataset.garden;
+  delete root.dataset.complete;
+  if (dialWidth !== PANEL) buildStatic();
 
   ['tracks', 'arcs', 'arcText', 'clockHourRing', 'ticks', 'hands', 'clockHourLabel'].forEach(id => $(id).style.display = timing ? 'none' : '');
   $('timerLayer').style.display = timing ? '' : 'none';
   $('clockWrap').dataset.mode = mode;
   if (showSchedule) renderStrip(now, minute, current);
   if (timing) {
-    renderTimer(now, minute, list, current, next);
+    renderTimer(now, minute, list, rest || current, next);
   } else {
     renderArcs(now);
     renderClockContext(now, minute);
@@ -1369,8 +1828,11 @@ function closeEditor(){$('editorShade').hidden=true;editingID=null;if(smallPanel
 // grows for as long as the form is open.
 let smallPanel=0;
 // Given a list, it adds those tasks without asking: the Week page's "Add to plan".
-window.__tpAddTask=list=>{if(Array.isArray(list)){const ids=list.map(t=>t.id);tasks=tasks.filter(t=>!ids.includes(t.id)).concat(normalise(list));save();render();return}if(mode==='garden'){if(!addTask.isOpen)addTask.open();return}if(!$('editorShade').hidden)return;if(PANEL<300){smallPanel=PANEL;setPanel(380)}openEditor(null)};
+window.__tpAddTask=list=>{if(Array.isArray(list)){const ids=list.map(t=>t.id);tasks=tasks.filter(t=>!ids.includes(t.id)).concat(normalise(list));save();render();return}if(mode==='garden'){if(!addTask.isOpen)openGardenTask();return}if(!$('editorShade').hidden)return;if(PANEL<300){smallPanel=PANEL;setPanel(380)}openEditor(null)};
 // The widget's own form. What it makes is kept here first, then sent to Structured.
+function openGardenTask() {
+  addTask.open({tomorrow: document.documentElement.hasAttribute('data-complete')});
+}
 const addTask = makeAddTask({
   holder: $('addTask'), told: $('addTold'), post, dateKey, fmt,
   dayStart: () => dayWindow().start,
@@ -1382,8 +1844,10 @@ const addTask = makeAddTask({
     return task;
   },
   opened() {
+    showGardenMenu(false);
+    if (choosing) doneChoosing();
     $('dayOverview').classList.add('is-adding');
-    if (PANEL < 230) { smallPanel = PANEL; setPanel(250); }
+    if (PANEL < 250) { smallPanel = PANEL; setPanel(250); }
   },
   closed() {
     $('dayOverview').classList.remove('is-adding');
@@ -1396,7 +1860,22 @@ if (window.TIMEPASS_UNSENT) addTask.show(window.TIMEPASS_UNSENT);
 window.__tpRemoveTasks=ids=>{tasks=tasks.filter(t=>t.readOnly||!ids.includes(t.id));save();render()};
 function submit(e){e.preventDefault();const name=$('taskName').value.trim();if(!name)return;const[h,m]=$('taskStart').value.split(':').map(Number),date=$('taskDate').value,start=h*60+m,value={id:editingID||makeID(),name,start,duration:Number($('taskDuration').value),color:PALETTE[draftColor],date,weekday:new Date(date+'T12:00:00').getDay(),repeat:$('taskRepeat').value,lane:$('taskLane').value,scheduled:true,emoji:firstGrapheme($('taskEmoji').value)||guessEmoji(name),done:false,completions:editingID?(tasks.find(t=>t.id===editingID)?.completions||[]):[],subs:editingID?(tasks.find(t=>t.id===editingID)?.subs||[]):[],source:'local',readOnly:false};const i=tasks.findIndex(t=>t.id===editingID);if(i>=0){value.done=tasks[i].done;if(!$('doneField').hidden)setDone(value,$('taskDone').checked);tasks[i]=value}else tasks.push(value);save();closeEditor();render()}
 function remove(){if(!editingID)return;tasks=tasks.filter(t=>t.id!==editingID);save();closeEditor();render()}
+function showGardenMenu(open) {
+  $('gardenMenuButton').setAttribute('aria-expanded', String(open));
+}
+$('gardenMenuButton').onclick = () => showGardenMenu($('gardenMenuButton').getAttribute('aria-expanded') !== 'true');
+document.addEventListener('click', event => {
+  if (!event.target.closest('#gardenMenuButton, #modeSelect')) showGardenMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('gardenMenuButton').getAttribute('aria-expanded') === 'true') {
+    showGardenMenu(false);
+    $('gardenMenuButton').focus();
+  }
+});
 $('modeSelect').onchange = event => {
+  showGardenMenu(false);
+  if (choosing) doneChoosing();
   mode = event.target.value;
   render();
 };
@@ -1410,25 +1889,85 @@ systemTheme.addEventListener('change', event => {
   theme = event.matches ? 'dark' : 'light';
   render();
 });
-$('timeMapButton').onclick=$('openFace').onclick=()=>post('timeMapAction',{action:'open'});const grip=$('resizeGrip');let sizing=null,sizingRAF=0;
-grip.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sizing={x:e.screenX,y:e.screenY,base:PANEL,next:PANEL};grip.setPointerCapture(e.pointerId)});
-grip.addEventListener('pointermove',e=>{if(!sizing)return;sizing.next=sizing.base+Math.max(e.screenX-sizing.x,e.screenY-sizing.y);if(sizingRAF)return;sizingRAF=requestAnimationFrame(()=>{sizingRAF=0;if(sizing)setPanel(sizing.next)})});
-const endSizing=()=>{if(!sizing)return;sizing=null;if(sizingRAF){cancelAnimationFrame(sizingRAF);sizingRAF=0}setPanel(PANEL,true)};
-grip.addEventListener('pointerup',endSizing);grip.addEventListener('pointercancel',endSizing);
-// Double-click the corner flips between the full clock and the mini square, so
-// getting out of the way — and back — is one gesture rather than a careful drag.
-grip.addEventListener('dblclick',()=>setPanel(PANEL<230?380:160,true));
-$('clock').addEventListener('pointermove',e=>{if(drag)return;const arc=e.target.closest?.('.arc'),id=arc?arc.getAttribute('data-task'):null;if(id!==hoverID){hoverID=id;render()}});$('clock').addEventListener('pointerleave',()=>{if(hoverID!==null){hoverID=null;render()}});$('clock').addEventListener('pointerdown',beginDrag);$('clock').addEventListener('pointermove',moveDrag);$('clock').addEventListener('pointerup',endDrag);$('editorForm').addEventListener('submit',submit);$('editorClose').onclick=$('cancelTask').onclick=closeEditor;$('deleteTask').onclick=remove;$('gardenAdd').onclick=()=>addTask.open();$('gardenNow').onclick=()=>{toldMore=!toldMore;render()};$('taskEmoji').oninput=e=>{const value=firstGrapheme(e.target.value);emojiCustomized=!!value;draftEmoji=value||guessEmoji($('taskName').value);paintEmoji()};$('taskName').oninput=e=>{if(!emojiCustomized){draftEmoji=guessEmoji(e.target.value);paintEmoji()}};$('browseEmoji').onclick=()=>{$('taskEmoji').focus();post('emojiPicker',{action:'open'})};$('editorShade').onclick=e=>{if(e.target===$('editorShade'))closeEditor()};
-if(Number(window.TIMEPASS_PANEL)>0){PANEL=Math.round(Math.min(720,Math.max(150,Number(window.TIMEPASS_PANEL))));SVGPX=460/PANEL;document.documentElement.style.setProperty('--panel',PANEL+'px')}
+$('timeMapButton').onclick=$('openFace').onclick=()=>post('timeMapAction',{action:'open'});
+$('endBreak').onclick = () => answerSlip('back');
+$('makeSquare').onclick = () => {
+  const side = Math.min(PANEL, limits.maxHeight);
+  setPanel(side, true, true, side);
+};
+$('fitHeight').onclick = () => {
+  mini = false;
+  setPanel(PANEL, true, false, 0);
+};
+let sizing = null, sizingRAF = 0;
+function dragSize(event) {
+  const dx = (event.screenX - sizing.x) * (sizing.fromLeft ? -1 : 1) / sizing.zoom;
+  const dy = (event.screenY - sizing.y) / sizing.zoom;
+  if (!dx && !dy) return {width: sizing.width, height: sizing.height};
+  const width = widthWithinLimits(sizing.width + dx);
+  let height = sizing.height;
+  if (sizing.garden && dy !== 0) height = heightWithinLimits(Math.max(1, sizing.visibleHeight + dy));
+  return {width, height};
+}
+function endSizing(event) {
+  if (sizing?.pointer !== event.pointerId) return;
+  cancelAnimationFrame(sizingRAF);
+  sizingRAF = 0;
+  const {fromLeft, width, height, next} = sizing;
+  const end = event.type === 'pointerup' ? dragSize(event) : next;
+  sizing = null;
+  if (end.width !== width || end.height !== height || PANEL !== width || gardenHeight !== height) {
+    if (end.width !== width || end.height !== height) mini = false;
+    setPanel(end.width, true, fromLeft, end.height);
+  }
+}
+for (const grip of [$('resizeGrip'), $('resizeLeft')]) {
+  const fromLeft = grip.id === 'resizeLeft';
+  grip.onpointerdown = event => {
+    if (sizing || event.button !== 0) return;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    const start = {width: PANEL, height: gardenHeight};
+    sizing = {pointer: event.pointerId, x: event.screenX, y: event.screenY, ...start,
+              next: start, fromLeft, zoom: window.TIMEPASS_ZOOM || 1,
+              garden: !overview.hidden, visibleHeight: panelElement.offsetHeight};
+  };
+  grip.onpointermove = event => {
+    if (sizing?.pointer !== event.pointerId) return;
+    sizing.next = dragSize(event);
+    if (!sizingRAF) sizingRAF = requestAnimationFrame(() => {
+      sizingRAF = 0;
+      if (sizing) setPanel(sizing.next.width, false, fromLeft, sizing.next.height);
+    });
+  };
+  grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = endSizing;
+  grip.ondblclick = () => {
+    if (overview.classList.contains('is-adding')) return;
+    if (!mini) {
+      savedWidth = PANEL;
+      savedHeight = gardenHeight;
+    }
+    mini = !mini;
+    const next = preferredSize();
+    setPanel(next.width, true, fromLeft, next.height);
+  };
+}
+$('clock').addEventListener('pointermove',e=>{if(drag)return;const arc=e.target.closest?.('.arc'),id=arc?arc.getAttribute('data-task'):null;if(id!==hoverID){hoverID=id;render()}});$('clock').addEventListener('pointerleave',()=>{if(hoverID!==null){hoverID=null;render()}});$('clock').addEventListener('pointerdown',beginDrag);$('clock').addEventListener('pointermove',moveDrag);$('clock').addEventListener('pointerup',endDrag);$('editorForm').addEventListener('submit',submit);$('editorClose').onclick=$('cancelTask').onclick=closeEditor;$('deleteTask').onclick=remove;$('gardenAdd').onclick=openGardenTask;$('gardenNow').onclick=()=>{toldMore=!toldMore;render()};$('taskEmoji').oninput=e=>{const value=firstGrapheme(e.target.value);emojiCustomized=!!value;draftEmoji=value||guessEmoji($('taskName').value);paintEmoji()};$('taskName').oninput=e=>{if(!emojiCustomized){draftEmoji=guessEmoji(e.target.value);paintEmoji()}};$('browseEmoji').onclick=()=>{$('taskEmoji').focus();post('emojiPicker',{action:'open'})};$('editorShade').onclick=e=>{if(e.target===$('editorShade'))closeEditor()};
+PANEL = preferredSize().width;
+SVGPX = 460 / PANEL;
+document.documentElement.style.setProperty('--panel', PANEL + 'px');
+document.documentElement.style.setProperty('--panel-max-height', limits.maxHeight + 'px');
 document.documentElement.dataset.stage=stageFor(PANEL);
-buildStatic();buildEditor();selectColor(0);render();
+applyHeight();
+buildEditor();selectColor(0);render();
 setInterval(() => render(new Date()), 1000);
 window.__tpRepaint = () => render(new Date());
 
 const panelElement = document.querySelector('.panel');
 const panelHeader = document.querySelector('.header');
+const overview = $('dayOverview');
 const panelControls = document.querySelector('.controls');
-const report = () => {
+const report = (fromLeft = false, committed = false) => {
   const handler = window.webkit?.messageHandlers?.panelSize;
   if (!handler) return;
   const panelBounds = panelElement.getBoundingClientRect();
@@ -1436,11 +1975,19 @@ const report = () => {
   const dragWidth = headerBounds.height > 0
     ? Math.max(0, panelControls.getBoundingClientRect().left - panelBounds.left - 4)
     : 0;
+  // Report the full content height even while the native viewport is catching
+  // up. AppKit caps it at the usable height of the current screen.
+  const overflow = overview.getBoundingClientRect().height - overview.parentElement.getBoundingClientRect().height;
+  const fixed = !overview.hidden && !overview.classList.contains('is-adding') && gardenHeight;
   handler.postMessage({
+    fromLeft: fromLeft === true,
+    committed: committed === true,
+    mini: mini && PANEL === limits.mini,
     w: Math.ceil(panelBounds.width) + 8,
-    h: Math.ceil(panelBounds.height) + 8,
+    h: (fixed || Math.min(overview.hidden ? Infinity : limits.maxHeight, Math.ceil(panelBounds.height + overflow))) + 8,
     dragWidth,
     dragHeight: headerBounds.height,
+    gripHeight: panelElement.querySelector('.grip').getBoundingClientRect().height,
     radius: parseFloat(getComputedStyle(panelElement).borderTopLeftRadius) || 0,
     glass: document.documentElement.dataset.glassBackground === 'on',
     theme: document.documentElement.dataset.theme || 'light'
@@ -1450,7 +1997,7 @@ requestAnimationFrame(report);
 window.addEventListener('load', report);
 if (window.ResizeObserver) {
   const observer = new ResizeObserver(report);
-  [panelElement, panelHeader, panelControls].forEach(element => observer.observe(element));
+  [panelElement, panelHeader, panelControls, overview].forEach(element => observer.observe(element));
 }
 // Glass, theme and size stage change the native blur behind the card.
 new MutationObserver(report).observe(document.documentElement, {

@@ -5,17 +5,28 @@ of the task is left, and how much of your day is left. Each task grows a plant: 
 task and it lives, drift for too long and it dries up. The time map shows where the day
 went. What you do is saved on your Mac.
 
+<p align="center">
+  <img src="docs/screens/panel.webp" width="380" alt="The panel: the time, the current task with 16 minutes left, a tree growing inside a ring, the next task, and the hours left in the day">
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/time-map-day-dark.webp">
+  <img src="docs/screens/time-map-day-light.webp" alt="The Day tab of the time map: what you are on now, time tracked, time by activity, and the plan beside what happened">
+</picture>
+
+The day in the pictures is made up.
+
 ## Mac menu bar app
 
 ```bash
 ./mac/build.sh && open build/TimepassPanel.app
 ```
 
-Builds `build/TimepassPanel.app` with the Xcode Command Line Tools — no Xcode, no
-project file, no signing certificate (the bundle gets an ad-hoc signature).
+Builds `build/TimepassPanel.app` with the Xcode Command Line Tools. It needs no Xcode, no
+project file and no signing certificate; the bundle gets an ad-hoc signature.
 
 The panel floats above your other windows, on every Space, and stays put until you
-hide it. Drag it anywhere — its position is remembered. The menu bar hourglass
+hide it. Drag it anywhere and it remembers where you put it. The menu bar hourglass
 shows time left in its tooltip, with optional countdown text next to the icon.
 
 - **Drag** the top handle or the space beside the header controls to move the panel.
@@ -28,7 +39,7 @@ shows time left in its tooltip, with optional countdown text next to the icon.
   Choose **Fit content** to restore automatic height. Short panels scroll below the clock.
 - **Double-click either bottom corner** to switch between 150 × 150 mini mode
   and the previous normal size.
-- **Right-click** the panel — or the menu bar item — for settings.
+- **Right-click** the panel or the menu bar item for settings.
 - **Click** the menu bar hourglass to hide or show the panel.
 
 Settings persist in `UserDefaults` and are injected into the same `index.html`:
@@ -128,25 +139,39 @@ The time map (**··· → Open time map**) has four tabs. The three dots at its
 window: red closes it, yellow sends it to the Dock, and green makes it fill the screen (press
 it again for the usual size).
 
-- **Today** tells the day in order: what you were on, for how long, and what was lost.
+- **Day** starts with what you are on now and the day's numbers: time tracked, time by
+  activity in 15 minute blocks, and the plan beside what happened. **Block distractions**
+  blocks everything marked as a distraction, for as long as the task needs; **Add a task**
+  opens the panel's own form. Further down, the **Activity log** stays folded until you
+  open it. It tells the day in order: what you were on, for how long, and what was lost.
   Each row covers its full time; click it to see every visit in it. **Every visit** lists
   the whole day to the second, by hour, with the total of each app and site. The three
   dots beside a visit delete it, or stop saving that app, site or its page names.
-  Its green button blocks everything marked as a distraction, for as long as the task
-  needs; **Add a task** opens the panel's own form.
+- **Week** shows where the week went: time by kind of work, interruptions by day, and a
+  heat map of focus and drift. Select a day in the heat map to open it on Day. Below the
+  charts, **Planning from last week** looks back on the last full week (on a Sunday, the
+  one that is ending) and turns it into two things to do. **Add for tomorrow** plans a deep
+  work task in the 90 minutes that held the most of it, with a site rule for that date that
+  blocks what is switched on under "What pulled you away". The other button plans two set
+  times for the messages you open all day. Both can be undone, and neither goes on top of a
+  task that is there. Deep work is 25 minutes or more of coding, design, writing, learning
+  or AI tools without a drift; a drift is 2 minutes or more in a row on a distraction. The
+  site rules, the year and the focus history are below.
 - **Garden** has every tree of this month and the months before, as far back as the
   saved plans go, the animals, and all plants by stage.
 - **Topics** shows what the last hour, today or the last seven days went to, by topic,
   then by app and website. Click an app there to change its topic,
   or to say if it is work or a distraction. Your choice always wins over the AI's.
-- **Week** looks back on the last full week (on a Sunday, the one that is ending) and turns
-  it into two things to do. **Add for tomorrow** plans a deep work task in the 90 minutes that
-  held the most of it, with a site rule for that date that blocks what is switched on under
-  "What pulled you away". The other button plans two set times for the messages you open all
-  day. Both can be undone, and neither goes on top of a task that is there. Deep work is 25
-  minutes or more of coding, design, writing, learning or AI tools without a drift; a drift
-  is 2 minutes or more in a row on a distraction. The site rules, the year and the focus
-  history are below.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/time-map-week-dark.webp">
+  <img src="docs/screens/time-map-week-light.webp" alt="The Week tab: time by kind of work, interruptions by day, and a heat map of focus and drift for each day">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/time-map-garden-dark.webp">
+  <img src="docs/screens/time-map-garden-light.webp" alt="The Garden tab: this month's garden with the plant for each task, the next plant to open, and the animals">
+</picture>
 
 The app sees apps and hours, not which task the work was for, so the pages never say
 that a task was finished; "done" is only what you ticked off. The panel and the time map
@@ -156,7 +181,7 @@ share `garden.js` (trees and land), `story.js` (the day in words, topic colours)
 Websites need Automation permission for the
 browser (Safari, Brave or Chrome). The site is saved with the name of the page, never its
 address. Page names are in a list of their own (`pages` in the day's file), which only the
-Today page reads: `TimepassMCP` and the Week page never get them. Chats and mail are saved
+Day page reads: `TimepassMCP` and the Week page never get them. Chats and mail are saved
 without them (`PageName`). In a Brave or Chrome incognito window not even the site is saved:
 the time counts as the browser. Safari cannot tell an app that a window is private, so its
 private windows are saved like any other; **Pause 1 hour** keeps an hour out of the record.
@@ -188,7 +213,7 @@ site name; private and local addresses are never sent. YouTube, Reddit,
 LinkedIn and X can be either, so there it also sends the page title and the planned
 task: music while the plan says music is a planned break, not a distraction. What you
 search for and message pages are never sent, so Google is sorted by its name alone, or by you.
-**Stop sending names** (Today → Every visit → What is saved and sent) keeps the other titles on the Mac too.
+**Stop sending names** (Day → Activity log → Every visit → What is saved and sent) keeps the other titles on the Mac too.
 It stops asking for the day once it has spent $3. Unsure
 answers are left for you, and your own choice always wins. The key is in the
 Keychain. **Fill in past days** (time map → Topics → Last 7 days) reads macOS's own history once;
@@ -201,8 +226,8 @@ passed and the time left until your configured day ends. Set **Day ends** to
 **12a** for a countdown to midnight.
 
 To keep it: drag `build/TimepassPanel.app` to `/Applications`. It signs itself up to
-open at login the first time it runs, so it comes back on its own after a restart —
-the **Open at login** menu item turns that off and on again.
+open at login the first time it runs, so it comes back on its own after a restart.
+The **Open at login** menu item turns that off and on again.
 
 Run it from `/Applications` rather than from `build/`: the login item records the path
 it was registered from, so an app that later moves or gets rebuilt away won't launch.
@@ -267,7 +292,8 @@ Open `index.html`. No build step, no dependencies.
 
 ```
 index.html                        the panel: plain JavaScript, no build step
-time-map.html                     the time map: Today, Garden, Topics and Week
+time-map.html                     the time map: Day, Week, Garden and Topics
+dashboard.js  dashboard.css       the charts on Day and Week
 block.html                        the page shown in place of a blocked site
 welcome.html                      the first run: what it is, permissions, a first task
 garden.js  story.js  icons.js     shared by the panel and the time map
@@ -283,7 +309,7 @@ mac/test.sh                       runs every test, beside the app and without it
 tests/                            the tests of the pages, of plans from other planners, and of the whole chain
 ```
 
-The Mac app doesn't reimplement the panel — it bundles the same `index.html` and
+The Mac app doesn't reimplement the panel. It bundles the same `index.html` and
 loads it in a `WKWebView`, injecting `html.embed` (drops the page chrome) and
 `window.TIMEPASS_PROPS` (the settings) before the page script runs. The page reports
 its natural size back over a `panelSize` message so the panel fits it exactly.
@@ -321,13 +347,15 @@ everyone cares about them. Timepass is not connected to Forest.
 
 ## Credits
 
-- **Garden pictures.** `garden-trees.webp` and `garden-animals.webp` are rendered from free
-  models by [Polyfork](https://polyfork.dev), under CC BY 4.0. Every model is listed in
-  [garden-trees-CREDITS.md](garden-trees-CREDITS.md).
-- **Icons.** Topic and button icons are [Phosphor Icons](https://phosphoricons.com), MIT.
-  Brand icons are from [Simple Icons](https://simpleicons.org). The notices are at the top
-  of `icons.js`. Brand marks belong to their owners and only show which app or site is meant.
-- **The design** for the next version is in [docs/design](docs/design/README.md).
+The garden pictures, `garden-trees.webp` and `garden-animals.webp`, are rendered from free
+models by [Polyfork](https://polyfork.dev), under CC BY 4.0. Every model is listed in
+[garden-trees-CREDITS.md](garden-trees-CREDITS.md).
+
+Topic and button icons are [Phosphor Icons](https://phosphoricons.com), MIT. Brand icons are
+from [Simple Icons](https://simpleicons.org). The notices are at the top of `icons.js`. Brand
+marks belong to their owners and only show which app or site is meant.
+
+The design for the next version is in [docs/design](docs/design/README.md).
 
 ## Licence
 

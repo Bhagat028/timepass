@@ -51,23 +51,13 @@ line tools and nothing else: no Xcode, no project file and no signing certificat
    open /Applications/TimepassPanel.app
    ```
 
-An hourglass appears in the menu bar and the panel opens. The first time, Timepass shows
-three screens: what it is, what it would like to read and why, and a first task.
-
-It signs itself up to open at login the first time it runs, so it comes back on its own
-after a restart. The **Open at login** menu item turns that off and on again.
-
-Run it from `/Applications` rather than from `build/`: the login item records the path
-it was registered from, so an app that later moves or gets rebuilt away won't launch.
-To try a build without installing it, run `./mac/build.sh && open build/TimepassPanel.app`.
-
-To update, quit Timepass (right-click the hourglass and choose **Quit Timepass Panel**),
-run `git pull` in the `timepass` folder, then `./mac/build.sh` and step 3 again.
+An hourglass appears in the menu bar and the panel opens. Timepass opens at login by
+itself; **Open at login** in the menu turns that off.
+[Installing and updating](docs/install.md) has the rest.
 
 ## What it connects to
 
-Nothing has to be connected. Timepass works with the tasks you add in the panel and the
-apps it sees in front. Each of these is optional, and you turn it on from the menu
+Nothing has to be connected. Each of these is optional, and you turn it on from the menu
 (right-click the panel or the menu bar hourglass):
 
 | Connect | What you get | How |
@@ -80,48 +70,13 @@ apps it sees in front. Each of these is optional, and you turn it on from the me
 | An AI assistant | Ask about your time, or have it plan a day from your own numbers | Point any MCP client at `/Applications/TimepassPanel.app/Contents/MacOS/TimepassMCP` |
 | OpenRouter | New apps and sites sorted into work or distraction for you | **My time today → Set OpenRouter key…**, then **Sort apps and sites with AI** |
 
-Timepass only reads your plan from these. The one thing it sends out is a task you add
-with **Add to Structured** in the task form, after you sign in to Structured once. The
-details are under
-[Where your plan comes from](docs/planners.md),
-[What Timepass sees and saves](docs/tracking.md) and
-[Timepass and AI](docs/ai.md).
-
-## The panel
-
-The panel floats above your other windows, on every Space. It shows the time, the task you
-are on with the minutes left on its ring, the next task, and a strip of the hours left in
-your day. **+** adds a task and **···** has everything else.
-
-Drag it anywhere. Resize it from the bottom corners, or double-click a corner for a
-150 × 150 mini size. Click the menu bar hourglass to hide or show it, and right-click for
-settings.
-
-## The garden
-
-One task is one plant: a flower under 25 minutes, a tree if it is longer. It grows while
-you stay on the task.
-
-- After two minutes on a distraction the plant wilts, the ring turns yellow and the Mac
-  beeps once.
-- If you stay away, the ring turns red and the Mac beeps twice. Going back can still save
-  the plant.
-- If a quarter of the task goes to distractions, the plant dies.
-
-Plants you keep alive open new ones, 18 in five stages, and bring animals into the garden.
-[Using the panel](docs/panel.md) has every control, setting and rule.
+Timepass only reads your plan from the planners. More in
+[Where your plan comes from](docs/planners.md) and [Timepass and AI](docs/ai.md).
 
 ## The time map
 
-**··· → Open time map** opens a window with four tabs.
-
-- **Day** has what you are on now, the day's numbers and charts, and a log of every stretch.
-- **Week** shows where the week went, with a heat map of focus and drift and two things to
-  do next week.
-- **Garden** has every plant of this month and the months before, the animals, and the
-  plant that opens next.
-- **Topics** shows the last hour, today or the last seven days by topic, app and website.
-  Click an app there to say what it counts as.
+**··· → Open time map** in the panel opens a window with four tabs: Day, Week, Garden and
+Topics. These are Week and Garden.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screens/time-map-week-dark.webp">
@@ -133,7 +88,8 @@ Plants you keep alive open new ones, 18 in five stages, and bring animals into t
   <img src="docs/screens/time-map-garden-light.webp" alt="The Garden tab: this month's garden with the plant for each task, the next plant to open, and the animals">
 </picture>
 
-[The time map](docs/time-map.md) describes each tab in full.
+[The time map](docs/time-map.md) describes each tab, and [Using the panel](docs/panel.md)
+has every control, setting and plant rule.
 
 ## Privacy
 
@@ -152,6 +108,7 @@ Plants you keep alive open new ones, 18 in five stages, and bring animals into t
 
 ## More
 
+- [Installing and updating](docs/install.md)
 - [Using the panel](docs/panel.md)
 - [The time map](docs/time-map.md)
 - [What Timepass sees and saves](docs/tracking.md)

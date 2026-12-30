@@ -1,0 +1,44 @@
+# Working on Timepass
+
+[Back to the README](../README.md)
+
+## Review the Garden across a week
+
+Run `swift tests/garden-week/main.swift` from the project root, then open
+`build/garden-week/index.html`. The size picker shows the same seven sample
+days at six sizes. The checks also cover widths and heights between these examples.
+The preview runs the panel in WebKit with a local test clock and synthetic tasks.
+
+To preview a draft before changing the app, pass a directory containing the draft
+`index.html` and its scripts and images as the last argument. The full test suite
+regenerates the preview from the project version.
+
+## Run in a browser
+
+Open `index.html`. No build step, no dependencies.
+
+## Layout
+
+```
+index.html                        the panel: plain JavaScript, no build step
+time-map.html                     the time map: Day, Week, Garden and Topics
+dashboard.js  dashboard.css       the charts on Day and Week
+block.html                        the page shown in place of a blocked site
+welcome.html                      the first run: what it is, permissions, a first task
+garden.js  story.js  icons.js     shared by the panel and the time map
+habits.js  planner.js             the numbers behind the Week page and planning
+add-task.js                       the form that adds a task
+Sources/FocusCore/                the logic, in Swift, with no AppKit
+Sources/FocusCoreTests/           its tests
+Sources/TimepassMCP/              the MCP server
+mac/Sources/                      AppKit + WKWebView host (main.swift, AppDelegate.swift)
+mac/Info.plist                    LSUIElement bundle: menu bar only, no Dock icon
+mac/build.sh                      builds the menu bar app
+mac/test.sh                       runs every test, beside the app and without its data
+tests/                            the tests of the pages, of plans from other planners, and of the whole chain
+```
+
+The Mac app doesn't reimplement the panel. It bundles the same `index.html` and
+loads it in a `WKWebView`, injecting `html.embed` (drops the page chrome) and
+`window.TIMEPASS_PROPS` (the settings) before the page script runs. The page reports
+its natural size back over a `panelSize` message so the panel fits it exactly.

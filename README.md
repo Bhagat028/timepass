@@ -1,9 +1,16 @@
-# Timepass Panel
+# Timepass
 
-A small panel for your Mac that keeps time in view. It says what you are doing, how much
-of the task is left, and how much of your day is left. Each task grows a plant: stay on the
-task and it lives, drift for too long and it dries up. The time map shows where the day
-went. What you do is saved on your Mac.
+Timepass is a small Mac app that shows where your time goes while you work.
+
+- A panel stays on your screen with the task you are on, the minutes left on it, and the
+  hours left in your day.
+- Each task grows a plant. Stay on the task and it lives. Drift for too long and it dries up.
+- The time map shows the day and the week afterwards: what you worked on, what pulled you
+  away, and when.
+- Everything is saved on your Mac. Timepass never records the screen, the keyboard, the
+  camera or the microphone.
+
+It is free and open source, and runs on macOS 13 or later.
 
 <p align="center">
   <img src="docs/screens/panel.webp" width="380" alt="The panel: the time, the current task with 16 minutes left, a tree growing inside a ring, the next task, and the hours left in the day">
@@ -16,14 +23,71 @@ went. What you do is saved on your Mac.
 
 The day in the pictures is made up.
 
+## Install
+
+There is no download yet, so you build the app on your own Mac. It needs Apple's command
+line tools and nothing else: no Xcode, no project file and no signing certificate.
+
+1. Install the command line tools, if you don't have them. Open Terminal and run:
+
+   ```bash
+   xcode-select --install
+   ```
+
+2. Get the code and build the app:
+
+   ```bash
+   git clone https://github.com/Bhagat028/timepass.git
+   cd timepass
+   ./mac/build.sh
+   ```
+
+   This makes `build/TimepassPanel.app`, with an ad-hoc signature.
+
+3. Move it to Applications and open it:
+
+   ```bash
+   cp -R build/TimepassPanel.app /Applications/
+   open /Applications/TimepassPanel.app
+   ```
+
+An hourglass appears in the menu bar and the panel opens. The first time, Timepass shows
+three screens: what it is, what it would like to read and why, and a first task.
+
+It signs itself up to open at login the first time it runs, so it comes back on its own
+after a restart. The **Open at login** menu item turns that off and on again.
+
+Run it from `/Applications` rather than from `build/`: the login item records the path
+it was registered from, so an app that later moves or gets rebuilt away won't launch.
+To try a build without installing it, run `./mac/build.sh && open build/TimepassPanel.app`.
+
+To update, quit Timepass (right-click the hourglass and choose **Quit Timepass Panel**),
+run `git pull` in the `timepass` folder, then `./mac/build.sh` and step 3 again.
+
+## What it connects to
+
+Nothing has to be connected. Timepass works with the tasks you add in the panel and the
+apps it sees in front. Each of these is optional, and you turn it on from the menu
+(right-click the panel or the menu bar hourglass):
+
+| Connect | What you get | How |
+| --- | --- | --- |
+| Structured | Your Structured tasks in the panel | **Structured Sync → Connect Structured data folder…** |
+| Calendar | Events with a start and an end become tasks, Google and Outlook calendars included | **Other planners → Tasks from Calendar**. The Mac asks once |
+| Reminders | Reminders with a time of day become tasks | **Other planners → Tasks from Reminders**. The Mac asks once |
+| Todoist | Tasks with a time of day | **Other planners → Connect Todoist…**, then paste your API token |
+| Safari, Brave, Chrome | The website you are on, not only the browser | Say yes when the Mac asks for Automation, the first time Timepass reads that browser |
+| An AI assistant | Ask about your time, or have it plan a day from your own numbers | Point any MCP client at `/Applications/TimepassPanel.app/Contents/MacOS/TimepassMCP` |
+| OpenRouter | New apps and sites sorted into work or distraction for you | **My time today → Set OpenRouter key…**, then **Sort apps and sites with AI** |
+
+Timepass only reads your plan from these. The one thing it sends out is a task you add
+with **Add to Structured** in the task form, after you sign in to Structured once. The
+details are under
+[Where your plan comes from](#where-your-plan-comes-from),
+[What the Mac will ask you](#what-the-mac-will-ask-you) and
+[Ask an AI about your time](#ask-an-ai-about-your-time).
+
 ## Mac menu bar app
-
-```bash
-./mac/build.sh && open build/TimepassPanel.app
-```
-
-Builds `build/TimepassPanel.app` with the Xcode Command Line Tools. It needs no Xcode, no
-project file and no signing certificate; the bundle gets an ad-hoc signature.
 
 The panel floats above your other windows, on every Space, and stays put until you
 hide it. Drag it anywhere and it remembers where you put it. The menu bar hourglass
@@ -224,13 +288,6 @@ Use the view picker for the
 current hour in five-minute segments. Clock also shows how much of the hour has
 passed and the time left until your configured day ends. Set **Day ends** to
 **12a** for a countdown to midnight.
-
-To keep it: drag `build/TimepassPanel.app` to `/Applications`. It signs itself up to
-open at login the first time it runs, so it comes back on its own after a restart.
-The **Open at login** menu item turns that off and on again.
-
-Run it from `/Applications` rather than from `build/`: the login item records the path
-it was registered from, so an app that later moves or gets rebuilt away won't launch.
 
 ## Where your plan comes from
 

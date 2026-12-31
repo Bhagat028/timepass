@@ -30,6 +30,9 @@ protocol versions `2025-06-18`, `2025-03-26` and `2024-11-05`.
 
 Every answer is plain text written for a model to read, not JSON.
 
+The same list as the server gives it to a client, with the full input schemas, is in
+[mcp-tools.json](mcp-tools.json).
+
 | Tool | Arguments | Answer |
 | --- | --- | --- |
 | `get_planning_facts` | none | From the last 28 days: how much work a usual day holds, the best and weak hours, where you drift, how planned tasks went, and what is planned for the next 7 days |
@@ -82,4 +85,5 @@ A call that cannot be answered comes back with `"isError": true` and a sentence 
 why, such as `date must look like 2026-12-15`.
 
 The code is in `Sources/FocusCore/TimeMCP.swift`, with its tests in
-`Sources/FocusCoreTests/TimeMCPTests.swift`.
+`Sources/FocusCoreTests/TimeMCPTests.swift`. A test in `MCPDocsTests.swift` fails when this
+page or `mcp-tools.json` falls behind the server.

@@ -1,0 +1,227 @@
+{
+  "tools" : [
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "Call this first when the user wants to plan a day or a week. From the last 28 days: how much work a usual day holds, the best and weak hours, how often and where the user drifts, how planned tasks went, and what is already planned for the next 7 days.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_planning_facts",
+      "title" : "Facts to plan with"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "What the user did on this Mac in the last 60 minutes, in order, with each app or website marked work, distraction or not sorted.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_last_hour",
+      "title" : "Last hour"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "One day: totals, top apps and websites, the planned tasks with what actually happened during each, and a timeline. Defaults to today.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "date" : {
+            "description" : "YYYY-MM-DD",
+            "type" : "string"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_day",
+      "title" : "One day"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "The last N days including today: totals per day, top apps and websites, and the hour with the most distraction.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "days" : {
+            "description" : "Default 7",
+            "maximum" : 60,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_days",
+      "title" : "Several days"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "Stretches of time with what surrounds them: the planned task and the apps before and after. Without app: only time that is not sorted yet. With app: every stretch of that app, for one that is work at one time and personal at another. Use it to suggest labels.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "app" : {
+            "description" : "An id from the square brackets, such as site:figma.com, or the name",
+            "type" : "string"
+          },
+          "days" : {
+            "description" : "Default 7",
+            "maximum" : 28,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "get_stretches",
+      "title" : "Stretches of time to label"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : true
+      },
+      "description" : "The labels agreed through an AI, with the id to undo each, and what the user chose in Timepass.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+
+        },
+        "required" : [
+
+        ],
+        "type" : "object"
+      },
+      "name" : "list_labels",
+      "title" : "Labels so far"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : false
+      },
+      "description" : "Saves what an app or site counts as: always, only during a planned task, or for one stretch of one day. Work, distraction (lost time), personal (matters to the user, neither work nor lost) or planned break. Show the user the exact label first and call this only after they agree.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "app" : {
+            "description" : "An id from the square brackets, or the name",
+            "type" : "string"
+          },
+          "applies_to" : {
+            "enum" : [
+              "always",
+              "task",
+              "stretch"
+            ],
+            "type" : "string"
+          },
+          "date" : {
+            "description" : "For stretch: YYYY-MM-DD",
+            "type" : "string"
+          },
+          "from" : {
+            "description" : "For stretch: HH:MM, 24 hours",
+            "type" : "string"
+          },
+          "label" : {
+            "enum" : [
+              "work",
+              "distraction",
+              "personal",
+              "planned break"
+            ],
+            "type" : "string"
+          },
+          "task" : {
+            "description" : "For task: the name of the planned task",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "For stretch: HH:MM, 24 hours",
+            "type" : "string"
+          },
+          "user_agreed" : {
+            "description" : "True only if the user said yes to this very label",
+            "type" : "boolean"
+          }
+        },
+        "required" : [
+          "app",
+          "label",
+          "applies_to",
+          "user_agreed"
+        ],
+        "type" : "object"
+      },
+      "name" : "set_label",
+      "title" : "Say what time counts as"
+    },
+    {
+      "annotations" : {
+        "destructiveHint" : false,
+        "openWorldHint" : false,
+        "readOnlyHint" : false
+      },
+      "description" : "Removes one label. The time then counts as it did before.",
+      "inputSchema" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "id" : {
+            "description" : "From list_labels",
+            "type" : "integer"
+          }
+        },
+        "required" : [
+          "id"
+        ],
+        "type" : "object"
+      },
+      "name" : "undo_label",
+      "title" : "Take a label back"
+    }
+  ]
+}

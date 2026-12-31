@@ -20,6 +20,10 @@ installed Timepass without touching its data.
 | Plans read from Calendar, Reminders and Todoist | part of `./mac/test.sh` |
 | The whole chain, from a made-up day to what the pages show | part of `./mac/test.sh` |
 
+The logic tests also check that [the MCP page](mcp.md) and `docs/mcp-tools.json` match the
+server. After adding or changing a tool, edit the page by hand and write the list again
+with `UPDATE_DOCS=1 swift run FocusCoreTests`.
+
 The Swift tests are a plain program with a small harness
 (`Sources/FocusCoreTests/Harness.swift`), so they need only the command line tools. The
 three `node` checks are skipped when Node is not installed.

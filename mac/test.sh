@@ -5,7 +5,10 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-swift run FocusCoreTests
+# A warning fails here, so the build stays free of them. build.sh does not do this:
+# a newer Swift may warn about something new, and that must not stop an install.
+swift build -Xswiftc -warnings-as-errors
+swift run -Xswiftc -warnings-as-errors FocusCoreTests
 swift tests/garden-week/main.swift
 if command -v node >/dev/null; then node tests/habits/check.js; node tests/planner/check.js; node tests/dashboard/check.js; fi
 

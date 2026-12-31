@@ -10,6 +10,9 @@ as: `get_stretches`, `set_label`, `list_labels` and `undo_label`. Point any MCP 
 
     /Applications/TimepassPanel.app/Contents/MacOS/TimepassMCP
 
+[The MCP server](mcp.md) has the settings block for a client, every tool with its arguments,
+and a way to try it from Terminal.
+
 `get_planning_facts` is the one to plan a day or a week with: a usual day's work, best and
 weak hours, drifts, how planned tasks went and the next 7 days. Its numbers come from
 `habits.js`, told by `planner.js`. The server never changes what was recorded. An AI that also has

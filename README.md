@@ -114,6 +114,7 @@ has every control, setting and plant rule.
 - [What Timepass sees and saves](docs/tracking.md)
 - [Where your plan comes from](docs/planners.md)
 - [Timepass and AI](docs/ai.md)
+- [The MCP server](docs/mcp.md): the settings block, every tool and its arguments
 - [Working on Timepass](docs/development.md): tests, the browser version and the file layout
 - [Contributing](.github/CONTRIBUTING.md) and [reporting a security problem](.github/SECURITY.md)
 

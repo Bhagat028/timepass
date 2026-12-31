@@ -31,6 +31,21 @@ three `node` checks are skipped when Node is not installed.
 The whole-chain test builds its made-up day around the time it is now. It needs a few
 hours behind it and one ahead, so run it between 5am and 10:10pm.
 
+## Format the code
+
+```bash
+./mac/format.sh
+```
+
+This formats every Swift file with the formatter that ships with Swift 6, using the
+settings in `.swift-format`: four spaces, lines up to 140 characters. `./mac/format.sh --check`
+changes nothing and fails if a file is not formatted. It is not part of `./mac/test.sh`,
+because another version of Swift can format a line differently, and that must not fail
+the tests of someone who changed nothing.
+
+The commit that formatted everything at once is listed in `.git-blame-ignore-revs`, so
+`git blame` and GitHub skip it.
+
 ## Review the Garden across a week
 
 Run `swift tests/garden-week/main.swift` from the project root, then open
@@ -64,6 +79,7 @@ mac/Sources/                      AppKit + WKWebView host (main.swift, AppDelega
 mac/Info.plist                    LSUIElement bundle: menu bar only, no Dock icon
 mac/build.sh                      builds the menu bar app
 mac/test.sh                       runs every test, beside the app and without its data
+mac/format.sh                     formats the Swift code; with --check it only reports
 tests/                            the tests of the pages, of plans from other planners, and of the whole chain
 ```
 

@@ -29,7 +29,14 @@ A security problem does not belong in an issue: see [SECURITY.md](SECURITY.md).
    ./mac/test.sh
    ```
 
-4. Open a pull request that does one thing, and say what it changes and why. If it changes
+4. Format the Swift code. This uses the formatter that ships with Swift 6 and the
+   settings in `.swift-format`.
+
+   ```bash
+   ./mac/format.sh
+   ```
+
+5. Open a pull request that does one thing, and say what it changes and why. If it changes
    how something looks, add a picture from before and after, with a made-up day.
 
 Timepass has no dependencies and its pages have no build step. If a change needs either,

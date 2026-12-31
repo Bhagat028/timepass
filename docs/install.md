@@ -8,7 +8,7 @@ Timepass runs on macOS 13 or later, on Apple silicon and Intel Macs.
 
 ```bash
 curl -L -o /tmp/TimepassPanel.zip https://github.com/Bhagat028/timepass/releases/latest/download/TimepassPanel.zip
-unzip -q /tmp/TimepassPanel.zip -d /Applications
+unzip -oq /tmp/TimepassPanel.zip -d /Applications
 open /Applications/TimepassPanel.app
 ```
 

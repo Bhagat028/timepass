@@ -43,8 +43,9 @@ func runVideoWatchTests() {
     equal(watching.today.apps[youtube]?.seconds, 1200, "and the video has the time from that moment")
     equal(watching.today.total, 1800, "no minute is counted twice")
     equal(watching.today.segments.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, 1800, "in the timeline neither")
-    equal(watching.today.currentRun(of: .distraction, kinds: kinds, now: t0.addingTimeInterval(1800)), 1200,
-          "the panel knows how long it has been")
+    equal(
+        watching.today.currentRun(of: .distraction, kinds: kinds, now: t0.addingTimeInterval(1800)), 1200,
+        "the panel knows how long it has been")
 
     // From the samples to the tree: a task from 10:00 to 10:30 with each of the two days.
     let task = PlannedTask(start: 600, end: 630, name: "Course", done: false)
@@ -53,12 +54,14 @@ func runVideoWatchTests() {
     }
     equal(dead(typing), [false], "working with a video on keeps the tree alive")
     equal(dead(watching.today), [true], "watching it instead kills the tree")
-    equal(String(Array(watching.today.slots(kinds: kinds, plan: [task], calendar: cal))[60...62]), "wdd",
-          "and the day shows work, then lost time")
+    equal(
+        String(Array(watching.today.slots(kinds: kinds, plan: [task], calendar: cal))[60...62]), "wdd",
+        "and the day shows work, then lost time")
     var course = TaskApps()
     course.set([claude, youtube], for: "Course", on: "2026-12-15")
-    equal(watching.today.trees(plan: [task], taskApps: course, kinds: kinds, until: 630, calendar: cal).map(\.dead), [false],
-          "unless YouTube belongs to the task")
+    equal(
+        watching.today.trees(plan: [task], taskApps: course, kinds: kinds, until: 630, calendar: cal).map(\.dead), [false],
+        "unless YouTube belongs to the task")
 
     let back = day(minutes: 30, plays: { _ in true }, hands: { $0 < 600 ? $0 : $0 < 1200 ? 600 : $0 }).today
     equal(back.apps[youtube]?.seconds, 600, "back at the keyboard, back to work")
@@ -95,32 +98,40 @@ func runVideoWatchTests() {
     equal(untouched(minutes: 9) { _ in .fullScreen }, 540, "ten minutes of reading in full screen count")
     equal(untouched(minutes: 60) { _ in .fullScreen }, 0, "but a Mac left in full screen does not")
     check((10740...10800).contains(untouched(minutes: 240) { _ in .awake }), "nor a call left open all day")
-    equal(StillHere.hold(by: "net.whatsapp.WhatsApp", keepsScreenOn: true, fillsScreen: false), .awake, "a call keeps the screen on for someone")
+    equal(
+        StillHere.hold(by: "net.whatsapp.WhatsApp", keepsScreenOn: true, fillsScreen: false), .awake,
+        "a call keeps the screen on for someone")
     equal(StillHere.hold(by: claude, keepsScreenOn: true, fillsScreen: false), .fullScreen, "an AI app at work may do so for nobody")
     equal(StillHere.hold(by: claude, keepsScreenOn: false, fillsScreen: false), ScreenHold.none, "most apps do nothing")
 
     let old = #"{"day":"2026-12-15","apps":{}}"#
     equal((try? JSONDecoder().decode(ActivityDay.self, from: Data(old.utf8)))?.beside, [], "reads files from before")
-    equal((try? JSONEncoder().encode(typing)).flatMap { try? JSONDecoder().decode(ActivityDay.self, from: $0) }, typing,
-          "a day with a video beside it is kept")
+    equal(
+        (try? JSONEncoder().encode(typing)).flatMap { try? JSONDecoder().decode(ActivityDay.self, from: $0) }, typing,
+        "a day with a video beside it is kept")
     equal(typing.slice(from: t0, to: t0.addingTimeInterval(600)).besideSeconds[youtube], 600, "and can be cut to an hour")
 
     func pages(_ urls: String...) -> [BrowserPage?] { BrowserPage.windows(urls.map { $0 + "\nTitle\n" }.joined()) }
-    equal(pages("https://github.com/a", "https://www.youtube.com/watch?v=1").map { $0?.site },
-          ["site:github.com", youtube], "one page per window")
-    equal(BrowserPage.video(in: pages("https://github.com/a", "https://www.youtube.com/watch?v=1"))?.window, 1,
-          "the video is in the second window")
+    equal(
+        pages("https://github.com/a", "https://www.youtube.com/watch?v=1").map { $0?.site },
+        ["site:github.com", youtube], "one page per window")
+    equal(
+        BrowserPage.video(in: pages("https://github.com/a", "https://www.youtube.com/watch?v=1"))?.window, 1,
+        "the video is in the second window")
     equal(BrowserPage.video(in: pages("", "https://m.youtube.com/watch"))?.window, 1, "a private window keeps its place")
-    check(BrowserPage.video(in: pages("https://meet.google.com/x", "https://music.youtube.com/")) == nil,
-          "a call or music is not a video being watched")
-    equal(BrowserPage.video(in: pages("https://www.linkedin.com/feed"))?.page.site, "site:linkedin.com",
-          "with one window it can only be there, on any site")
+    check(
+        BrowserPage.video(in: pages("https://meet.google.com/x", "https://music.youtube.com/")) == nil,
+        "a call or music is not a video being watched")
+    equal(
+        BrowserPage.video(in: pages("https://www.linkedin.com/feed"))?.page.site, "site:linkedin.com",
+        "with one window it can only be there, on any site")
     let hidden = pages("https://github.com/a", "https://www.youtube.com/watch?v=1")
     let mini = BrowserPage.video(in: pages("https://github.com/a"), floating: hidden)
     equal(mini?.page.site, youtube, "a mini player belongs to the hidden tab it came from")
     check(mini != nil && mini?.window == nil, "and to no window")
-    check(BrowserPage.video(in: pages("https://github.com/a"), floating: pages("https://github.com/a")) == nil,
-          "a mini player from nowhere known is not blamed on the page that shows")
+    check(
+        BrowserPage.video(in: pages("https://github.com/a"), floating: pages("https://github.com/a")) == nil,
+        "a mini player from nowhere known is not blamed on the page that shows")
     equal(BrowserPage.windows("").count, 0, "no windows, no pages")
     for target in BrowserTarget.all where target != .safari {
         for script in [target.windowsScript, target.tabsScript] {

@@ -167,10 +167,14 @@ final class OutsidePlans {
         }
         let stamp = ISO8601DateFormatter()
         ask("/tasks", [URLQueryItem(name: "limit", value: "200")], done: false, part: 1) {
-            ask("/tasks/completed/by_completion_date",
-                [URLQueryItem(name: "since", value: stamp.string(from: today)),
-                 URLQueryItem(name: "until", value: stamp.string(from: today.addingTimeInterval(86400))),
-                 URLQueryItem(name: "limit", value: "200")], done: true, part: 1) {
+            ask(
+                "/tasks/completed/by_completion_date",
+                [
+                    URLQueryItem(name: "since", value: stamp.string(from: today)),
+                    URLQueryItem(name: "until", value: stamp.string(from: today.addingTimeInterval(86400))),
+                    URLQueryItem(name: "limit", value: "200"),
+                ], done: true, part: 1
+            ) {
                 guard self.round == round else { return }
                 self.tasks[.todoist] = OutsidePlan.merged([found])
                 self.notes[.todoist] = nil
@@ -223,11 +227,13 @@ final class EventKitPlans: MacPlans {
         store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil)).compactMap { event in
             // A whole day is no task, and neither is a meeting that was called off or turned down.
             guard !event.isAllDay, event.status != .canceled,
-                  event.attendees?.first(where: \.isCurrentUser)?.participantStatus != .declined,
-                  let start = event.startDate, let id = event.eventIdentifier else { return nil }
+                event.attendees?.first(where: \.isCurrentUser)?.participantStatus != .declined,
+                let start = event.startDate, let id = event.eventIdentifier
+            else { return nil }
             // One that repeats has one id for all its days.
-            return OutsidePlan.task(.calendar, id: "\(id)@\(Int(start.timeIntervalSince1970))", name: event.title,
-                                    start: start, end: event.endDate, color: hex(event.calendar?.cgColor))
+            return OutsidePlan.task(
+                .calendar, id: "\(id)@\(Int(start.timeIntervalSince1970))", name: event.title,
+                start: start, end: event.endDate, color: hex(event.calendar?.cgColor))
         }
     }
 
@@ -235,9 +241,11 @@ final class EventKitPlans: MacPlans {
         func task(_ reminder: EKReminder) -> [String: Any]? {
             // Only one with a time of day has a place on the clock.
             guard let due = reminder.dueDateComponents, due.hour != nil, let start = Calendar.current.date(from: due),
-                  start >= from, start < to else { return nil }
-            return OutsidePlan.task(.reminders, id: reminder.calendarItemIdentifier, name: reminder.title, start: start,
-                                    done: reminder.isCompleted, color: hex(reminder.calendar?.cgColor))
+                start >= from, start < to
+            else { return nil }
+            return OutsidePlan.task(
+                .reminders, id: reminder.calendarItemIdentifier, name: reminder.title, start: start,
+                done: reminder.isCompleted, color: hex(reminder.calendar?.cgColor))
         }
         let open = store.predicateForIncompleteReminders(withDueDateStarting: from, ending: to, calendars: nil)
         let ticked = store.predicateForCompletedReminders(withCompletionDateStarting: from, ending: to, calendars: nil)
@@ -250,7 +258,8 @@ final class EventKitPlans: MacPlans {
 
     private func hex(_ color: CGColor?) -> String? {
         guard let color, let plain = NSColor(cgColor: color)?.usingColorSpace(.sRGB) else { return nil }
-        return String(format: "#%02X%02X%02X", Int((plain.redComponent * 255).rounded()),
-                      Int((plain.greenComponent * 255).rounded()), Int((plain.blueComponent * 255).rounded()))
+        return String(
+            format: "#%02X%02X%02X", Int((plain.redComponent * 255).rounded()),
+            Int((plain.greenComponent * 255).rounded()), Int((plain.blueComponent * 255).rounded()))
     }
 }

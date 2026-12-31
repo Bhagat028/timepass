@@ -14,12 +14,16 @@ func topics(_ key: String) -> [String: Topic] {
     (panel?.dictionary(forKey: key) as? [String: String] ?? [:]).compactMapValues(Topic.init(rawValue:))
 }
 
-let planner = PlanningFacts(scripts: PlanningFacts.files.compactMap { Bundle.main.url(forResource: $0, withExtension: "js") },
-                            topics: { Topic.of($0, known: topics("activityTopics"), chosen: topics("activityChosenTopics")) })
-let server = TimeMCP(directory: BlockStore.defaultDirectory, kinds: {
-    ActivityKinds(overrides: saved("activityKinds"),
-                  suggested: panel?.bool(forKey: "sortWithAI") == true ? saved("activitySuggestedKinds") : [:])
-}, planner: planner)
+let planner = PlanningFacts(
+    scripts: PlanningFacts.files.compactMap { Bundle.main.url(forResource: $0, withExtension: "js") },
+    topics: { Topic.of($0, known: topics("activityTopics"), chosen: topics("activityChosenTopics")) })
+let server = TimeMCP(
+    directory: BlockStore.defaultDirectory,
+    kinds: {
+        ActivityKinds(
+            overrides: saved("activityKinds"),
+            suggested: panel?.bool(forKey: "sortWithAI") == true ? saved("activitySuggestedKinds") : [:])
+    }, planner: planner)
 while let line = readLine() {
     guard !line.isEmpty, let reply = server.reply(to: line) else { continue }
     FileHandle.standardOutput.write(Data((reply + "\n").utf8))

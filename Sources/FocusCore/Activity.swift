@@ -73,8 +73,9 @@ public struct ActivityDay: Codable, Equatable {
 
     public static func siteKey(_ urlString: String) -> String? {
         guard let url = URL(string: urlString), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https",
-              let host = url.host, !host.isEmpty else { return nil }
+            scheme == "http" || scheme == "https",
+            let host = url.host, !host.isEmpty
+        else { return nil }
         // Every app served from this Mac shares one host; the port tells them apart.
         if ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host.lowercased()) {
             return url.port.map { "site:localhost:\($0)" } ?? "site:localhost"
@@ -90,7 +91,8 @@ public struct ActivityDay: Codable, Equatable {
 
     public static func judgedTopic(_ key: String) -> Topic? {
         guard key.hasPrefix("site:"), let mark = key.lastIndex(of: "#"),
-              let slash = key[mark...].firstIndex(of: "/") else { return nil }
+            let slash = key[mark...].firstIndex(of: "/")
+        else { return nil }
         return Topic(rawValue: String(key[key.index(after: slash)...]))
     }
 
@@ -139,11 +141,17 @@ public struct ActivityDay: Codable, Equatable {
         var edge = now, since: Date?
         for segment in segments.reversed() where segment.start < now {
             guard edge.timeIntervalSince(segment.end) <= ActivityTracker.maxGap else { break }
-            if matches(segment.key) { since = segment.start }
+            if matches(segment.key) {
+                since = segment.start
+            }
             // A glance elsewhere does not end the run, but does not begin one either. A look
             // at this app's own window may take longer.
-            else if since == nil || segment.end.timeIntervalSince(segment.start)
-                        >= (segment.key == ownBundleID ? ActivityTracker.maxGap : LivePlace.glance) { break }
+            else if since == nil
+                || segment.end.timeIntervalSince(segment.start)
+                    >= (segment.key == ownBundleID ? ActivityTracker.maxGap : LivePlace.glance)
+            {
+                break
+            }
             edge = segment.start
         }
         return since.map(now.timeIntervalSince) ?? 0
@@ -202,8 +210,10 @@ public struct ActivityKinds {
         let keys = Set(Self.defaults.keys).union(overrides.keys).union(agreed.keys).union(suggested.keys)
             // A page-by-page verdict is not grounds to shut the whole site.
             .filter { !$0.contains("#") && kind(of: $0) == .distraction }.sorted()
-        return (keys.filter { $0.hasPrefix("site:") }.map { String($0.dropFirst(5)) },
-                keys.filter { !$0.hasPrefix("site:") })
+        return (
+            keys.filter { $0.hasPrefix("site:") }.map { String($0.dropFirst(5)) },
+            keys.filter { !$0.hasPrefix("site:") }
+        )
     }
 
     private static let defaults: [String: ActivityKind] = {
@@ -227,8 +237,9 @@ public struct ActivityKinds {
             "site:instagram.com", "site:facebook.com", "site:tiktok.com", "site:netflix.com",
             "site:primevideo.com", "site:hotstar.com", "site:twitch.tv",
         ]
-        return Dictionary(uniqueKeysWithValues:
-            work.map { ($0, .work) } + distraction.map { ($0, .distraction) })
+        return Dictionary(
+            uniqueKeysWithValues:
+                work.map { ($0, .work) } + distraction.map { ($0, .distraction) })
     }()
 }
 
@@ -273,8 +284,10 @@ public struct ActivityTracker {
 
     /// `idleSeconds` is how long ago the last key or mouse event was. Presence
     /// only flips after minutes of silence, so the flip takes that silence back.
-    public mutating func sample(now: Date, present: Bool, idleSeconds: TimeInterval,
-                                bundleID: String, name: String) {
+    public mutating func sample(
+        now: Date, present: Bool, idleSeconds: TimeInterval,
+        bundleID: String, name: String
+    ) {
         let gap = lastSample.map { now.timeIntervalSince($0) } ?? 0
         defer { sampleBefore = lastSample; lastSample = now; wasPresent = present }
 
@@ -340,7 +353,8 @@ public struct ActivityTracker {
             let moved = segment.end.timeIntervalSince(from)
             // The idle clock wobbles; a sliver is not worth a segment.
             guard segment.key != key, old == nil || old == segment.key, moved >= 1,
-                  var use = today.apps[segment.key] else { continue }
+                var use = today.apps[segment.key]
+            else { continue }
             let seconds = min(use.seconds, moved)
             use.seconds -= seconds
             today.apps[segment.key] = use.seconds > 0 ? use : nil
@@ -357,7 +371,8 @@ public struct ActivityTracker {
     /// A video played on the side of the time just sampled.
     public mutating func noteBeside(_ key: String, now: Date) {
         if let last = today.beside.last, last.key == key, now.timeIntervalSince(last.end) <= Self.maxGap,
-           let sampleBefore, last.end >= sampleBefore {
+            let sampleBefore, last.end >= sampleBefore
+        {
             today.beside[today.beside.count - 1].end = now
         } else {
             today.beside.append(ActivitySegment(key: key, start: now, end: now))
@@ -366,8 +381,10 @@ public struct ActivityTracker {
 
     /// "It was work": files the latest unbroken distraction under another kind,
     /// for the one app or site that was asked about. Time before it stays as it was.
-    public mutating func refileDistraction(on key: String, as kind: ActivityKind,
-                                           kinds: ActivityKinds, now: Date) {
+    public mutating func refileDistraction(
+        on key: String, as kind: ActivityKind,
+        kinds: ActivityKinds, now: Date
+    ) {
         let plain = ActivityDay.plainKey(key)
         let refiled = ActivityDay.judgedKey(plain, kind)
         var edge = now
@@ -397,8 +414,7 @@ public struct ActivityTracker {
                 use.seconds = max(0, use.seconds - seconds)
                 today.apps[last.key] = use
             }
-            if last.start >= cutoff { today.segments.removeLast() }
-            else { today.segments[today.segments.count - 1].end = cutoff }
+            if last.start >= cutoff { today.segments.removeLast() } else { today.segments[today.segments.count - 1].end = cutoff }
         }
     }
 }
@@ -415,8 +431,9 @@ public struct ActivityStore {
 
     public func load(day: String) -> ActivityDay {
         guard let data = try? Data(contentsOf: url(day)),
-              let saved = try? JSONDecoder().decode(ActivityDay.self, from: data),
-              saved.day == day else { return ActivityDay(day: day) }
+            let saved = try? JSONDecoder().decode(ActivityDay.self, from: data),
+            saved.day == day
+        else { return ActivityDay(day: day) }
         return saved
     }
 
@@ -434,7 +451,8 @@ public struct ActivityStore {
             let day = String(name.dropLast(5))
             let parts = day.split(separator: "-")
             guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
-                  parts.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
+                parts.allSatisfy({ $0.allSatisfy(\.isNumber) })
+            else { return nil }
             return day
         }.sorted()
     }

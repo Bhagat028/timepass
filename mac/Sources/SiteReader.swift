@@ -62,12 +62,15 @@ final class SiteReader {
     private static func showsMiniPlayer(_ bundleID: String) -> Bool {
         let owner = bundleID == BrowserTarget.safari.bundleID ? "com.apple.PIPAgent" : bundleID
         let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: owner).map(\.processIdentifier))
-        guard !pids.isEmpty, let windows = CGWindowListCopyWindowInfo(
-            [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return false }
+        guard !pids.isEmpty,
+            let windows = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        else { return false }
         return windows.contains {
             guard let pid = $0[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid),
-                  let level = $0[kCGWindowLayer as String] as? Int, level > 0,
-                  let size = $0[kCGWindowBounds as String] as? [String: Double] else { return false }
+                let level = $0[kCGWindowLayer as String] as? Int, level > 0,
+                let size = $0[kCGWindowBounds as String] as? [String: Double]
+            else { return false }
             // Menus and tips float too, but are not this large in both directions.
             return size["Width", default: 0] >= 150 && size["Height", default: 0] >= 80
         }
@@ -78,7 +81,8 @@ final class SiteReader {
     private static func browsersPlayingVideo() -> [BrowserTarget] {
         var found: Unmanaged<CFDictionary>?
         guard IOPMCopyAssertionsByProcess(&found) == kIOReturnSuccess,
-              let byProcess = found?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return [] }
+            let byProcess = found?.takeRetainedValue() as? [NSNumber: [[String: Any]]]
+        else { return [] }
         let displayTypes = [kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionTypeNoDisplaySleep]
         return BrowserTarget.all.filter { target in
             byProcess.contains { pid, notes in

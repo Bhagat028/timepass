@@ -24,9 +24,11 @@ final class AppIcons: NSObject, WKURLSchemeHandler {
     private static func png(_ bundleID: String) -> Data? {
         if let done = drawn[bundleID] { return done }
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
-              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
-                                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+            let bitmap = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { return nil }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         NSWorkspace.shared.icon(forFile: app.path).draw(in: NSRect(x: 0, y: 0, width: side, height: side))

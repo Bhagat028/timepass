@@ -13,8 +13,10 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
         self.target = target
     }
 
-    func userContentController(_ controller: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
         target?.userContentController(controller, didReceive: message)
     }
 }
@@ -51,12 +53,14 @@ final class InterventionWindow: NSObject {
     /// session has none of that and passes zeros, which the page reads as an
     /// honest wall-clock fallback. `endingFails` is false for it too: there is no
     /// session to fail, so the page need not ask twice.
-    func show(blockName: String, endsAt: Date, startedAt: Date = Date(),
-              activeSeconds: TimeInterval = 0, requiredSeconds: TimeInterval = 0,
-              paused: Bool = false, endingFails: Bool = false, trigger: String? = nil) {
+    func show(
+        blockName: String, endsAt: Date, startedAt: Date = Date(),
+        activeSeconds: TimeInterval = 0, requiredSeconds: TimeInterval = 0,
+        paused: Bool = false, endingFails: Bool = false, trigger: String? = nil
+    ) {
         if window == nil { build() }
         guard let window, let webView,
-              let url = Bundle.main.url(forResource: "block", withExtension: "html")
+            let url = Bundle.main.url(forResource: "block", withExtension: "html")
         else {
             // No page means no exit button, so never raise a bare cover.
             NSLog("TimepassPanel: block.html missing from bundle — not showing the overlay")
@@ -66,24 +70,26 @@ final class InterventionWindow: NSObject {
 
         let required = requiredSeconds > 0 ? requiredSeconds : endsAt.timeIntervalSince(startedAt)
         let script = """
-        window.BLOCK_PROPS = {
-            blockName: \(jsString(blockName)),
-            startedAtMs: \(ms(startedAt)),
-            endsAtMs: \(ms(endsAt)),
-            activeMs: \(Int(activeSeconds * 1000)),
-            asOfMs: \(ms(Date())),
-            totalActiveMs: \(Int(max(60, required) * 1000)),
-            paused: \(paused ? "true" : "false"),
-            trigger: \(trigger.map(jsString) ?? "null"),
-            endingFails: \(endingFails ? "true" : "false"),
-            canStop: true
-        };
-        """
+            window.BLOCK_PROPS = {
+                blockName: \(jsString(blockName)),
+                startedAtMs: \(ms(startedAt)),
+                endsAtMs: \(ms(endsAt)),
+                activeMs: \(Int(activeSeconds * 1000)),
+                asOfMs: \(ms(Date())),
+                totalActiveMs: \(Int(max(60, required) * 1000)),
+                paused: \(paused ? "true" : "false"),
+                trigger: \(trigger.map(jsString) ?? "null"),
+                endingFails: \(endingFails ? "true" : "false"),
+                canStop: true
+            };
+            """
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
-        controller.addUserScript(WKUserScript(source: script,
-                                              injectionTime: .atDocumentStart,
-                                              forMainFrameOnly: true))
+        controller.addUserScript(
+            WKUserScript(
+                source: script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true))
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
 
         if let screen = NSScreen.main { window.setFrame(screen.frame, display: true) }
@@ -103,14 +109,14 @@ final class InterventionWindow: NSObject {
     func refresh(session: Session, paused: Bool) {
         guard let webView, window?.isVisible == true else { return }
         let js = """
-        if (window.BLOCK_PROPS) {
-            window.BLOCK_PROPS.activeMs = \(Int(session.activeSeconds * 1000));
-            window.BLOCK_PROPS.asOfMs = \(ms(Date()));
-            window.BLOCK_PROPS.endsAtMs = \(ms(session.endsAt));
-            window.BLOCK_PROPS.paused = \(paused ? "true" : "false");
-        }
-        window.__tpBlockRepaint && window.__tpBlockRepaint();
-        """
+            if (window.BLOCK_PROPS) {
+                window.BLOCK_PROPS.activeMs = \(Int(session.activeSeconds * 1000));
+                window.BLOCK_PROPS.asOfMs = \(ms(Date()));
+                window.BLOCK_PROPS.endsAtMs = \(ms(session.endsAt));
+                window.BLOCK_PROPS.paused = \(paused ? "true" : "false");
+            }
+            window.__tpBlockRepaint && window.__tpBlockRepaint();
+            """
         webView.evaluateJavaScript(js)
     }
 
@@ -124,9 +130,10 @@ final class InterventionWindow: NSObject {
         web.navigationDelegate = self
         webView = web
 
-        let w = OverlayWindow(contentRect: NSScreen.main?.frame ?? .zero,
-                              styleMask: [.borderless],
-                              backing: .buffered, defer: false)
+        let w = OverlayWindow(
+            contentRect: NSScreen.main?.frame ?? .zero,
+            styleMask: [.borderless],
+            backing: .buffered, defer: false)
         w.level = .screenSaver
         w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         w.isOpaque = true
@@ -141,7 +148,7 @@ final class InterventionWindow: NSObject {
     private func installEscapeHatch() {
         guard escapeMonitor == nil else { return }
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53 else { return event } // Escape
+            guard event.keyCode == 53 else { return event }  // Escape
             self?.onBack()
             return nil
         }
@@ -156,16 +163,20 @@ final class InterventionWindow: NSObject {
     /// JSON-encodes so a block name with a quote in it can't break the script.
     private func jsString(_ value: String) -> String {
         guard let data = try? JSONSerialization.data(withJSONObject: [value]),
-              let array = String(data: data, encoding: .utf8) else { return "\"\"" }
+            let array = String(data: data, encoding: .utf8)
+        else { return "\"\"" }
         return String(array.dropFirst().dropLast())
     }
 }
 
 extension InterventionWindow: WKScriptMessageHandler {
-    func userContentController(_ controller: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
         guard message.name == "blockAction",
-              let body = message.body as? [String: Any] else { return }
+            let body = message.body as? [String: Any]
+        else { return }
         switch body["action"] as? String {
         case "back": onBack()
         case "stop": onStop()
@@ -177,15 +188,19 @@ extension InterventionWindow: WKScriptMessageHandler {
 extension InterventionWindow: WKNavigationDelegate {
     /// A cover with no page in it has no exit button. End the session rather
     /// than leave a blank screen the user cannot dismiss.
-    func webView(_ webView: WKWebView,
-                 didFailProvisionalNavigation navigation: WKNavigation!,
-                 withError error: Error) {
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
         failed(error)
     }
 
-    func webView(_ webView: WKWebView,
-                 didFail navigation: WKNavigation!,
-                 withError error: Error) {
+    func webView(
+        _ webView: WKWebView,
+        didFail navigation: WKNavigation!,
+        withError error: Error
+    ) {
         failed(error)
     }
 

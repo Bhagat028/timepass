@@ -57,8 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if self?.welcomeWindow.isOpen == true { self?.welcomeWindow.push() }
     }
     /// The first run. Not private: Welcome.swift is a separate file.
-    lazy var welcomeWindow = WelcomeWindowController(stateJSON: { [weak self] in self?.welcomeStateJSON ?? "{}" },
-                                                     onMessage: { [weak self] in self?.handleWelcome($0) })
+    lazy var welcomeWindow = WelcomeWindowController(
+        stateJSON: { [weak self] in self?.welcomeStateJSON ?? "{}" },
+        onMessage: { [weak self] in self?.handleWelcome($0) })
     // Not private: AppDelegate+Structured.swift is a separate file.
     lazy var structuredAccount = makeStructuredAccount()
     /// Tasks on their way to Structured, the first one now.
@@ -174,8 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var timeMapPropsJSON: String {
         let weekends = greyWeekends ? "true" : "false"
-        return "{\"dayStartMin\":\(startMin),\"dayEndMin\":\(endMin)," +
-               "\"greyWeekends\":\(weekends),\"sessions\":\(forestJSON)}"
+        return "{\"dayStartMin\":\(startMin),\"dayEndMin\":\(endMin)," + "\"greyWeekends\":\(weekends),\"sessions\":\(forestJSON)}"
     }
 
     /// Not private: invalidated from AppDelegate+Focus.swift when a session ends.
@@ -190,15 +190,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var forestJSON: String {
         if let forestCache { return forestCache }
         let records: [[String: Any]] = sessionLog.all().suffix(1200).map { record in
-            ["name": record.blockName,
-             "start": Int(record.startedAt.timeIntervalSince1970 * 1000),
-             "end": Int(record.endedAt.timeIntervalSince1970 * 1000),
-             "active": Int(record.activeSeconds * 1000),
-             "outcome": record.outcome.rawValue]
+            [
+                "name": record.blockName,
+                "start": Int(record.startedAt.timeIntervalSince1970 * 1000),
+                "end": Int(record.endedAt.timeIntervalSince1970 * 1000),
+                "active": Int(record.activeSeconds * 1000),
+                "outcome": record.outcome.rawValue,
+            ]
         }
         guard JSONSerialization.isValidJSONObject(records),
-              let data = try? JSONSerialization.data(withJSONObject: records),
-              let json = String(data: data, encoding: .utf8) else { return "[]" }
+            let data = try? JSONSerialization.data(withJSONObject: records),
+            let json = String(data: data, encoding: .utf8)
+        else { return "[]" }
         forestCache = json
         return json
     }
@@ -209,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defaults.register(defaults: [
             kDayStartMin: 6 * 60, kDayEndMin: 21 * 60,
             kGreyWeekends: true, kShowText: false, kPanelVisible: true, kPanelZoom: 1.0,
-            kPlannerTasks: "[]", kVisualCue: true
+            kPlannerTasks: "[]", kVisualCue: true,
         ])
         migrateHourDefaults()
 
@@ -301,16 +304,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func buildPanel() {
         // .resizable on a borderless window is what gives the native edge and
         // corner resize cursors. Garden accepts both dimensions independently.
-        panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 388, height: 461),
-                                 styleMask: [.borderless, .resizable],
-                                 backing: .buffered, defer: false)
+        panel = InteractivePanel(
+            contentRect: NSRect(x: 0, y: 0, width: 388, height: 461),
+            styleMask: [.borderless, .resizable],
+            backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = false // the panel's own CSS drop shadow is part of the design
+        panel.hasShadow = false  // the panel's own CSS drop shadow is part of the design
         panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
 
@@ -344,19 +348,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         restoreOrigin()
         showingMini = defaults.bool(forKey: kPanelMini)
         updateResizeLimits()
-        NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
-                                               name: NSWindow.didChangeScreenNotification, object: panel)
-        NotificationCenter.default.addObserver(self, selector: #selector(screenChanged),
-                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(screenChanged),
+            name: NSWindow.didChangeScreenNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(screenChanged),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
-        NotificationCenter.default.addObserver(self, selector: #selector(panelMoved),
-                                               name: NSWindow.didMoveNotification, object: panel)
-        NotificationCenter.default.addObserver(self, selector: #selector(panelResizeStarted),
-                                               name: NSWindow.willStartLiveResizeNotification, object: panel)
-        NotificationCenter.default.addObserver(self, selector: #selector(panelResized),
-                                               name: NSWindow.didResizeNotification, object: panel)
-        NotificationCenter.default.addObserver(self, selector: #selector(panelResizeEnded),
-                                               name: NSWindow.didEndLiveResizeNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelMoved),
+            name: NSWindow.didMoveNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelResizeStarted),
+            name: NSWindow.willStartLiveResizeNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelResized),
+            name: NSWindow.didResizeNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(panelResizeEnded),
+            name: NSWindow.didEndLiveResizeNotification, object: panel)
     }
 
     /// The right padding html.embed.framed puts around the page card, in CSS px —
@@ -372,8 +382,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static func panelMaximum(visible: NSSize?, scale: CGFloat) -> NSSize {
         guard let visible else { return maximumPanel }
-        return NSSize(width: min(maximumPanel.width, floor(visible.width / scale) - stagePadding),
-                      height: min(maximumPanel.height, floor(visible.height / scale) - stagePadding))
+        return NSSize(
+            width: min(maximumPanel.width, floor(visible.width / scale) - stagePadding),
+            height: min(maximumPanel.height, floor(visible.height / scale) - stagePadding))
     }
 
     private var currentMaximum: NSSize {
@@ -384,16 +395,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var limitsJSON: String {
         let maximum = currentMaximum
         return """
-        {minWidth:\(Self.minimumPanel.width), minHeight:\(Self.minimumPanel.height), maxWidth:\(maximum.width), maxHeight:\(maximum.height), mini:\(Self.miniSide)}
-        """
+            {minWidth:\(Self.minimumPanel.width), minHeight:\(Self.minimumPanel.height), maxWidth:\(maximum.width), maxHeight:\(maximum.height), mini:\(Self.miniSide)}
+            """
     }
 
     private func updateResizeLimits() {
         let maximum = currentMaximum
         let minimumWidth = showingMini ? Self.miniSide : Self.minimumPanel.width
         func points(_ value: CGFloat) -> CGFloat { ceil((value + Self.stagePadding) * webView.pageZoom) }
-        panel.minSize = NSSize(width: points(min(minimumWidth, maximum.width)),
-                               height: points(min(Self.minimumPanel.height, maximum.height)))
+        panel.minSize = NSSize(
+            width: points(min(minimumWidth, maximum.width)),
+            height: points(min(Self.minimumPanel.height, maximum.height)))
         panel.maxSize = NSSize(width: points(maximum.width), height: points(maximum.height))
     }
 
@@ -411,8 +423,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func draggedSize(_ frame: NSRect, scale: CGFloat) -> NSSize {
         let width = (frame.width / scale - stagePadding).rounded()
         let height = (frame.height / scale - stagePadding).rounded()
-        return NSSize(width: min(maximumPanel.width, max(minimumPanel.width, width)),
-                      height: min(maximumPanel.height, max(minimumPanel.height, height)))
+        return NSSize(
+            width: min(maximumPanel.width, max(minimumPanel.width, width)),
+            height: min(maximumPanel.height, max(minimumPanel.height, height)))
     }
 
     private func sendPanelSize(from start: NSRect, commit: Bool) {
@@ -448,8 +461,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard let screen = NSScreen.main else { return }
         let f = screen.visibleFrame
-        panel.setFrameOrigin(NSPoint(x: f.maxX - panel.frame.width - 24,
-                                     y: f.maxY - panel.frame.height - 24))
+        panel.setFrameOrigin(
+            NSPoint(
+                x: f.maxX - panel.frame.width - 24,
+                y: f.maxY - panel.frame.height - 24))
     }
 
     @objc private func panelMoved() {
@@ -512,11 +527,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let alert = NSAlert()
             alert.messageText = "Couldn't change the login item"
             alert.informativeText = """
-            \(error.localizedDescription)
+                \(error.localizedDescription)
 
-            macOS often refuses this for an app running from a temporary folder. \
-            Move Timepass Panel to your Applications folder and try again.
-            """
+                macOS often refuses this for an app running from a temporary folder. \
+                Move Timepass Panel to your Applications folder and try again.
+                """
             alert.runModal()
         }
     }
@@ -539,7 +554,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
         let event = NSApp.currentEvent
-        let wantsMenu = event?.type == .rightMouseUp
+        let wantsMenu =
+            event?.type == .rightMouseUp
             || event?.modifierFlags.contains(.control) == true
         if wantsMenu {
             statusItem.menu = buildMenu()
@@ -561,8 +577,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
 
-        let show = NSMenuItem(title: panel.isVisible ? "Hide panel" : "Show panel",
-                              action: #selector(menuTogglePanel), keyEquivalent: "")
+        let show = NSMenuItem(
+            title: panel.isVisible ? "Hide panel" : "Show panel",
+            action: #selector(menuTogglePanel), keyEquivalent: "")
         show.target = self
         menu.addItem(show)
         menu.addItem(.separator())
@@ -588,29 +605,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         let startItem = NSMenuItem(title: "Day starts", action: nil, keyEquivalent: "")
-        startItem.submenu = timeMenu(from: 0, to: 12 * 60, current: startMin,
-                                     action: #selector(setStart(_:)), custom: #selector(customStart))
+        startItem.submenu = timeMenu(
+            from: 0, to: 12 * 60, current: startMin,
+            action: #selector(setStart(_:)), custom: #selector(customStart))
         menu.addItem(startItem)
 
         let endItem = NSMenuItem(title: "Day ends", action: nil, keyEquivalent: "")
-        endItem.submenu = timeMenu(from: 13 * 60, to: 24 * 60, current: endMin,
-                                   action: #selector(setEnd(_:)), custom: #selector(customEnd))
+        endItem.submenu = timeMenu(
+            from: 13 * 60, to: 24 * 60, current: endMin,
+            action: #selector(setEnd(_:)), custom: #selector(customEnd))
         menu.addItem(endItem)
 
-        let cueItem = NSMenuItem(title: "Five-minute visual cue",
-                                 action: #selector(toggleVisualCue), keyEquivalent: "")
+        let cueItem = NSMenuItem(
+            title: "Five-minute visual cue",
+            action: #selector(toggleVisualCue), keyEquivalent: "")
         cueItem.target = self
         cueItem.state = visualCue ? .on : .off
         menu.addItem(cueItem)
 
-        let soundItem = NSMenuItem(title: "Warning sounds",
-                                   action: #selector(toggleWarningSounds), keyEquivalent: "")
+        let soundItem = NSMenuItem(
+            title: "Warning sounds",
+            action: #selector(toggleWarningSounds), keyEquivalent: "")
         soundItem.target = self
         soundItem.state = warningSounds ? .on : .off
         menu.addItem(soundItem)
 
-        let glassItem = NSMenuItem(title: reduceTransparency ? "Glass background (override Reduce Transparency)" : "Glass background",
-                                   action: #selector(toggleGlassBackground), keyEquivalent: "")
+        let glassItem = NSMenuItem(
+            title: reduceTransparency ? "Glass background (override Reduce Transparency)" : "Glass background",
+            action: #selector(toggleGlassBackground), keyEquivalent: "")
         glassItem.target = self
         glassItem.state = glassBackground ? .on : .off
         menu.addItem(glassItem)
@@ -619,21 +641,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sizeItem.submenu = zoomMenu()
         menu.addItem(sizeItem)
 
-        let weekends = NSMenuItem(title: "Grey out weekends",
-                                  action: #selector(toggleWeekends), keyEquivalent: "")
+        let weekends = NSMenuItem(
+            title: "Grey out weekends",
+            action: #selector(toggleWeekends), keyEquivalent: "")
         weekends.target = self
         weekends.state = greyWeekends ? .on : .off
         menu.addItem(weekends)
 
-        let textItem = NSMenuItem(title: "Show countdown text",
-                                  action: #selector(toggleText), keyEquivalent: "")
+        let textItem = NSMenuItem(
+            title: "Show countdown text",
+            action: #selector(toggleText), keyEquivalent: "")
         textItem.target = self
         textItem.state = showText ? .on : .off
         menu.addItem(textItem)
 
         let needsApproval = loginStatus == .requiresApproval
-        let login = NSMenuItem(title: needsApproval ? "Open at login (needs approval…)" : "Open at login",
-                               action: #selector(toggleOpenAtLogin), keyEquivalent: "")
+        let login = NSMenuItem(
+            title: needsApproval ? "Open at login (needs approval…)" : "Open at login",
+            action: #selector(toggleOpenAtLogin), keyEquivalent: "")
         login.target = self
         login.state = loginStatus == .enabled ? .on : (needsApproval ? .mixed : .off)
         menu.addItem(login)
@@ -642,8 +667,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let again = NSMenuItem(title: "Set up again…", action: #selector(showWelcome), keyEquivalent: "")
         again.target = self
         menu.addItem(again)
-        menu.addItem(NSMenuItem(title: "Quit Timepass Panel",
-                                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(
+            NSMenuItem(
+                title: "Quit Timepass Panel",
+                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return menu
     }
 
@@ -658,22 +685,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh.target = self
         menu.addItem(refresh)
 
-        let keepAlive = NSMenuItem(title: "Keep Structured running in background",
-                                   action: #selector(toggleKeepStructuredRunning), keyEquivalent: "")
+        let keepAlive = NSMenuItem(
+            title: "Keep Structured running in background",
+            action: #selector(toggleKeepStructuredRunning), keyEquivalent: "")
         keepAlive.target = self
         keepAlive.state = keepStructuredRunning ? .on : .off
         keepAlive.toolTip = "Structured only syncs from iCloud while it runs. This keeps it open, hidden, so the panel stays up to date."
         menu.addItem(keepAlive)
 
         menu.addItem(.separator())
-        let connect = NSMenuItem(title: "Connect Structured data folder…",
-                                 action: #selector(connectStructuredFolder), keyEquivalent: "")
+        let connect = NSMenuItem(
+            title: "Connect Structured data folder…",
+            action: #selector(connectStructuredFolder), keyEquivalent: "")
         connect.target = self
         menu.addItem(connect)
 
         if structuredClient != nil {
-            let leave = NSMenuItem(title: "Sign out of Structured",
-                                   action: #selector(signOutOfStructured), keyEquivalent: "")
+            let leave = NSMenuItem(
+                title: "Sign out of Structured",
+                action: #selector(signOutOfStructured), keyEquivalent: "")
             leave.target = self
             leave.toolTip = "Timepass then stops adding tasks to Structured. Tasks already there stay."
             menu.addItem(leave)
@@ -690,15 +720,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.target = self
             item.representedObject = source.rawValue
             item.state = outsidePlans.isOn(source) ? .on : .off
-            item.toolTip = source == .calendar ? "Events with a time become tasks. Nothing is written to your calendar."
+            item.toolTip =
+                source == .calendar
+                ? "Events with a time become tasks. Nothing is written to your calendar."
                 : "Reminders with a time of day become tasks of half an hour. Nothing is written to Reminders."
             menu.addItem(item)
-            if outsidePlans.isOn(source) || outsidePlans.access(to: source) == .denied { menu.addItem(note(outsidePlans.status(of: source))) }
+            if outsidePlans.isOn(source) || outsidePlans.access(to: source) == .denied {
+                menu.addItem(note(outsidePlans.status(of: source)))
+            }
         }
         menu.addItem(.separator())
         let connected = outsidePlans.isOn(.todoist)
-        let todoist = NSMenuItem(title: connected ? "Disconnect Todoist" : "Connect Todoist…",
-                                 action: connected ? #selector(disconnectTodoist) : #selector(connectTodoist), keyEquivalent: "")
+        let todoist = NSMenuItem(
+            title: connected ? "Disconnect Todoist" : "Connect Todoist…",
+            action: connected ? #selector(disconnectTodoist) : #selector(connectTodoist), keyEquivalent: "")
         todoist.target = self
         menu.addItem(todoist)
         if connected { menu.addItem(note(outsidePlans.status(of: .todoist))) }
@@ -723,12 +758,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard on, !isOn, self?.outsidePlans.access(to: source) == .denied else { return }
             let alert = NSAlert()
             alert.messageText = "The Mac does not let Timepass read \(source.name)"
-            alert.informativeText = "Turn it on in System Settings → Privacy & Security → \(source == .calendar ? "Calendars" : "Reminders"), then pick this again."
+            alert.informativeText =
+                "Turn it on in System Settings → Privacy & Security → \(source == .calendar ? "Calendars" : "Reminders"), then pick this again."
             alert.addButton(withTitle: "Open System Settings")
             alert.addButton(withTitle: "Cancel")
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn,
-                  let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(source == .calendar ? "Calendars" : "Reminders")") else { return }
+                let url = URL(
+                    string:
+                        "x-apple.systempreferences:com.apple.preference.security?Privacy_\(source == .calendar ? "Calendars" : "Reminders")"
+                )
+            else { return }
             NSWorkspace.shared.open(url)
         }
     }
@@ -738,7 +778,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         field.placeholderString = "Your Todoist API token"
         let alert = NSAlert()
         alert.messageText = "Connect Todoist"
-        alert.informativeText = "Paste your API token. You find it in Todoist under Settings → Integrations → Developer. It is kept in your Mac's Keychain. Timepass only reads your tasks: those with a time of day become tasks here."
+        alert.informativeText =
+            "Paste your API token. You find it in Todoist under Settings → Integrations → Developer. It is kept in your Mac's Keychain. Timepass only reads your tasks: those with a time of day become tasks here."
         alert.accessoryView = field
         alert.addButton(withTitle: "Connect")
         alert.addButton(withTitle: "Open Todoist settings")
@@ -784,8 +825,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Half-hour steps, plus an exact-entry item.
-    private func timeMenu(from: Int, to: Int, current: Int,
-                          action: Selector, custom: Selector) -> NSMenu {
+    private func timeMenu(
+        from: Int, to: Int, current: Int,
+        action: Selector, custom: Selector
+    ) -> NSMenu {
         let menu = NSMenu()
         var exactListed = false
         for minutes in stride(from: from, through: to, by: 30) {
@@ -797,8 +840,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
-        let customItem = NSMenuItem(title: exactListed ? "Exact time…" : "Exact time (\(timeLabel(current)))…",
-                                    action: custom, keyEquivalent: "")
+        let customItem = NSMenuItem(
+            title: exactListed ? "Exact time…" : "Exact time (\(timeLabel(current)))…",
+            action: custom, keyEquivalent: "")
         customItem.target = self
         customItem.state = exactListed ? .off : .on
         menu.addItem(customItem)
@@ -1015,25 +1059,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let script = """
-        document.documentElement.classList.add('embed', 'framed');
-        window.TIMEPASS_PROPS = { dayStartMin: \(startMin), dayEndMin: \(endMin), \
-        greyWeekends: \(greyWeekends ? "true" : "false"), visualCue: \(visualCue), glassBackground: \(glassBackground) };
-        window.TIMEPASS_TASKS = \(mergedPlannerTasksJSON);
-        window.TIMEPASS_UNSENT = \(unsentTaskJSON);
-        window.TIMEPASS_RULES = \(siteRulesJSON);
-        window.TIMEPASS_PANEL = \(storedPanelWidth);
-        window.TIMEPASS_GARDEN_HEIGHT = \(storedGardenHeight);
-        window.TIMEPASS_MINI = \(defaults.bool(forKey: kPanelMini));
-        window.TIMEPASS_LIMITS = \(limitsJSON);
-        window.TIMEPASS_ZOOM = \(webView.pageZoom);
-        """
+            document.documentElement.classList.add('embed', 'framed');
+            window.TIMEPASS_PROPS = { dayStartMin: \(startMin), dayEndMin: \(endMin), \
+            greyWeekends: \(greyWeekends ? "true" : "false"), visualCue: \(visualCue), glassBackground: \(glassBackground) };
+            window.TIMEPASS_TASKS = \(mergedPlannerTasksJSON);
+            window.TIMEPASS_UNSENT = \(unsentTaskJSON);
+            window.TIMEPASS_RULES = \(siteRulesJSON);
+            window.TIMEPASS_PANEL = \(storedPanelWidth);
+            window.TIMEPASS_GARDEN_HEIGHT = \(storedGardenHeight);
+            window.TIMEPASS_MINI = \(defaults.bool(forKey: kPanelMini));
+            window.TIMEPASS_LIMITS = \(limitsJSON);
+            window.TIMEPASS_ZOOM = \(webView.pageZoom);
+            """
         waitingForResize = false
         pageAcceptedTasks = false
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
-        controller.addUserScript(WKUserScript(source: script,
-                                              injectionTime: .atDocumentStart,
-                                              forMainFrameOnly: true))
+        controller.addUserScript(
+            WKUserScript(
+                source: script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true))
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
     }
 
@@ -1066,9 +1112,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var localPlannerTasks: [[String: Any]] {
         guard let json = defaults.string(forKey: kPlannerTasks),
-              let data = json.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data),
-              let value = object as? [[String: Any]] else {
+            let data = json.data(using: .utf8),
+            let object = try? JSONSerialization.jsonObject(with: data),
+            let value = object as? [[String: Any]]
+        else {
             return []
         }
         return value
@@ -1076,8 +1123,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func tasksJSON(_ tasks: [[String: Any]]) -> String {
         guard JSONSerialization.isValidJSONObject(tasks),
-              let data = try? JSONSerialization.data(withJSONObject: tasks),
-              let json = String(data: data, encoding: .utf8) else { return "[]" }
+            let data = try? JSONSerialization.data(withJSONObject: tasks),
+            let json = String(data: data, encoding: .utf8)
+        else { return "[]" }
         return json
     }
 
@@ -1137,9 +1185,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let esc = escalation(nowMinutes: nowMin, startMin: startMin, endMin: endMin)
 
         let js = """
-        document.documentElement.classList.remove('esc-normal','esc-warm','esc-urgent');
-        document.documentElement.classList.add('\(esc.treatment.rawValue)');
-        """
+            document.documentElement.classList.remove('esc-normal','esc-warm','esc-urgent');
+            document.documentElement.classList.add('\(esc.treatment.rawValue)');
+            """
         webView.evaluateJavaScript(js)
 
         // The clock is a permanent desktop instrument. Keep its footprint stable;
@@ -1206,7 +1254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(cachedSiteRules),
-              let json = String(data: data, encoding: .utf8) else { return "[]" }
+            let json = String(data: data, encoding: .utf8)
+        else { return "[]" }
         return json
     }
 
@@ -1247,8 +1296,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !cachedSiteRules.isEmpty {
             menu.addItem(.separator())
             for rule in cachedSiteRules {
-                let item = NSMenuItem(title: "  \(rule.name) · \(ruleSummary(rule))",
-                                      action: #selector(toggleSiteRule(_:)), keyEquivalent: "")
+                let item = NSMenuItem(
+                    title: "  \(rule.name) · \(ruleSummary(rule))",
+                    action: #selector(toggleSiteRule(_:)), keyEquivalent: "")
                 item.target = self
                 item.state = rule.enabled ? .on : .off
                 item.representedObject = rule.id.uuidString
@@ -1261,9 +1311,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.target = self
         menu.addItem(edit)
 
-        if case .loaded = siteRuleStore.status() {} else {
-            let seed = NSMenuItem(title: "Add example rules",
-                                  action: #selector(addExampleSiteRules), keyEquivalent: "")
+        if case .loaded = siteRuleStore.status() {
+        } else {
+            let seed = NSMenuItem(
+                title: "Add example rules",
+                action: #selector(addExampleSiteRules), keyEquivalent: "")
             seed.target = self
             menu.addItem(seed)
         }
@@ -1280,8 +1332,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggleSiteRule(_ sender: NSMenuItem) {
         guard let idString = sender.representedObject as? String,
-              let id = UUID(uuidString: idString),
-              let index = cachedSiteRules.firstIndex(where: { $0.id == id }) else { return }
+            let id = UUID(uuidString: idString),
+            let index = cachedSiteRules.firstIndex(where: { $0.id == id })
+        else { return }
         var rules = cachedSiteRules
         rules[index].enabled.toggle()
         saveSiteRules(rules)
@@ -1302,13 +1355,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 // MARK: - Panel size from the page
 
 extension AppDelegate: WKScriptMessageHandler {
-    func userContentController(_ controller: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
         switch message.name {
         case "panelSize":
             guard let body = message.body as? [String: Any],
-                  let w = body["w"] as? Double, let h = body["h"] as? Double,
-                  w > 1, h > 1 else { return }
+                let w = body["w"] as? Double, let h = body["h"] as? Double,
+                w > 1, h > 1
+            else { return }
             if waitingForResize && body["committed"] as? Bool != true { return }
             waitingForResize = false
             let mini = body["mini"] as? Bool == true
@@ -1321,8 +1377,9 @@ extension AppDelegate: WKScriptMessageHandler {
             let dragWidth = body["dragWidth"] as? Double ?? 0
             let dragHeight = body["dragHeight"] as? Double ?? 0
             reportedGripHeight = min(max(0, body["gripHeight"] as? Double ?? 0), h)
-            headerDragSize = NSSize(width: min(max(0, dragWidth), w),
-                                    height: min(max(0, dragHeight), h))
+            headerDragSize = NSSize(
+                width: min(max(0, dragWidth), w),
+                height: min(max(0, dragHeight), h))
             if let radius = body["radius"] as? Double { panelCornerRadius = CGFloat(max(0, radius)) }
             blurView.isHidden = body["glass"] as? Bool != true
             blurView.appearance = NSAppearance(named: body["theme"] as? String == "dark" ? .darkAqua : .aqua)
@@ -1356,12 +1413,14 @@ extension AppDelegate: WKScriptMessageHandler {
 
         case "timeMapAction":
             guard let body = message.body as? [String: Any],
-                  body["action"] as? String == "open" else { return }
+                body["action"] as? String == "open"
+            else { return }
             timeMapWindow.show()
 
         case "slipAnswer":
             guard let body = message.body as? [String: Any],
-                  let answer = body["answer"] as? String else { return }
+                let answer = body["answer"] as? String
+            else { return }
             handleSlipAnswer(answer)
 
         case "taskApps":
@@ -1374,7 +1433,8 @@ extension AppDelegate: WKScriptMessageHandler {
 
         case "panelScale":
             guard let body = message.body as? [String: Any],
-                  let size = body["size"] as? Double, size > 1 else { return }
+                let size = body["size"] as? Double, size > 1
+            else { return }
             let mini = body["mini"] as? Bool == true
             defaults.set(mini, forKey: kPanelMini)
             // Mini is a toggle, not a replacement for the saved normal size.
@@ -1391,8 +1451,9 @@ extension AppDelegate: WKScriptMessageHandler {
 
         case "taskStore":
             guard let body = message.body as? [String: Any],
-                  body["action"] as? String == "save",
-                  let tasks = body["tasks"] else { return }
+                body["action"] as? String == "save",
+                let tasks = body["tasks"]
+            else { return }
             savePlannerTasks(tasks)
 
         default:
@@ -1407,8 +1468,9 @@ extension AppDelegate: WKScriptMessageHandler {
             size.width = min(size.width, visible.width)
             size.height = min(size.height, visible.height)
         }
-        var result = NSRect(x: fromLeft ? frame.maxX - size.width : frame.minX,
-                            y: frame.maxY - size.height, width: size.width, height: size.height)
+        var result = NSRect(
+            x: fromLeft ? frame.maxX - size.width : frame.minX,
+            y: frame.maxY - size.height, width: size.width, height: size.height)
         if let visible {
             result.origin.x = min(max(visible.minX, result.minX), visible.maxX - size.width)
             result.origin.y = min(max(visible.minY, result.minY), visible.maxY - size.height)
@@ -1419,19 +1481,22 @@ extension AppDelegate: WKScriptMessageHandler {
     func resizePanel(toCSS css: NSSize, fromLeft: Bool = false) {
         let effective = webView.pageZoom
         let requested = NSSize(width: ceil(css.width * effective), height: ceil(css.height * effective))
-        let frame = Self.fittedFrame(panel.frame, size: requested,
-                                     visible: (panel.screen ?? NSScreen.main)?.visibleFrame, fromLeft: fromLeft)
+        let frame = Self.fittedFrame(
+            panel.frame, size: requested,
+            visible: (panel.screen ?? NSScreen.main)?.visibleFrame, fromLeft: fromLeft)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
         let size = frame.size
 
         let gripHeight = floor(reportedGripHeight * effective)
-        let headerSize = NSSize(width: floor(headerDragSize.width * effective),
-                                height: floor(headerDragSize.height * effective))
+        let headerSize = NSSize(
+            width: floor(headerDragSize.width * effective),
+            height: floor(headerDragSize.height * effective))
         let dragHeight = gripHeight + headerSize.height
         dragOverlay?.headerDragSize = headerSize
         layoutBlur(windowSize: size, zoom: effective)
-        dragOverlay?.frame = NSRect(x: 0, y: size.height - dragHeight,
-                                    width: size.width, height: dragHeight)
+        dragOverlay?.frame = NSRect(
+            x: 0, y: size.height - dragHeight,
+            width: size.width, height: dragHeight)
         if let dragOverlay { panel.invalidateCursorRects(for: dragOverlay) }
     }
 }
@@ -1441,8 +1506,9 @@ extension AppDelegate {
     /// in an 8px band on the right and bottom.
     private func layoutBlur(windowSize size: NSSize, zoom: CGFloat) {
         let pad = CGFloat(Self.stagePadding) * zoom
-        blurView.frame = NSRect(x: 0, y: pad, width: max(0, size.width - pad),
-                                height: max(0, size.height - pad))
+        blurView.frame = NSRect(
+            x: 0, y: pad, width: max(0, size.width - pad),
+            height: max(0, size.height - pad))
         let radius = panelCornerRadius * zoom
         let edge = radius * 2 + 1
         let mask = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
@@ -1472,8 +1538,9 @@ final class DragOverlay: NSView {
     var headerDragSize = NSSize.zero
 
     private var gripRect: NSRect {
-        NSRect(x: 0, y: headerDragSize.height, width: bounds.width,
-               height: bounds.height - headerDragSize.height)
+        NSRect(
+            x: 0, y: headerDragSize.height, width: bounds.width,
+            height: bounds.height - headerDragSize.height)
     }
 
     private var headerRect: NSRect { NSRect(origin: .zero, size: headerDragSize) }

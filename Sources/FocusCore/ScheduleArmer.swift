@@ -31,9 +31,11 @@ public struct ArmDecision: Equatable {
     /// construction — see the note on Equatable above.
     public let nominalDurationMinutes: Int
 
-    public init(ruleIDs: [UUID], endsAt: Date, name: String, mode: BlockMode,
-                sites: [SitePattern], blockedApps: [String], tracksFocus: Bool,
-                syntheticBlockID: UUID, nominalDurationMinutes: Int) {
+    public init(
+        ruleIDs: [UUID], endsAt: Date, name: String, mode: BlockMode,
+        sites: [SitePattern], blockedApps: [String], tracksFocus: Bool,
+        syntheticBlockID: UUID, nominalDurationMinutes: Int
+    ) {
         self.ruleIDs = ruleIDs
         self.endsAt = endsAt
         self.name = name
@@ -49,8 +51,9 @@ public struct ArmDecision: Equatable {
     /// `AppWatcher.arm` read mode, sites, blockedApps, and name, and never consult
     /// `durationMinutes` — the session's end comes from `endsAt`.
     public var block: Block {
-        Block(id: syntheticBlockID, name: name, durationMinutes: nominalDurationMinutes,
-              mode: mode, sites: sites, blockedApps: blockedApps)
+        Block(
+            id: syntheticBlockID, name: name, durationMinutes: nominalDurationMinutes,
+            mode: mode, sites: sites, blockedApps: blockedApps)
     }
 }
 
@@ -59,8 +62,10 @@ public enum ScheduleArmer {
     ///
     /// `calendar` is injected so tests can pin a timezone; the app passes
     /// `Calendar.current`.
-    public static func decide(rules: [SiteRule], now: Date,
-                              calendar: Calendar = .current) -> ArmDecision? {
+    public static func decide(
+        rules: [SiteRule], now: Date,
+        calendar: Calendar = .current
+    ) -> ArmDecision? {
         let point = ClockPoint.at(now, calendar: calendar)
         let enforcing = rules.filter { $0.isEnforcing(at: now, calendar: calendar) }
         guard !enforcing.isEmpty else { return nil }
@@ -112,8 +117,10 @@ public enum ScheduleArmer {
     /// Resolved through `Calendar` rather than `now + minutes * 60`, because
     /// adding seconds across a daylight-saving transition lands an hour off twice
     /// a year and does so invisibly.
-    private static func boundary(of rules: [SiteRule], from point: ClockPoint,
-                                 now: Date, calendar: Calendar) -> Date? {
+    private static func boundary(
+        of rules: [SiteRule], from point: ClockPoint,
+        now: Date, calendar: Calendar
+    ) -> Date? {
         let offsets = rules.compactMap { $0.window.minutesUntilChange(from: point) }
         guard let soonest = offsets.min() else {
             // Every enforcing rule is always-on. Nothing will ever change, so pick
@@ -122,9 +129,10 @@ public enum ScheduleArmer {
         }
         let total = point.minuteOfDay + soonest
         let target = ClockPoint(minuteOfDay: total % 1440, weekday: point.weekday + (total / 1440))
-        let components = DateComponents(hour: target.minuteOfDay / 60,
-                                        minute: target.minuteOfDay % 60,
-                                        weekday: target.weekday + 1)
+        let components = DateComponents(
+            hour: target.minuteOfDay / 60,
+            minute: target.minuteOfDay % 60,
+            weekday: target.weekday + 1)
         // minutesUntilChange starts its scan at +1, so this can never resolve to
         // `now` itself and the session can never be handed a zero-length window.
         return calendar.nextDate(after: now, matching: components, matchingPolicy: .nextTime)

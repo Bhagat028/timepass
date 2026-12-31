@@ -17,8 +17,10 @@ public struct PlanningFacts {
     }
 
     /// nil: a script is missing or failed.
-    public func report(activity: (String) -> ActivityDay, plans: PlanStore, kinds: ActivityKinds, now: Date,
-                       calendar: Calendar = .current) -> String? {
+    public func report(
+        activity: (String) -> ActivityDay, plans: PlanStore, kinds: ActivityKinds, now: Date,
+        calendar: Calendar = .current
+    ) -> String? {
         let today = ActivityTracker.dayKey(now, calendar: calendar)
         let dates = (0...Self.lookBack).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: now) }
         var days: [[String: Any]] = [], plan: [String: Any] = [:], first: [String: Any] = [:]
@@ -29,8 +31,10 @@ public struct PlanningFacts {
             plan[key] = Self.tasks(plans.load(day: key))
             first[key] = plans.loadFirst(day: key).map(Self.tasks)
         }
-        var input: [String: Any] = ["today": today, "now": now.timeIntervalSince(calendar.startOfDay(for: now)) / 60,
-                                    "days": days, "plans": plan, "first": first]
+        var input: [String: Any] = [
+            "today": today, "now": now.timeIntervalSince(calendar.startOfDay(for: now)) / 60,
+            "days": days, "plans": plan, "first": first,
+        ]
         if let upcoming = plans.loadUpcoming() {
             input["upcoming"] = ["saved": upcoming.saved, "days": upcoming.days.mapValues(Self.tasks)] as [String: Any]
         }
@@ -63,9 +67,11 @@ extension ActivityDay {
             let browser = BrowserTarget.all.contains { $0.bundleID == segment.key }
             let name = apps[segment.key]?.name ?? segment.key
             let minutes = [segment.start, segment.end].map { ($0.timeIntervalSince(midnight) / 6).rounded() / 10 }
-            return ["key": segment.key, "name": browser ? "\(name) (site unknown)" : name,
-                    "kind": kinds.kind(of: segment.key).rawValue, "topic": topics(segment.key).rawValue,
-                    "start": minutes[0], "end": minutes[1]]
+            return [
+                "key": segment.key, "name": browser ? "\(name) (site unknown)" : name,
+                "kind": kinds.kind(of: segment.key).rawValue, "topic": topics(segment.key).rawValue,
+                "start": minutes[0], "end": minutes[1],
+            ]
         }
     }
 }

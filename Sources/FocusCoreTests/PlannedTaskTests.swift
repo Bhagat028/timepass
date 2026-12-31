@@ -8,8 +8,10 @@ func runPlannedTaskTests() {
     utc.timeZone = TimeZone(identifier: "UTC")!
     func day(_ d: Int) -> Date { utc.date(from: DateComponents(year: 2026, month: 12, day: d, hour: 9))! }
     func task(_ name: String, _ date: String, start: Int = 600, _ extra: [String: Any] = [:]) -> [String: Any] {
-        let plain: [String: Any] = ["name": name, "date": date, "start": start, "duration": 60,
-                                    "repeat": "none", "done": false, "completions": [String]()]
+        let plain: [String: Any] = [
+            "name": name, "date": date, "start": start, "duration": 60,
+            "repeat": "none", "done": false, "completions": [String](),
+        ]
         return plain.merging(extra) { $1 }
     }
     func names(_ tasks: [[String: Any]], _ d: Int) -> [String] {
@@ -32,13 +34,17 @@ func runPlannedTaskTests() {
     let church = task("Sunday call", "2026-12-20", ["repeat": "weekly", "weekday": 0])
     equal(names([church], 27), ["Sunday call"], "Sunday is 0, as in the page")
 
-    equal(PlannedTask.planned([task("Done", "2026-12-23", ["done": true])], on: day(23), calendar: utc),
-          [PlannedTask(start: 600, end: 660, name: "Done", done: true)], "a ticked one-off task is done")
-    equal(PlannedTask.planned([task("Red", "2026-12-23", ["color": "#EE7A8F"])], on: day(23), calendar: utc).first?.color,
-          "#EE7A8F", "a task keeps the planner's colour")
+    equal(
+        PlannedTask.planned([task("Done", "2026-12-23", ["done": true])], on: day(23), calendar: utc),
+        [PlannedTask(start: 600, end: 660, name: "Done", done: true)], "a ticked one-off task is done")
+    equal(
+        PlannedTask.planned([task("Red", "2026-12-23", ["color": "#EE7A8F"])], on: day(23), calendar: utc).first?.color,
+        "#EE7A8F", "a task keeps the planner's colour")
     let old = Data(#"[{"start":600,"end":660,"name":"Old","done":true}]"#.utf8)
-    equal(try? JSONDecoder().decode([PlannedTask].self, from: old),
-          [PlannedTask(start: 600, end: 660, name: "Old", done: true)], "a plan saved before colours still loads")
-    equal(names([task("Inbox", "2026-12-23", ["scheduled": false]), task("Empty", "2026-12-23", ["duration": 0])], 23), [],
-          "tasks with no time or no length are not in the plan")
+    equal(
+        try? JSONDecoder().decode([PlannedTask].self, from: old),
+        [PlannedTask(start: 600, end: 660, name: "Old", done: true)], "a plan saved before colours still loads")
+    equal(
+        names([task("Inbox", "2026-12-23", ["scheduled": false]), task("Empty", "2026-12-23", ["duration": 0])], 23), [],
+        "tasks with no time or no length are not in the plan")
 }

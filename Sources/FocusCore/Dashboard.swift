@@ -28,13 +28,15 @@ public enum Dashboard {
 
     /// `view` is "week" or "day". A date that is not a real day is read as `today`.
     /// `saved` is every day that has a file, oldest first; a day counts once it holds time.
-    public static func reply(view: String, on date: String, today: String, now: Date,
-                             calendar: Calendar = .current,
-                             load: (String) -> ActivityDay,
-                             plan: (String) -> [PlannedTask],
-                             saved: [String],
-                             kinds: ActivityKinds,
-                             topic: (String) -> Topic) -> String {
+    public static func reply(
+        view: String, on date: String, today: String, now: Date,
+        calendar: Calendar = .current,
+        load: (String) -> ActivityDay,
+        plan: (String) -> [PlannedTask],
+        saved: [String],
+        kinds: ActivityKinds,
+        topic: (String) -> Topic
+    ) -> String {
         let asked = canonical(date, calendar) ?? canonical(today, calendar) ?? today
         var cache: [String: ActivityDay] = [:]
         func day(_ key: String) -> ActivityDay {
@@ -51,11 +53,15 @@ public enum Dashboard {
         let earliest = keys.first { tracked(day($0), kinds: kinds, topic: topic, calendar: calendar) > 0 }
         let latest = keys.reversed().first { tracked(day($0), kinds: kinds, topic: topic, calendar: calendar) > 0 }
         if view == "week" {
-            return json(week(asked, today: today, now: now, calendar: calendar, day: day, earliest: earliest, latest: latest,
-                             kinds: kinds, topic: topic))
+            return json(
+                week(
+                    asked, today: today, now: now, calendar: calendar, day: day, earliest: earliest, latest: latest,
+                    kinds: kinds, topic: topic))
         }
-        return json(oneDay(asked, today: today, now: now, calendar: calendar, day: day(asked), plan: plan(asked),
-                           earliest: earliest, latest: latest, kinds: kinds, topic: topic))
+        return json(
+            oneDay(
+                asked, today: today, now: now, calendar: calendar, day: day(asked), plan: plan(asked),
+                earliest: earliest, latest: latest, kinds: kinds, topic: topic))
     }
 
     // MARK: - Day
@@ -65,24 +71,29 @@ public enum Dashboard {
     /// two minutes of anything else, or five minutes away ends it, and a planner is not
     /// that work. What is left of work is shallow. Drifted is every distraction. Break is
     /// a planned break. Personal and unsorted time is in none of the four; it shows as "other".
-    private static func oneDay(_ key: String, today: String, now: Date, calendar: Calendar,
-                               day: ActivityDay, plan: [PlannedTask], earliest: String?, latest: String?,
-                               kinds: ActivityKinds, topic: (String) -> Topic) -> [String: Any] {
+    private static func oneDay(
+        _ key: String, today: String, now: Date, calendar: Calendar,
+        day: ActivityDay, plan: [PlannedTask], earliest: String?, latest: String?,
+        kinds: ActivityKinds, topic: (String) -> Topic
+    ) -> [String: Any] {
         let facts = measure(day, kinds: kinds, topic: topic, calendar: calendar)
         let tasks = tasks(plan, on: key, today: today, now: now, calendar: calendar, spans: facts.spans)
         let drifts = drifts(in: facts.spans, plan: plan)
-        return ["view": "day", "day": [
-            "date": key, "today": key == today,
-            "earliest": box(earliest), "latest": box(latest),
-            "blocks": facts.blocks,
-            "plan": tasks,
-            "totals": [
-                "deep": whole(facts.deep), "shallow": whole(max(0, facts.work - facts.deep)),
-                "drifted": whole(facts.drifted), "break": whole(facts.breakSeconds),
-            ],
-            "drifts": drifts.map(driftJSON),
-            "pattern": pattern(drifts),
-        ] as [String: Any]]
+        return [
+            "view": "day",
+            "day": [
+                "date": key, "today": key == today,
+                "earliest": box(earliest), "latest": box(latest),
+                "blocks": facts.blocks,
+                "plan": tasks,
+                "totals": [
+                    "deep": whole(facts.deep), "shallow": whole(max(0, facts.work - facts.deep)),
+                    "drifted": whole(facts.drifted), "break": whole(facts.breakSeconds),
+                ],
+                "drifts": drifts.map(driftJSON),
+                "pattern": pattern(drifts),
+            ] as [String: Any],
+        ]
     }
 
     /// A drift is distraction of a minute or more. Glancing away for under a minute
@@ -96,12 +107,15 @@ public enum Dashboard {
         var open = false
         func close() {
             guard open, seconds >= 60 else { open = false; places = [:]; return }
-            let place = places.max { $0.value.1 < $1.value.1 }?.value.0
+            let place =
+                places.max { $0.value.1 < $1.value.1 }?.value.0
                 ?? Place(name: "Something", app: nil, site: nil)
             let minute = Int(start / 60)
             let (when, task) = near(minute, plan)
-            found.append(Drift(start: minute, seconds: whole(seconds), place: place, when: when, task: task,
-                               from: start, to: end))
+            found.append(
+                Drift(
+                    start: minute, seconds: whole(seconds), place: place, when: when, task: task,
+                    from: start, to: end))
             open = false
             places = [:]
         }
@@ -157,8 +171,10 @@ public enum Dashboard {
     /// minute either way does not flip it. "did" is the work inside the window, or the
     /// planned break when the task itself is a break. A ticked task the Mac never saw
     /// counts as the time that was asked for.
-    private static func tasks(_ plan: [PlannedTask], on key: String, today: String, now: Date,
-                              calendar: Calendar, spans: [Span]) -> [[String: Any]] {
+    private static func tasks(
+        _ plan: [PlannedTask], on key: String, today: String, now: Date,
+        calendar: Calendar, spans: [Span]
+    ) -> [[String: Any]] {
         let clock = key < today ? 24 * 60 : key > today ? -1 : minute(now, calendar)
         var used: Set<String> = []
         return plan.filter { $0.end > $0.start }.sorted { $0.start < $1.start }.map { task in
@@ -173,22 +189,31 @@ public enum Dashboard {
                 guard span.activity != .distraction else { continue }
                 counts[kind(of: span.activity, about: span.topic), default: 0] += shared
             }
-            let kind = counts.max { $0.value < $1.value }?.key
+            let kind =
+                counts.max { $0.value < $1.value }?.key
                 ?? (restNames.contains(task.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) ? "break" : "other")
             let said = (task.end - task.start) * 60
             var did = whole(kind == "break" ? rested : work)
             if task.done, did == 0 { did = said }
             let state: String
-            if task.done { state = "done" }
-            else if clock < task.start { state = "later" }
-            else if clock < task.end { state = "now" }
-            else if did + 600 <= said { state = "short" }
-            else { state = "done" }
+            if task.done {
+                state = "done"
+            } else if clock < task.start {
+                state = "later"
+            } else if clock < task.end {
+                state = "now"
+            } else if did + 600 <= said {
+                state = "short"
+            } else {
+                state = "done"
+            }
             var id = "\(key)#\(task.start)#\(task.end)"
             if used.contains(id) { id += "#\(used.count)" }
             used.insert(id)
-            return ["id": id, "name": task.name, "start": task.start, "end": task.end,
-                    "kind": kind, "state": state, "said": said, "did": did]
+            return [
+                "id": id, "name": task.name, "start": task.start, "end": task.end,
+                "kind": kind, "state": state, "said": said, "did": did,
+            ]
         }
     }
 
@@ -247,7 +272,8 @@ public enum Dashboard {
                 pulls[drift.place.id] = kept
                 // What was in front in the two minutes before it began.
                 if let last = fact.spans.last(where: { $0.activity == .work && $0.end <= drift.from + 1 }),
-                   drift.from - last.end <= 120 {
+                    drift.from - last.end <= 120
+                {
                     before[kind(of: last.activity, about: last.topic), default: 0] += 1
                 }
                 // Back means work that lasted, not a glance at it.
@@ -293,21 +319,26 @@ public enum Dashboard {
 
     // MARK: - Week
 
-    private static func week(_ key: String, today: String, now: Date, calendar: Calendar,
-                             day: (String) -> ActivityDay, earliest: String?, latest: String?,
-                             kinds: ActivityKinds, topic: (String) -> Topic) -> [String: Any] {
+    private static func week(
+        _ key: String, today: String, now: Date, calendar: Calendar,
+        day: (String) -> ActivityDay, earliest: String?, latest: String?,
+        kinds: ActivityKinds, topic: (String) -> Topic
+    ) -> [String: Any] {
         guard let monday = monday(of: key, calendar: calendar),
-              let previous = calendar.date(byAdding: .day, value: -7, to: monday) else {
-            return oneDay(key, today: today, now: now, calendar: calendar, day: day(key), plan: [],
-                          earliest: earliest, latest: latest, kinds: kinds, topic: topic)
+            let previous = calendar.date(byAdding: .day, value: -7, to: monday)
+        else {
+            return oneDay(
+                key, today: today, now: now, calendar: calendar, day: day(key), plan: [],
+                earliest: earliest, latest: latest, kinds: kinds, topic: topic)
         }
         let keys = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
             .map { ActivityTracker.dayKey($0, calendar: calendar) }
         let beforeKeys = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: previous) }
             .map { ActivityTracker.dayKey($0, calendar: calendar) }
         guard keys.count == 7, beforeKeys.count == 7 else {
-            return oneDay(key, today: today, now: now, calendar: calendar, day: day(key), plan: [],
-                          earliest: earliest, latest: latest, kinds: kinds, topic: topic)
+            return oneDay(
+                key, today: today, now: now, calendar: calendar, day: day(key), plan: [],
+                earliest: earliest, latest: latest, kinds: kinds, topic: topic)
         }
         let facts = keys.map { measure(day($0), kinds: kinds, topic: topic, calendar: calendar) }
         // A week that is still going is held against the same days and hour of the last one:
@@ -317,8 +348,9 @@ public enum Dashboard {
         let earlier = beforeKeys.enumerated().map { index, key -> Measured in
             guard let reached else { return measure(day(key), kinds: kinds, topic: topic, calendar: calendar) }
             if index > reached { return Measured(spans: [], blocks: []) }
-            return measure(day(key), kinds: kinds, topic: topic, calendar: calendar,
-                           until: index == reached ? clockSecond(now, calendar) : nil)
+            return measure(
+                day(key), kinds: kinds, topic: topic, calendar: calendar,
+                until: index == reached ? clockSecond(now, calendar) : nil)
         }
         let beforeSeconds = earlier.reduce(0) { $0 + $1.tracked }
         var kindSeconds: [String: Double] = [:]
@@ -357,26 +389,31 @@ public enum Dashboard {
             }
         let before: Any
         if beforeSeconds > 0 { before = whole(beforeSeconds) } else { before = NSNull() }
-        return ["view": "week", "week": [
-            "start": keys[0], "end": keys[6],
-            "earliest": box(earliest), "latest": box(latest),
-            "total": whole(facts.reduce(0) { $0 + $1.tracked }),
-            "before": before,
-            "sofar": reached != nil,
-            "kinds": kindRows,
-            "days": zip(keys.indices, facts).map { index, fact in
-                ["date": keys[index], "label": shortLabels[index], "blocks": fact.blocks,
-                 "shifts": fact.shifts, "distractions": fact.drifts.count] as [String: Any]
-            },
-            "note": box(note(rows)),
-            "detail": detail(facts, keys: keys),
-            "places": listed.map { entry -> [String: Any] in
-                let id = "\(entry.place.id)|\(entry.kind)"
-                let change: Any
-                if beforeSeconds > 0 { change = whole(entry.seconds - (beforePlaces[id] ?? 0)) } else { change = NSNull() }
-                return ["place": placeJSON(entry.place), "kind": entry.kind, "seconds": whole(entry.seconds), "change": change]
-            },
-        ] as [String: Any]]
+        return [
+            "view": "week",
+            "week": [
+                "start": keys[0], "end": keys[6],
+                "earliest": box(earliest), "latest": box(latest),
+                "total": whole(facts.reduce(0) { $0 + $1.tracked }),
+                "before": before,
+                "sofar": reached != nil,
+                "kinds": kindRows,
+                "days": zip(keys.indices, facts).map { index, fact in
+                    [
+                        "date": keys[index], "label": shortLabels[index], "blocks": fact.blocks,
+                        "shifts": fact.shifts, "distractions": fact.drifts.count,
+                    ] as [String: Any]
+                },
+                "note": box(note(rows)),
+                "detail": detail(facts, keys: keys),
+                "places": listed.map { entry -> [String: Any] in
+                    let id = "\(entry.place.id)|\(entry.kind)"
+                    let change: Any
+                    if beforeSeconds > 0 { change = whole(entry.seconds - (beforePlaces[id] ?? 0)) } else { change = NSNull() }
+                    return ["place": placeJSON(entry.place), "kind": entry.kind, "seconds": whole(entry.seconds), "change": change]
+                },
+            ] as [String: Any],
+        ]
     }
 
     /// The day with the most interruptions. A tie goes to the one with more shifts, then the earlier day.
@@ -442,8 +479,10 @@ public enum Dashboard {
 
     /// `until` leaves out what came after that second of the day. A day saved without
     /// a timeline has no hours to cut at and is counted whole.
-    private static func measure(_ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
-                                calendar: Calendar, until: Double? = nil) -> Measured {
+    private static func measure(
+        _ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
+        calendar: Calendar, until: Double? = nil
+    ) -> Measured {
         var spans = makeSpans(day, kinds: kinds, topic: topic, calendar: calendar)
         if spans.isEmpty { return measureApps(day, kinds: kinds, topic: topic) }
         if let until {
@@ -499,8 +538,10 @@ public enum Dashboard {
         return fact
     }
 
-    private static func makeSpans(_ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
-                                  calendar: Calendar) -> [Span] {
+    private static func makeSpans(
+        _ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
+        calendar: Calendar
+    ) -> [Span] {
         var spans: [Span] = []
         for segment in day.segments {
             let plain = ActivityDay.plainKey(segment.key)
@@ -511,9 +552,11 @@ public enum Dashboard {
             guard seconds > 0, end > start else { continue }
             let about = topic(segment.key)
             let name = day.apps[segment.key]?.name ?? day.apps[plain]?.name ?? ""
-            spans.append(Span(key: segment.key, activity: kinds.kind(of: segment.key), topic: about,
-                              start: start, end: end, seconds: seconds,
-                              place: place(for: segment.key, name: name, topic: about)))
+            spans.append(
+                Span(
+                    key: segment.key, activity: kinds.kind(of: segment.key), topic: about,
+                    start: start, end: end, seconds: seconds,
+                    place: place(for: segment.key, name: name, topic: about)))
         }
         spans.sort { ($0.start, $0.end) < ($1.start, $1.end) }
         // A bad file must not draw two blocks at once. dropFirst stays empty when there is only one.
@@ -637,16 +680,20 @@ public enum Dashboard {
     }
 
     private static func driftJSON(_ drift: Drift) -> [String: Any] {
-        ["start": drift.start, "seconds": drift.seconds, "place": placeJSON(drift.place),
-         "when": drift.when, "task": box(drift.task)]
+        [
+            "start": drift.start, "seconds": drift.seconds, "place": placeJSON(drift.place),
+            "when": drift.when, "task": box(drift.task),
+        ]
     }
 
     private static func placeJSON(_ place: Place) -> [String: Any] {
         ["name": place.name, "app": box(place.app), "site": box(place.site)]
     }
 
-    private static func tracked(_ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
-                                calendar: Calendar) -> Double {
+    private static func tracked(
+        _ day: ActivityDay, kinds: ActivityKinds, topic: (String) -> Topic,
+        calendar: Calendar
+    ) -> Double {
         measure(day, kinds: kinds, topic: topic, calendar: calendar).tracked
     }
 
@@ -679,7 +726,8 @@ public enum Dashboard {
     private static func canonical(_ text: String, _ calendar: Calendar) -> String? {
         let parts = text.split(separator: "-")
         guard parts.count == 3, parts[0].count == 4, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
-              let date = calendar.date(from: DateComponents(year: y, month: m, day: d)) else { return nil }
+            let date = calendar.date(from: DateComponents(year: y, month: m, day: d))
+        else { return nil }
         let key = String(format: "%04d-%02d-%02d", y, m, d)
         return ActivityTracker.dayKey(date, calendar: calendar) == key ? key : nil
     }
@@ -691,7 +739,7 @@ public enum Dashboard {
 
     private static func json(_ object: Any) -> String {
         guard JSONSerialization.isValidJSONObject(object),
-              let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+            let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
         else { return "{\"view\":\"day\",\"day\":null}" }
         return String(decoding: data, as: UTF8.self)
     }

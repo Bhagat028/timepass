@@ -16,13 +16,14 @@ func runSiteRuleStoreTests() {
     equal(store.load().count, 0, "a fresh store is EMPTY — unlike BlockStore, it seeds nothing")
     equal(store.status(), .missing, "a fresh store reports missing rather than empty")
 
-    let rule = SiteRule(name: "Learning",
-                        window: RuleWindow(startMin: 6 * 60, endMin: 9 * 60, days: [1, 2, 3, 4, 5]),
-                        activation: .insideWindow,
-                        mode: .allow,
-                        sites: ["arxiv.org", "youtube.com/shorts"],
-                        blockedApps: ["com.apple.MobileSMS"],
-                        onlyOn: "2026-12-24")
+    let rule = SiteRule(
+        name: "Learning",
+        window: RuleWindow(startMin: 6 * 60, endMin: 9 * 60, days: [1, 2, 3, 4, 5]),
+        activation: .insideWindow,
+        mode: .allow,
+        sites: ["arxiv.org", "youtube.com/shorts"],
+        blockedApps: ["com.apple.MobileSMS"],
+        onlyOn: "2026-12-24")
 
     do { try store.save([rule]) } catch { check(false, "save should not throw: \(error)") }
 
@@ -36,8 +37,9 @@ func runSiteRuleStoreTests() {
     equal(loaded.first?.window.days, [1, 2, 3, 4, 5], "round-trips the days")
     equal(loaded.first?.activation, .insideWindow, "round-trips the activation")
     equal(loaded.first?.mode, .allow, "round-trips the mode")
-    equal(loaded.first?.sites, ["arxiv.org", "youtube.com/shorts"],
-          "round-trips the sites as typed")
+    equal(
+        loaded.first?.sites, ["arxiv.org", "youtube.com/shorts"],
+        "round-trips the sites as typed")
     equal(loaded.first?.blockedApps, ["com.apple.MobileSMS"], "round-trips the apps")
     equal(loaded.first?.tracksFocus, true, "round-trips tracksFocus")
     equal(loaded.first?.onlyOn, "2026-12-24", "round-trips the one date")
@@ -69,8 +71,9 @@ func runSiteRuleStoreTests() {
     // would prove nothing about a file somebody typed by hand.
     func decode(_ json: String, _ label: String) -> SiteRule? {
         guard let data = json.data(using: .utf8),
-              let rules = try? JSONDecoder().decode([SiteRule].self, from: data),
-              let first = rules.first else {
+            let rules = try? JSONDecoder().decode([SiteRule].self, from: data),
+            let first = rules.first
+        else {
             check(false, "\(label) — fixture failed to decode at all")
             return nil
         }
@@ -78,9 +81,9 @@ func runSiteRuleStoreTests() {
     }
 
     let minimal = """
-    [{"id":"6E5B2C1A-0000-4000-8000-000000000001","name":"Bare",
-      "window":{"startMin":360,"endMin":540},"mode":"deny"}]
-    """
+        [{"id":"6E5B2C1A-0000-4000-8000-000000000001","name":"Bare",
+          "window":{"startMin":360,"endMin":540},"mode":"deny"}]
+        """
     if let bare = decode(minimal, "minimal rule") {
         equal(bare.enabled, true, "an absent `enabled` defaults to on")
         equal(bare.activation, .insideWindow, "an absent `activation` defaults to inside")
@@ -91,21 +94,22 @@ func runSiteRuleStoreTests() {
     }
 
     let guardrail = """
-    [{"id":"6E5B2C1A-0000-4000-8000-000000000002","name":"Social",
-      "window":{"startMin":1200,"endMin":1260,"days":[0,1,2,3,4,5,6]},
-      "activation":"outside","mode":"deny","sites":["x.com"]}]
-    """
+        [{"id":"6E5B2C1A-0000-4000-8000-000000000002","name":"Social",
+          "window":{"startMin":1200,"endMin":1260,"days":[0,1,2,3,4,5,6]},
+          "activation":"outside","mode":"deny","sites":["x.com"]}]
+        """
     if let social = decode(guardrail, "guardrail rule") {
-        equal(social.tracksFocus, false,
-              "an absent `tracksFocus` on an outside rule follows outside activation")
+        equal(
+            social.tracksFocus, false,
+            "an absent `tracksFocus` on an outside rule follows outside activation")
         equal(social.activation, .outsideWindow, "the outside activation decodes")
     }
 
     // Unsorted days written by hand must normalise, so save/load/save is stable.
     let unsorted = """
-    [{"id":"6E5B2C1A-0000-4000-8000-000000000003","name":"Jumbled",
-      "window":{"startMin":360,"endMin":540,"days":[5,1,3,1]},"mode":"deny"}]
-    """
+        [{"id":"6E5B2C1A-0000-4000-8000-000000000003","name":"Jumbled",
+          "window":{"startMin":360,"endMin":540,"days":[5,1,3,1]},"mode":"deny"}]
+        """
     if let jumbled = decode(unsorted, "unsorted days") {
         equal(jumbled.window.days, [1, 3, 5], "hand-written days are deduped and sorted on decode")
     }
@@ -117,18 +121,18 @@ func runSiteRuleStoreTests() {
     // nothing else checks it — the two live in different languages with no shared
     // type. If someone renames a field on either side, this is what notices.
     let fromEditor = """
-    [{
-      "id": "FBF48DD1-CCC7-4A0B-A0B1-84C40A803F2C",
-      "name": "Learning",
-      "enabled": true,
-      "window": { "startMin": 360, "endMin": 540, "days": [1,2,3,4,5] },
-      "activation": "inside",
-      "mode": "allow",
-      "sites": ["arxiv.org", "youtube.com/shorts"],
-      "blockedApps": [],
-      "tracksFocus": true
-    }]
-    """
+        [{
+          "id": "FBF48DD1-CCC7-4A0B-A0B1-84C40A803F2C",
+          "name": "Learning",
+          "enabled": true,
+          "window": { "startMin": 360, "endMin": 540, "days": [1,2,3,4,5] },
+          "activation": "inside",
+          "mode": "allow",
+          "sites": ["arxiv.org", "youtube.com/shorts"],
+          "blockedApps": [],
+          "tracksFocus": true
+        }]
+        """
     if let posted = decode(fromEditor, "the editor's payload") {
         equal(posted.name, "Learning", "the editor's payload decodes as a SiteRule")
         equal(posted.window.startMin, 360, "its window start survives")
@@ -140,17 +144,21 @@ func runSiteRuleStoreTests() {
         // The armer has to accept it, not just the decoder.
         var monday = Calendar(identifier: .gregorian)
         monday.timeZone = TimeZone(identifier: "America/New_York")!
-        let at0712 = monday.date(from: DateComponents(year: 2026, month: 8, day: 3,
-                                                      hour: 7, minute: 12))!
-        check(ScheduleArmer.decide(rules: [posted], now: at0712, calendar: monday) != nil,
-              "and a rule saved from the editor actually arms")
+        let at0712 = monday.date(
+            from: DateComponents(
+                year: 2026, month: 8, day: 3,
+                hour: 7, minute: 12))!
+        check(
+            ScheduleArmer.decide(rules: [posted], now: at0712, calendar: monday) != nil,
+            "and a rule saved from the editor actually arms")
     }
 
     // Byte-stability: two saves of the same rules must produce identical files, or
     // a file watcher would see phantom changes.
-    let stable = SiteRule(name: "Stable",
-                          window: RuleWindow(startMin: 60, endMin: 120, days: [3, 1, 2]),
-                          mode: .deny, sites: ["a.example"])
+    let stable = SiteRule(
+        name: "Stable",
+        window: RuleWindow(startMin: 60, endMin: 120, days: [3, 1, 2]),
+        mode: .deny, sites: ["a.example"])
     try? store.save([stable])
     let first = try? Data(contentsOf: store.fileURL)
     try? store.save(store.load())

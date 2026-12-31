@@ -24,12 +24,14 @@ func runMCPDocsTests() {
     // The list as a file. UPDATE_DOCS=1 swift run FocusCoreTests writes it again.
     let file = folder.appendingPathComponent("docs/mcp-tools.json")
     if ProcessInfo.processInfo.environment["UPDATE_DOCS"] == "1",
-       let data = try? JSONSerialization.data(withJSONObject: listed, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) {
+        let data = try? JSONSerialization.data(withJSONObject: listed, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+    {
         try? (data + Data("\n".utf8)).write(to: file)
     }
     let saved = (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? NSDictionary
-    check(saved == listed as NSDictionary,
-          "docs/mcp-tools.json is the server's own list (UPDATE_DOCS=1 swift run FocusCoreTests writes it again)")
+    check(
+        saved == listed as NSDictionary,
+        "docs/mcp-tools.json is the server's own list (UPDATE_DOCS=1 swift run FocusCoreTests writes it again)")
 
     // The page: one row of its table for each tool, starting with the tool's name.
     let page = (try? String(contentsOf: folder.appendingPathComponent("docs/mcp.md"), encoding: .utf8)) ?? ""

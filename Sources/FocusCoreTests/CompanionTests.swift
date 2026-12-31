@@ -90,14 +90,19 @@ func runCompanionTests() {
     equal(grown(apps, [task], until: 659), [], "a task has no tree here before it is over")
     let walk = PlannedTask(start: 720, end: 750, name: "Walk", done: false)
     equal(grown(apps, [walk]), [], "a task away from the Mac has none")
-    equal(grown(apps, [PlannedTask(start: 720, end: 750, name: "Walk", done: true)]),
-          [TaskTree(name: "Walk", minutes: 30, color: "", dead: false)], "unless it was ticked off")
+    equal(
+        grown(apps, [PlannedTask(start: 720, end: 750, name: "Walk", done: true)]),
+        [TaskTree(name: "Walk", minutes: 30, color: "", dead: false)], "unless it was ticked off")
     let late = tracker([(terminal, 15), (figma, 45)]).today
-    equal(Array(late.slots(kinds: kinds, plan: [PlannedTask(start: 615, end: 660, name: "Course", done: false)],
-                           taskApps: apps, calendar: cal))[60...62].map(String.init), ["w", "d", "d"],
-          "a task that begins inside a slot is judged from there")
-    equal(SlipAnswer(kind: .planned, key: nil, until: now.addingTimeInterval(60)).refile(figma, kinds: kinds, slipping: true, now: now),
-          "com.figma.Desktop#break", "a break covers an app that is off the task")
+    equal(
+        Array(
+            late.slots(
+                kinds: kinds, plan: [PlannedTask(start: 615, end: 660, name: "Course", done: false)],
+                taskApps: apps, calendar: cal))[60...62].map(String.init), ["w", "d", "d"],
+        "a task that begins inside a slot is judged from there")
+    equal(
+        SlipAnswer(kind: .planned, key: nil, until: now.addingTimeInterval(60)).refile(figma, kinds: kinds, slipping: true, now: now),
+        "com.figma.Desktop#break", "a break covers an app that is off the task")
     equal(away.currentRun(now: t0.addingTimeInterval(3600)) { $0 == figma }, 1200, "how long the other app has been on")
 
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

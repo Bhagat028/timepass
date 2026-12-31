@@ -26,6 +26,6 @@ public func escalation(nowMinutes: Int, startMin: Int, endMin: Int) -> Escalatio
     case let r where r > 0.50: return Escalation(scale: 1.00, treatment: .normal)
     case let r where r > 0.25: return Escalation(scale: 1.15, treatment: .normal)
     case let r where r > 0.10: return Escalation(scale: 1.30, treatment: .warm)
-    default:                   return Escalation(scale: 1.40, treatment: .urgent)
+    default: return Escalation(scale: 1.40, treatment: .urgent)
     }
 }

@@ -26,8 +26,10 @@ public enum OutsidePlan {
 
     /// One task, or nil where the plan has no use for it: no name, or no time on a day.
     /// A task that runs past midnight ends with its day.
-    public static func task(_ source: PlanSource, id: String, name: String?, start: Date, end: Date? = nil,
-                            done: Bool = false, color: String? = nil, calendar: Calendar = .current) -> [String: Any]? {
+    public static func task(
+        _ source: PlanSource, id: String, name: String?, start: Date, end: Date? = nil,
+        done: Bool = false, color: String? = nil, calendar: Calendar = .current
+    ) -> [String: Any]? {
         let title = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !id.isEmpty else { return nil }
         let clock = calendar.dateComponents([.hour, .minute, .weekday], from: start)
@@ -59,18 +61,22 @@ public enum OutsidePlan {
     /// alone has no place on the clock.
     public static func todoistTasks(_ data: Data, done: Bool = false, calendar: Calendar = .current) -> [[String: Any]]? {
         guard let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let rows = (answer["results"] ?? answer["items"]) as? [[String: Any]] else { return nil }
+            let rows = (answer["results"] ?? answer["items"]) as? [[String: Any]]
+        else { return nil }
         return rows.compactMap { row -> [String: Any]? in
             guard let id = (row["id"] ?? row["task_id"]).map({ "\($0)" }),
-                  let due = row["due"] as? [String: Any],
-                  let start = todoistTime((due["datetime"] ?? due["date"]) as? String, calendar: calendar) else { return nil }
+                let due = row["due"] as? [String: Any],
+                let start = todoistTime((due["datetime"] ?? due["date"]) as? String, calendar: calendar)
+            else { return nil }
             var end: Date?
             if let length = row["duration"] as? [String: Any], length["unit"] as? String == "minute",
-               let minutes = (length["amount"] as? NSNumber)?.doubleValue, minutes > 0 {
+                let minutes = (length["amount"] as? NSNumber)?.doubleValue, minutes > 0
+            {
                 end = start.addingTimeInterval(minutes * 60)
             }
-            return task(.todoist, id: id, name: row["content"] as? String, start: start, end: end,
-                        done: done || row["checked"] as? Bool == true, calendar: calendar)
+            return task(
+                .todoist, id: id, name: row["content"] as? String, start: start, end: end,
+                done: done || row["checked"] as? Bool == true, calendar: calendar)
         }
     }
 
@@ -105,7 +111,8 @@ public enum OutsidePlan {
         var seen = Set<String>()
         return lists.flatMap { $0 }.filter { task in
             guard let day = task["date"] as? String, let start = task["start"] as? Int,
-                  let name = task["name"] as? String, task["repeat"] as? String != "weekly" else { return true }
+                let name = task["name"] as? String, task["repeat"] as? String != "weekly"
+            else { return true }
             return seen.insert("\(day) \(start) \(name.lowercased().trimmingCharacters(in: .whitespaces))").inserted
         }
     }

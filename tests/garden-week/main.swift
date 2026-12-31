@@ -22,28 +22,34 @@ web.loadFileURL(page.appendingPathComponent("index.html"), allowingReadAccessTo:
 wait { !web.isLoading && web.estimatedProgress == 1 }
 // Decode the sprite sheets before the first capture, including on a cold start.
 var decoded = false
-web.callAsyncJavaScript("""
-window.sprites = ['garden-trees.webp', 'garden-animals.webp'].map(src => {
-    const image = new Image();
-    image.src = src;
-    return image;
-});
-await Promise.all(sprites.map(image => image.decode()));
-return true;
-""", arguments: [:], in: nil, in: .page) { result in
+web.callAsyncJavaScript(
+    """
+    window.sprites = ['garden-trees.webp', 'garden-animals.webp'].map(src => {
+        const image = new Image();
+        image.src = src;
+        return image;
+    });
+    await Promise.all(sprites.map(image => image.decode()));
+    return true;
+    """, arguments: [:], in: nil, in: .page
+) { result in
     if case let .failure(error) = result { print(error); exit(1) }
     decoded = true
 }
 wait { decoded }
-let days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
-let scenarios = ["On task","Between tasks","Long title","First warning","Second warning","Last task","Day complete"]
-let previews = [(227,150),(539,452),(150,150),(260,260),(320,320),(380,380),(380,640)]
+let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+let scenarios = ["On task", "Between tasks", "Long title", "First warning", "Second warning", "Last task", "Day complete"]
+let previews = [(227, 150), (539, 452), (150, 150), (260, 260), (320, 320), (380, 380), (380, 640)]
 // Check around the layout breakpoints as well as the frames in the review.
-let widths = [150,200,227,229,230,250,259,260,275,300,320,350,359,360,380,450,720]
-let heights = [150,200,220,234,235,240,259,260,280,300,320,350,380,400,500,610,640]
-let sizes = previews + widths.flatMap { w in heights.compactMap { h in
-    previews.contains(where: { $0 == (w,h) }) ? nil : (w,h)
-} }
+let widths = [150, 200, 227, 229, 230, 250, 259, 260, 275, 300, 320, 350, 359, 360, 380, 450, 720]
+let heights = [150, 200, 220, 234, 235, 240, 259, 260, 280, 300, 320, 350, 380, 400, 500, 610, 640]
+let sizes =
+    previews
+    + widths.flatMap { w in
+        heights.compactMap { h in
+            previews.contains(where: { $0 == (w, h) }) ? nil : (w, h)
+        }
+    }
 let template = try String(contentsOf: root.appendingPathComponent("tests/garden-week/review.html"), encoding: .utf8)
 var failures = 0, options = "", panels = ""
 for (n, size) in sizes.enumerated() {
@@ -76,9 +82,9 @@ for (n, size) in sizes.enumerated() {
         wait { image != nil }
         let png = NSBitmapImageRep(data: image!.tiffRepresentation!)!.representation(using: .png, properties: [:])!
         panels += """
-        <figure><figcaption><b>\(day)</b><span>\(scenarios[i])</span></figcaption>
-        <img width="\(width)" height="\(height)" alt="\(day) · \(scenarios[i])" src="data:image/png;base64,\(png.base64EncodedString())"></figure>
-        """
+            <figure><figcaption><b>\(day)</b><span>\(scenarios[i])</span></figcaption>
+            <img width="\(width)" height="\(height)" alt="\(day) · \(scenarios[i])" src="data:image/png;base64,\(png.base64EncodedString())"></figure>
+            """
     }
     var breakIssues: [String]?
     web.evaluateJavaScript("checkBreak(\(width),\(height))") { result, error in
@@ -107,5 +113,6 @@ wait { sweep != nil }
 for issue in sweep! { print(issue); failures += 1 }
 let html = template.replacingOccurrences(of: "<!--sizes-->", with: options).replacingOccurrences(of: "<!--panels-->", with: panels)
 try html.write(to: output.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
-print("\(days.count * sizes.count) Garden views and \(sizes.count) break sequences, \(failures) failed. Review build/garden-week/index.html")
+print(
+    "\(days.count * sizes.count) Garden views and \(sizes.count) break sequences, \(failures) failed. Review build/garden-week/index.html")
 exit(failures == 0 ? 0 : 1)

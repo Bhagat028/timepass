@@ -39,7 +39,8 @@ func runBlockStoreTests() {
     equal(loaded.first?.id, block.id, "round-trips the id")
 
     // A corrupt file must not take the app down with it.
-    try? "{ not json".write(to: dir.appendingPathComponent("blocks.json"),
-                            atomically: true, encoding: .utf8)
+    try? "{ not json".write(
+        to: dir.appendingPathComponent("blocks.json"),
+        atomically: true, encoding: .utf8)
     check(!store.load().isEmpty, "corrupt file falls back to defaults instead of crashing")
 }

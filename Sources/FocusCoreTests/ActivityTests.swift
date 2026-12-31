@@ -67,10 +67,12 @@ func runActivityTests() {
     run(&mix, from: 615, to: 900, app: "site:youtube.com")
     run(&mix, from: 915, to: 1200, app: "site:reddit.com")
     equal(mix.today.segments.count, 3, "one segment per run")
-    equal(mix.today.seconds(.distraction, kinds: plain, from: t0, to: t0.addingTimeInterval(900)), 300,
-          "time inside a planned task")
-    equal(mix.today.currentRun(of: .distraction, kinds: plain, now: t0.addingTimeInterval(1200)), 600,
-          "hopping between distractions is one run")
+    equal(
+        mix.today.seconds(.distraction, kinds: plain, from: t0, to: t0.addingTimeInterval(900)), 300,
+        "time inside a planned task")
+    equal(
+        mix.today.currentRun(of: .distraction, kinds: plain, now: t0.addingTimeInterval(1200)), 600,
+        "hopping between distractions is one run")
     equal(mix.today.currentRun(of: .work, kinds: plain, now: t0.addingTimeInterval(1200)), 0, "not working now")
     equal(idle.today.segments.first?.end, t0.addingTimeInterval(420), "walking away trims the timeline too")
     var twoApps = fresh()
@@ -79,8 +81,9 @@ func runActivityTests() {
     twoApps.sample(now: t0.addingTimeInterval(615), present: false, idleSeconds: 195, bundleID: "b", name: "b")
     equal(twoApps.today.apps["a"]?.seconds, 420, "silence is taken back from each app it ran through")
     equal(twoApps.today.apps["b"]?.seconds, 0, "and only its own share")
-    equal(twoApps.today.segments.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, twoApps.today.total,
-          "the timeline is as long as the day")
+    equal(
+        twoApps.today.segments.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, twoApps.today.total,
+        "the timeline is as long as the day")
     var past = fresh()
     for s in [-10.0, 5, 20] {
         past.sample(now: midnight.addingTimeInterval(s), present: true, idleSeconds: 0, bundleID: "a", name: "a")

@@ -62,8 +62,8 @@ final class StructuredKeepAlive {
 
     private func launchIfNeeded() {
         guard isEnabled, !shuttingDown,
-              NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty,
-              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID)
+            NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty,
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID)
         else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false

@@ -39,7 +39,8 @@ extension ActivityDay {
         var rows: [ActivitySegment] = []
         for segment in segments where segment.end.timeIntervalSince(segment.start) >= shortest {
             if let last = rows.last, last.key == segment.key,
-               segment.start.timeIntervalSince(last.end) <= 60 {
+                segment.start.timeIntervalSince(last.end) <= 60
+            {
                 rows[rows.count - 1].end = segment.end
             } else {
                 rows.append(segment)

@@ -24,14 +24,17 @@ public struct DayReading: Equatable {
     static let enough: TimeInterval = 10 * 60
     static let longStretch: TimeInterval = 90 * 60
 
-    public static func read(_ day: ActivityDay, kinds: ActivityKinds, plan: [Planned],
-                            stretch: TimeInterval, now: Date) -> DayReading? {
+    public static func read(
+        _ day: ActivityDay, kinds: ActivityKinds, plan: [Planned],
+        stretch: TimeInterval, now: Date
+    ) -> DayReading? {
         let total = day.total
         guard total >= enough else { return nil }
         // Twenty good minutes are not a good day.
         guard total >= 60 * 60 else {
-            return DayReading(verdict: "Too early to judge today: \(text(total)) counted so far.",
-                              advice: "The Hour tab shows what you just did.", action: .none)
+            return DayReading(
+                verdict: "Too early to judge today: \(text(total)) counted so far.",
+                advice: "The Hour tab shows what you just did.", action: .none)
         }
         let work = day.seconds(.work, kinds: kinds)
         let distraction = day.seconds(.distraction, kinds: kinds)
@@ -51,23 +54,27 @@ public struct DayReading: Equatable {
         }
 
         if stretch >= longStretch {
-            return DayReading(verdict: verdict,
-                              advice: "You've been here \(text(stretch)) without a break. Stand up for 5 minutes.",
-                              action: .rest)
+            return DayReading(
+                verdict: verdict,
+                advice: "You've been here \(text(stretch)) without a break. Stand up for 5 minutes.",
+                action: .rest)
         }
         if let (task, lost) = worstTask(day, kinds: kinds, plan: plan, now: now) {
-            return DayReading(verdict: verdict,
-                              advice: "You lost \(text(lost)) to distractions during “\(task.name)”. Block them before the next task.",
-                              action: .block)
+            return DayReading(
+                verdict: verdict,
+                advice: "You lost \(text(lost)) to distractions during “\(task.name)”. Block them before the next task.",
+                action: .block)
         }
         if unclear {
-            return DayReading(verdict: verdict, advice: "It gets clearer as I learn your apps and websites.",
-                              action: .none)
+            return DayReading(
+                verdict: verdict, advice: "It gets clearer as I learn your apps and websites.",
+                action: .none)
         }
         if distraction >= enough, let use = top(.distraction, in: day, kinds: kinds) {
-            return DayReading(verdict: verdict,
-                              advice: "Most of it was \(use.name), \(text(use.seconds)). Block it for 25 minutes.",
-                              action: .block)
+            return DayReading(
+                verdict: verdict,
+                advice: "Most of it was \(use.name), \(text(use.seconds)). Block it for 25 minutes.",
+                action: .block)
         }
         return DayReading(verdict: verdict, advice: "Nothing to fix. Carry on.", action: .none)
     }
@@ -83,30 +90,37 @@ public struct DayReading: Equatable {
         let planned = hour.seconds(.planned, kinds: kinds)
         let switches = max(0, hour.log().count - 1)
         if distraction >= 300, let use = top(.distraction, in: hour, kinds: kinds) {
-            let verdict = distraction > work
+            let verdict =
+                distraction > work
                 ? "You drifted this hour: \(text(distraction)) distracted, \(text(work)) of work."
                 : "Mostly on track: \(text(work)) of work, \(text(distraction)) distracted."
-            return DayReading(verdict: verdict,
-                              advice: "\(use.name) took \(text(use.seconds)). Block it for 25 minutes.", action: .block)
+            return DayReading(
+                verdict: verdict,
+                advice: "\(use.name) took \(text(use.seconds)). Block it for 25 minutes.", action: .block)
         }
         if unsorted > total / 2 {
-            return DayReading(verdict: "I can't judge this hour: \(text(unsorted)) isn't sorted into work or distraction.",
-                              advice: "Sort the list below and I can.", action: .none)
+            return DayReading(
+                verdict: "I can't judge this hour: \(text(unsorted)) isn't sorted into work or distraction.",
+                advice: "Sort the list below and I can.", action: .none)
         }
         if planned > total / 2 {
-            return DayReading(verdict: "Planned break: \(text(planned)), as you intended.",
-                              advice: "Nothing to fix. Enjoy it.", action: .none)
+            return DayReading(
+                verdict: "Planned break: \(text(planned)), as you intended.",
+                advice: "Nothing to fix. Enjoy it.", action: .none)
         }
         if switches >= 15 {
-            return DayReading(verdict: "Jumpy hour: you switched \(switches) times.",
-                              advice: "Pick one thing and stay on it for 10 minutes.", action: .none)
+            return DayReading(
+                verdict: "Jumpy hour: you switched \(switches) times.",
+                advice: "Pick one thing and stay on it for 10 minutes.", action: .none)
         }
         return DayReading(verdict: "Focused hour: \(text(work)) of work.", advice: "Nothing to fix. Carry on.", action: .none)
     }
 
     /// Several days. One day is not a week, so it stays silent until the second.
-    public static func readWeek(_ days: [ActivityDay], kinds: ActivityKinds,
-                                calendar: Calendar = .current) -> DayReading? {
+    public static func readWeek(
+        _ days: [ActivityDay], kinds: ActivityKinds,
+        calendar: Calendar = .current
+    ) -> DayReading? {
         let counted = days.filter { $0.total >= 30 * 60 }
         guard counted.count >= 2 else { return nil }
         let week = ActivityDay.merged(counted)
@@ -115,15 +129,18 @@ public struct DayReading: Equatable {
         let unsorted = week.seconds(.unsorted, kinds: kinds)
         let n = Double(counted.count)
         if unsorted > week.total / 2 {
-            return DayReading(verdict: "I can't judge this week: \(text(unsorted)) of \(text(week.total)) isn't sorted.",
-                              advice: "Sort the biggest ones in the list below.", action: .none)
+            return DayReading(
+                verdict: "I can't judge this week: \(text(unsorted)) of \(text(week.total)) isn't sorted.",
+                advice: "Sort the biggest ones in the list below.", action: .none)
         }
         let verdict = "A usual day is \(text(work / n)) of work and \(text(distraction / n)) of distractions."
         if let worst = week.worstHour(kinds: kinds, calendar: calendar), worst.seconds >= 20 * 60,
-           let use = top(.distraction, in: week, kinds: kinds) {
-            return DayReading(verdict: verdict,
-                              advice: "You lose the most between \(clock(worst.hour)) and \(clock(worst.hour + 1)), and \(use.name) takes the most time.",
-                              action: .none)
+            let use = top(.distraction, in: week, kinds: kinds)
+        {
+            return DayReading(
+                verdict: verdict,
+                advice: "You lose the most between \(clock(worst.hour)) and \(clock(worst.hour + 1)), and \(use.name) takes the most time.",
+                action: .none)
         }
         return DayReading(verdict: verdict, advice: "No bad hour stands out.", action: .none)
     }
@@ -139,8 +156,10 @@ public struct DayReading: Equatable {
     }
 
     /// The planned task that lost the most time, if any lost enough to mention.
-    private static func worstTask(_ day: ActivityDay, kinds: ActivityKinds, plan: [Planned],
-                                  now: Date) -> (Planned, TimeInterval)? {
+    private static func worstTask(
+        _ day: ActivityDay, kinds: ActivityKinds, plan: [Planned],
+        now: Date
+    ) -> (Planned, TimeInterval)? {
         plan.map { ($0, day.seconds(.distraction, kinds: kinds, from: $0.start, to: min($0.end, now))) }
             .filter { $0.1 >= enough }
             .max { $0.1 < $1.1 }
@@ -149,13 +168,17 @@ public struct DayReading: Equatable {
     /// The one app or site most worth asking "work or distraction?" about.
     ///
     /// Never a browser: "Safari" is both, and its sites are asked about instead.
-    public static func question(_ day: ActivityDay, kinds: ActivityKinds,
-                                excluding: Set<String>) -> (key: String, use: AppUse)? {
+    public static func question(
+        _ day: ActivityDay, kinds: ActivityKinds,
+        excluding: Set<String>
+    ) -> (key: String, use: AppUse)? {
         questions(day, kinds: kinds, excluding: excluding, atLeast: 180).first
     }
 
-    public static func questions(_ day: ActivityDay, kinds: ActivityKinds, excluding: Set<String>,
-                                 atLeast: TimeInterval) -> [(key: String, use: AppUse)] {
+    public static func questions(
+        _ day: ActivityDay, kinds: ActivityKinds, excluding: Set<String>,
+        atLeast: TimeInterval
+    ) -> [(key: String, use: AppUse)] {
         let browsers = Set(BrowserTarget.all.map(\.bundleID))
         return day.apps.filter {
             $0.value.seconds >= atLeast && kinds.kind(of: $0.key) == .unsorted

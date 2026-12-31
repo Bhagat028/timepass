@@ -24,7 +24,8 @@ public struct SlipAnswer: Equatable {
     public func refile(_ key: String, kinds: ActivityKinds, slipping: Bool = false, now: Date) -> String {
         let plain = ActivityDay.plainKey(key)
         guard now < until, self.key == nil || self.key == plain,
-              slipping || kinds.kind(of: key) == .distraction else { return key }
+            slipping || kinds.kind(of: key) == .distraction
+        else { return key }
         return ActivityDay.judgedKey(plain, kind)
     }
 }
@@ -36,8 +37,10 @@ extension ActivityDay {
     /// One letter per slot from midnight on: what most of those ten minutes were.
     /// `d` distraction, `w` work, `b` planned break or personal, `u` not sorted, `.` not
     /// enough at the Mac to say. During a planned task its own apps decide.
-    public func slots(kinds: ActivityKinds, plan: [PlannedTask] = [], taskApps: TaskApps = TaskApps(),
-                      calendar: Calendar = .current) -> String {
+    public func slots(
+        kinds: ActivityKinds, plan: [PlannedTask] = [], taskApps: TaskApps = TaskApps(),
+        calendar: Calendar = .current
+    ) -> String {
         let count = 24 * 60 / Self.slotMinutes
         var seconds = Array(repeating: [ActivityKind: TimeInterval](), count: count)
         for segment in segments {
@@ -57,18 +60,19 @@ extension ActivityDay {
             }
         }
         let half = Double(Self.slotMinutes * 30)
-        return String(seconds.map { slot -> Character in
-            if slot[.distraction, default: 0] >= half { return "d" }
-            guard slot.values.reduce(0, +) >= half,
-                  let most = ActivityKind.allCases.max(by: { slot[$0, default: 0] < slot[$1, default: 0] })
-            else { return "." }
-            switch most {
-            case .work: return "w"
-            case .planned, .personal: return "b"
-            case .distraction: return "d"
-            case .unsorted: return "u"
-            }
-        })
+        return String(
+            seconds.map { slot -> Character in
+                if slot[.distraction, default: 0] >= half { return "d" }
+                guard slot.values.reduce(0, +) >= half,
+                    let most = ActivityKind.allCases.max(by: { slot[$0, default: 0] < slot[$1, default: 0] })
+                else { return "." }
+                switch most {
+                case .work: return "w"
+                case .planned, .personal: return "b"
+                case .distraction: return "d"
+                case .unsorted: return "u"
+                }
+            })
     }
 
     /// Whether a task lost enough of its time to kill its tree. The pages ask the

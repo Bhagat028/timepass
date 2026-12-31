@@ -39,12 +39,13 @@ public struct Visit: Equatable {
 /// What the name of a page may be used for.
 public enum PageName {
     /// Chats and mail: their page names are people and private subjects.
-    public static let personal: Set<String> = Set([
-        "web.whatsapp.com", "web.telegram.org", "messenger.com", "discord.com", "app.slack.com", "teams.microsoft.com",
-        "teams.live.com", "messages.google.com", "chat.google.com", "chat.reddit.com", "mail.google.com", "outlook.live.com",
-        "outlook.office.com", "outlook.office365.com", "mail.yahoo.com", "mail.proton.me", "icloud.com",
-        "mail.notion.so", "mail.superhuman.com", "superhuman.com", "app.fastmail.com", "mail.zoho.com",
-    ].map { "site:" + $0 })
+    public static let personal: Set<String> = Set(
+        [
+            "web.whatsapp.com", "web.telegram.org", "messenger.com", "discord.com", "app.slack.com", "teams.microsoft.com",
+            "teams.live.com", "messages.google.com", "chat.google.com", "chat.reddit.com", "mail.google.com", "outlook.live.com",
+            "outlook.office.com", "outlook.office365.com", "mail.yahoo.com", "mail.proton.me", "icloud.com",
+            "mail.notion.so", "mail.superhuman.com", "superhuman.com", "app.fastmail.com", "mail.zoho.com",
+        ].map { "site:" + $0 })
     /// The same, in a corner of a site that is otherwise public.
     private static let personalPaths = ["/messages", "/messaging", "/direct", "/message/"]
 
@@ -68,11 +69,13 @@ public enum PageName {
     /// The name to save for a page, or nil if it has none worth saving.
     public static func saved(_ title: String, site: String, address: String) -> String? {
         guard !personal.contains(site), !isPersonal(address),
-              var text = KindClassifier.cleanTitle(title) else { return nil }
+            var text = KindClassifier.cleanTitle(title)
+        else { return nil }
         // "A talk - YouTube" on youtube.com is "A talk": the site is shown beside it.
         for mark in [" - ", " | ", " – ", " — ", " · ", " • ", " / ", " : "] {
             guard let cut = text.range(of: mark, options: .backwards),
-                  names(String(text[cut.upperBound...]), site) else { continue }
+                names(String(text[cut.upperBound...]), site)
+            else { continue }
             text = String(text[..<cut.lowerBound]).trimmingCharacters(in: .whitespaces)
             break
         }
@@ -139,7 +142,9 @@ extension ActivityDay {
         }
         segments = segments.flatMap { each in outside(each.start, each.end).map { ActivitySegment(key: each.key, start: $0.0, end: $0.1) } }
         beside = beside.flatMap { each in outside(each.start, each.end).map { ActivitySegment(key: each.key, start: $0.0, end: $0.1) } }
-        pages = pages.flatMap { each in outside(each.start, each.end).map { PageSpan(site: each.site, title: each.title, start: $0.0, end: $0.1) } }
+        pages = pages.flatMap { each in
+            outside(each.start, each.end).map { PageSpan(site: each.site, title: each.title, start: $0.0, end: $0.1) }
+        }
         var gaps = unsaved + [UnsavedSpan(start: from, end: to)]
         gaps.sort { $0.start < $1.start }
         unsaved = gaps.reduce(into: []) { joined, gap in

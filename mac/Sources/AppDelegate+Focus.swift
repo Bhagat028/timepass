@@ -30,8 +30,9 @@ extension AppDelegate {
             running.isEnabled = false
             items.append(running)
 
-            let stop = NSMenuItem(title: "End block early…",
-                                  action: #selector(menuStopBlock), keyEquivalent: "")
+            let stop = NSMenuItem(
+                title: "End block early…",
+                action: #selector(menuStopBlock), keyEquivalent: "")
             stop.target = self
             items.append(stop)
         } else {
@@ -39,13 +40,15 @@ extension AppDelegate {
             // otherwise be invisible here — and invisible enforcement is exactly
             // what this project says it must never ship.
             if let decision = armedDecision {
-                let guardrail = NSMenuItem(title: "Guarding · \(decision.name)",
-                                           action: nil, keyEquivalent: "")
+                let guardrail = NSMenuItem(
+                    title: "Guarding · \(decision.name)",
+                    action: nil, keyEquivalent: "")
                 guardrail.isEnabled = false
                 items.append(guardrail)
 
-                let letThrough = NSMenuItem(title: "Let me through for 5 minutes",
-                                            action: #selector(menuStopBlock), keyEquivalent: "")
+                let letThrough = NSMenuItem(
+                    title: "Let me through for 5 minutes",
+                    action: #selector(menuStopBlock), keyEquivalent: "")
                 letThrough.target = self
                 items.append(letThrough)
             }
@@ -55,8 +58,9 @@ extension AppDelegate {
             items.append(header)
 
             for block in blockStore.load() {
-                let item = NSMenuItem(title: "  \(block.name) · \(block.durationMinutes)m",
-                                      action: #selector(menuStartBlock(_:)), keyEquivalent: "")
+                let item = NSMenuItem(
+                    title: "  \(block.name) · \(block.durationMinutes)m",
+                    action: #selector(menuStartBlock(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = block.id.uuidString
                 items.append(item)
@@ -67,8 +71,9 @@ extension AppDelegate {
 
     @objc func menuStartBlock(_ sender: NSMenuItem) {
         guard let idString = sender.representedObject as? String,
-              let id = UUID(uuidString: idString),
-              let block = blockStore.load().first(where: { $0.id == id }) else { return }
+            let id = UUID(uuidString: idString),
+            let block = blockStore.load().first(where: { $0.id == id })
+        else { return }
         startBlock(block)
     }
 
@@ -97,7 +102,8 @@ extension AppDelegate {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.messageText = "End “\(session.blockName)” early?"
-            alert.informativeText = session.origin == .scheduled
+            alert.informativeText =
+                session.origin == .scheduled
                 ? "This session will be recorded as a failure, and the rule will stay off for five minutes."
                 : "This session will be recorded as a failure."
             alert.addButton(withTitle: "End block")
@@ -239,8 +245,10 @@ extension AppDelegate {
         // and grows no tree. Without this an outside-activated rule would log a
         // day-long "completed" session every single day.
         guard decision.tracksFocus else { return }
-        if let session = try? engine.start(decision.block, now: now,
-                                           endsAt: decision.endsAt, origin: .scheduled) {
+        if let session = try? engine.start(
+            decision.block, now: now,
+            endsAt: decision.endsAt, origin: .scheduled)
+        {
             sessionLog.saveActive(session)
         }
     }
@@ -302,13 +310,14 @@ extension AppDelegate {
                 .first?.localizedName ?? $0.components(separatedBy: ".").last
         }
         if case .running(let session) = engine.state {
-            intervention.show(blockName: session.blockName,
-                              endsAt: session.endsAt,
-                              startedAt: session.startedAt,
-                              activeSeconds: session.activeSeconds,
-                              requiredSeconds: session.endsAt.timeIntervalSince(session.startedAt),
-                              paused: !presence.isPresent, endingFails: true,
-                              trigger: trigger)
+            intervention.show(
+                blockName: session.blockName,
+                endsAt: session.endsAt,
+                startedAt: session.startedAt,
+                activeSeconds: session.activeSeconds,
+                requiredSeconds: session.endsAt.timeIntervalSince(session.startedAt),
+                paused: !presence.isPresent, endingFails: true,
+                trigger: trigger)
             return
         }
         // A guardrail arms the app watcher without opening a session. Without this
@@ -323,21 +332,23 @@ extension AppDelegate {
     func reportAutomationDenied(_ targets: [BrowserTarget]) {
         guard !targets.isEmpty else { return }
         let names = targets.map(\.appName)
-        let list = names.count == 1
+        let list =
+            names.count == 1
             ? names[0]
             : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
 
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = names.count == 1
+        alert.messageText =
+            names.count == 1
             ? "Website blocking is off in \(list)"
             : "Website blocking is off in \(list)"
         alert.informativeText = """
-        Timepass Panel needs Automation access to \(list) to redirect blocked sites. \
-        Blocking in your other browsers, and in apps, is still working.
+            Timepass Panel needs Automation access to \(list) to redirect blocked sites. \
+            Blocking in your other browsers, and in apps, is still working.
 
-        Turn it on in System Settings → Privacy & Security → Automation → Timepass Panel.
-        """
+            Turn it on in System Settings → Privacy & Security → Automation → Timepass Panel.
+            """
         alert.runModal()
     }
 }

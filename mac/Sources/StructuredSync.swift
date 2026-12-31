@@ -150,8 +150,7 @@ final class StructuredSync {
         // is also what lets macOS grant access to another app's data: a
         // background refresh never gets to show that permission prompt.
         panel.directoryURL = URL(fileURLWithPath: Self.fixedContainerPath)
-        panel.message = "Choose Structured's Group Containers folder " +
-            "(Library/Group Containers/group.com.leomehlig.today)."
+        panel.message = "Choose Structured's Group Containers folder " + "(Library/Group Containers/group.com.leomehlig.today)."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         defaults.set(url.path, forKey: Self.customPathDefaultsKey)
         startWatchingStore()
@@ -219,8 +218,9 @@ final class StructuredSync {
     /// read with `defaults read com.bhagat.timepasspanel structuredSyncLastStatus`
     /// without opening the menu.
     private func recordStatus() {
-        defaults.set("\(ISO8601DateFormatter().string(from: Date())) \(statusDescription)",
-                     forKey: "structuredSyncLastStatus")
+        defaults.set(
+            "\(ISO8601DateFormatter().string(from: Date())) \(statusDescription)",
+            forKey: "structuredSyncLastStatus")
     }
 
     private func applyMissingStore() {
@@ -344,8 +344,9 @@ final class StructuredSync {
         }
 
         let occurrences = try queryOccurrences(db)
-        let occurrencesByTemplate = Dictionary(grouping: occurrences.filter { dayRange.contains($0.dayIndex) },
-                                               by: { $0.recurringPK })
+        let occurrencesByTemplate = Dictionary(
+            grouping: occurrences.filter { dayRange.contains($0.dayIndex) },
+            by: { $0.recurringPK })
         for template in taskRows where template.entity == 8 {
             let rule = try recurrenceRule(db, templatePK: template.pk)
             // Dictionary(uniqueKeysWithValues:) would crash (precondition failure,
@@ -371,8 +372,11 @@ final class StructuredSync {
     /// are stable, so look the numbers up and fail loudly if a name is gone.
     private func entityNumber(_ db: OpaquePointer, named name: String) throws -> Int64 {
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = '\(name)'",
-                                 -1, &statement, nil) == SQLITE_OK else {
+        guard
+            sqlite3_prepare_v2(
+                db, "SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = '\(name)'",
+                -1, &statement, nil) == SQLITE_OK
+        else {
             throw SyncError.queryFailed(String(cString: sqlite3_errmsg(db)))
         }
         defer { sqlite3_finalize(statement) }
@@ -387,10 +391,10 @@ final class StructuredSync {
         let recurringEntity = try entityNumber(db, named: "Recurring")
         // Reported as 7 and 8, the numbers StructuredTaskRow documents.
         let sql = """
-        SELECT Z_PK, CASE Z_ENT WHEN \(taskEntity) THEN 7 ELSE 8 END, ZID, ZTITLE, ZSTART, ZDURATION, ZCD_ALL_DAY, ZCOMPLETED,
-               ZCD_DAY, ZCD_COLOR, ZICON, ZCUSTOMICON, ZTYPE, ZCD_DELETED, ZCD_HIDDEN, ZCD_INBOX
-        FROM ZTASK WHERE Z_ENT IN (\(taskEntity), \(recurringEntity))
-        """
+            SELECT Z_PK, CASE Z_ENT WHEN \(taskEntity) THEN 7 ELSE 8 END, ZID, ZTITLE, ZSTART, ZDURATION, ZCD_ALL_DAY, ZCOMPLETED,
+                   ZCD_DAY, ZCD_COLOR, ZICON, ZCUSTOMICON, ZTYPE, ZCD_DELETED, ZCD_HIDDEN, ZCD_INBOX
+            FROM ZTASK WHERE Z_ENT IN (\(taskEntity), \(recurringEntity))
+            """
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
             throw SyncError.queryFailed(String(cString: sqlite3_errmsg(db)))
@@ -399,23 +403,24 @@ final class StructuredSync {
 
         var rows: [StructuredTaskRow] = []
         while sqlite3_step(statement) == SQLITE_ROW {
-            rows.append(StructuredTaskRow(
-                pk: sqlite3_column_int64(statement, 0),
-                entity: sqlite3_column_int64(statement, 1),
-                id: columnBlob(statement, 2) ?? Data(),
-                title: columnText(statement, 3),
-                startHours: columnIsNull(statement, 4) ? nil : sqlite3_column_double(statement, 4),
-                durationMinutes: columnIsNull(statement, 5) ? nil : Int(sqlite3_column_int64(statement, 5)),
-                allDay: sqlite3_column_int64(statement, 6) != 0,
-                completed: sqlite3_column_int64(statement, 7) != 0,
-                dayIndex: columnIsNull(statement, 8) ? nil : Int(sqlite3_column_int64(statement, 8)),
-                colorHex: columnText(statement, 9),
-                icon: columnText(statement, 10),
-                customIcon: sqlite3_column_int64(statement, 11) != 0,
-                type: sqlite3_column_int64(statement, 12),
-                deleted: sqlite3_column_int64(statement, 13) != 0,
-                hidden: sqlite3_column_int64(statement, 14) != 0,
-                inbox: sqlite3_column_int64(statement, 15) != 0))
+            rows.append(
+                StructuredTaskRow(
+                    pk: sqlite3_column_int64(statement, 0),
+                    entity: sqlite3_column_int64(statement, 1),
+                    id: columnBlob(statement, 2) ?? Data(),
+                    title: columnText(statement, 3),
+                    startHours: columnIsNull(statement, 4) ? nil : sqlite3_column_double(statement, 4),
+                    durationMinutes: columnIsNull(statement, 5) ? nil : Int(sqlite3_column_int64(statement, 5)),
+                    allDay: sqlite3_column_int64(statement, 6) != 0,
+                    completed: sqlite3_column_int64(statement, 7) != 0,
+                    dayIndex: columnIsNull(statement, 8) ? nil : Int(sqlite3_column_int64(statement, 8)),
+                    colorHex: columnText(statement, 9),
+                    icon: columnText(statement, 10),
+                    customIcon: sqlite3_column_int64(statement, 11) != 0,
+                    type: sqlite3_column_int64(statement, 12),
+                    deleted: sqlite3_column_int64(statement, 13) != 0,
+                    hidden: sqlite3_column_int64(statement, 14) != 0,
+                    inbox: sqlite3_column_int64(statement, 15) != 0))
         }
         return rows
     }
@@ -430,20 +435,21 @@ final class StructuredSync {
 
         var rows: [StructuredSubtaskRow] = []
         while sqlite3_step(statement) == SQLITE_ROW {
-            rows.append(StructuredSubtaskRow(
-                taskPK: sqlite3_column_int64(statement, 0),
-                title: columnText(statement, 1) ?? "",
-                completed: !columnIsNull(statement, 2),
-                deleted: sqlite3_column_int64(statement, 3) != 0))
+            rows.append(
+                StructuredSubtaskRow(
+                    taskPK: sqlite3_column_int64(statement, 0),
+                    title: columnText(statement, 1) ?? "",
+                    completed: !columnIsNull(statement, 2),
+                    deleted: sqlite3_column_int64(statement, 3) != 0))
         }
         return rows
     }
 
     private func queryOccurrences(_ db: OpaquePointer) throws -> [StructuredRecurringOccurrenceRow] {
         let sql = """
-        SELECT ZCD_RECURRING, ZCD_DAY, ZCD_DELETED, ZCD_DETACHED, ZCD_DETACHED_TASK, ZCD_COMPLETION_DATE
-        FROM ZRECURRINGOCCURRENCE
-        """
+            SELECT ZCD_RECURRING, ZCD_DAY, ZCD_DELETED, ZCD_DETACHED, ZCD_DETACHED_TASK, ZCD_COMPLETION_DATE
+            FROM ZRECURRINGOCCURRENCE
+            """
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
             throw SyncError.queryFailed(String(cString: sqlite3_errmsg(db)))
@@ -452,23 +458,24 @@ final class StructuredSync {
 
         var rows: [StructuredRecurringOccurrenceRow] = []
         while sqlite3_step(statement) == SQLITE_ROW {
-            rows.append(StructuredRecurringOccurrenceRow(
-                recurringPK: sqlite3_column_int64(statement, 0),
-                dayIndex: Int(sqlite3_column_int64(statement, 1)),
-                deleted: sqlite3_column_int64(statement, 2) != 0,
-                detached: sqlite3_column_int64(statement, 3) != 0,
-                detachedTaskPK: columnIsNull(statement, 4) ? nil : sqlite3_column_int64(statement, 4),
-                completed: !columnIsNull(statement, 5)))
+            rows.append(
+                StructuredRecurringOccurrenceRow(
+                    recurringPK: sqlite3_column_int64(statement, 0),
+                    dayIndex: Int(sqlite3_column_int64(statement, 1)),
+                    deleted: sqlite3_column_int64(statement, 2) != 0,
+                    detached: sqlite3_column_int64(statement, 3) != 0,
+                    detachedTaskPK: columnIsNull(statement, 4) ? nil : sqlite3_column_int64(statement, 4),
+                    completed: !columnIsNull(statement, 5)))
         }
         return rows
     }
 
     private func recurrenceRule(_ db: OpaquePointer, templatePK: Int64) throws -> StructuredRecurrenceRule {
         let sql = """
-        SELECT ZRECURRINGTYPE, ZINTERVAL, ZSUNDAY, ZMONDAY, ZTUESDAY, ZWEDNESDAY, ZTHURSDAY, ZFRIDAY, ZSATURDAY,
-               ZSTARTDAY, ZENDDAYNUMBER
-        FROM ZTASK WHERE Z_PK = ?1
-        """
+            SELECT ZRECURRINGTYPE, ZINTERVAL, ZSUNDAY, ZMONDAY, ZTUESDAY, ZWEDNESDAY, ZTHURSDAY, ZFRIDAY, ZSATURDAY,
+                   ZSTARTDAY, ZENDDAYNUMBER
+            FROM ZTASK WHERE Z_PK = ?1
+            """
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
             throw SyncError.queryFailed(String(cString: sqlite3_errmsg(db)))
@@ -476,9 +483,10 @@ final class StructuredSync {
         defer { sqlite3_finalize(statement) }
         sqlite3_bind_int64(statement, 1, templatePK)
         guard sqlite3_step(statement) == SQLITE_ROW else {
-            return StructuredRecurrenceRule(recurringType: -1, interval: 1,
-                                            weekdayMask: Array(repeating: false, count: 7),
-                                            startDay: nil, endDayNumber: nil)
+            return StructuredRecurrenceRule(
+                recurringType: -1, interval: 1,
+                weekdayMask: Array(repeating: false, count: 7),
+                startDay: nil, endDayNumber: nil)
         }
         let mask = (2...8).map { sqlite3_column_int64(statement, Int32($0)) != 0 }
         return StructuredRecurrenceRule(

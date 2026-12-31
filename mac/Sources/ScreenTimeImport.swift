@@ -28,8 +28,9 @@ enum ScreenTimeImport {
         defer { try? files.removeItem(at: dir) }
         let copy = dir.appendingPathComponent("usage.db").path
         do {
-            try files.createDirectory(at: dir, withIntermediateDirectories: true,
-                                      attributes: [.posixPermissions: 0o700])
+            try files.createDirectory(
+                at: dir, withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700])
             try files.copyItem(atPath: source, toPath: copy)
             try? files.copyItem(atPath: source + "-wal", toPath: copy + "-wal")
         } catch { return .unreadable(error.localizedDescription) }
@@ -44,15 +45,17 @@ enum ScreenTimeImport {
             return .unreadable("macOS changed the format: \(String(cString: sqlite3_errmsg(db)))")
         }
         // Websites are a bonus: without them the browser is still counted as itself.
-        let sites = (domainColumn(db).flatMap {
-            spans(db, stream: "/app/webUsage", column: "m.\"\($0)\"", since: since)
-        } ?? []).compactMap { span -> ActivitySegment? in
-            let text = span.key.contains("://") ? span.key : "https://\(span.key)"
-            return ActivityDay.siteKey(text).map { ActivitySegment(key: $0, start: span.start, end: span.end) }
-        }
+        let sites =
+            (domainColumn(db).flatMap {
+                spans(db, stream: "/app/webUsage", column: "m.\"\($0)\"", since: since)
+            } ?? []).compactMap { span -> ActivitySegment? in
+                let text = span.key.contains("://") ? span.key : "https://\(span.key)"
+                return ActivityDay.siteKey(text).map { ActivitySegment(key: $0, start: span.start, end: span.end) }
+            }
         let browsers = Set(BrowserTarget.all.map(\.bundleID))
-        return .days(ActivityDay.imported(ActivityDay.overlay(sites: sites, on: apps, browsers: browsers), name: name),
-                     websites: sites.count)
+        return .days(
+            ActivityDay.imported(ActivityDay.overlay(sites: sites, on: apps, browsers: browsers), name: name),
+            websites: sites.count)
     }
 
     /// The column's full name carries a framework prefix that has changed before.
@@ -71,12 +74,12 @@ enum ScreenTimeImport {
     private static func spans(_ db: OpaquePointer?, stream: String, column: String, since: Date) -> [ActivitySegment]? {
         // A device id means the row was synced from an iPhone or another Mac.
         let sql = """
-        SELECT \(column), o.ZSTARTDATE, o.ZENDDATE FROM ZOBJECT o
-        LEFT JOIN ZSOURCE s ON o.ZSOURCE = s.Z_PK
-        LEFT JOIN ZSTRUCTUREDMETADATA m ON o.ZSTRUCTUREDMETADATA = m.Z_PK
-        WHERE o.ZSTREAMNAME = '\(stream)' AND s.ZDEVICEID IS NULL
-          AND \(column) IS NOT NULL AND o.ZENDDATE > o.ZSTARTDATE AND o.ZSTARTDATE > ?
-        """
+            SELECT \(column), o.ZSTARTDATE, o.ZENDDATE FROM ZOBJECT o
+            LEFT JOIN ZSOURCE s ON o.ZSOURCE = s.Z_PK
+            LEFT JOIN ZSTRUCTUREDMETADATA m ON o.ZSTRUCTUREDMETADATA = m.Z_PK
+            WHERE o.ZSTREAMNAME = '\(stream)' AND s.ZDEVICEID IS NULL
+              AND \(column) IS NOT NULL AND o.ZENDDATE > o.ZSTARTDATE AND o.ZSTARTDATE > ?
+            """
         var rows: OpaquePointer?
         defer { sqlite3_finalize(rows) }
         guard sqlite3_prepare_v2(db, sql, -1, &rows, nil) == SQLITE_OK else { return nil }
@@ -84,10 +87,11 @@ enum ScreenTimeImport {
         var spans: [ActivitySegment] = []
         while sqlite3_step(rows) == SQLITE_ROW {
             guard let id = sqlite3_column_text(rows, 0) else { continue }
-            spans.append(ActivitySegment(
-                key: String(cString: id),
-                start: Date(timeIntervalSinceReferenceDate: sqlite3_column_double(rows, 1)),
-                end: Date(timeIntervalSinceReferenceDate: sqlite3_column_double(rows, 2))))
+            spans.append(
+                ActivitySegment(
+                    key: String(cString: id),
+                    start: Date(timeIntervalSinceReferenceDate: sqlite3_column_double(rows, 1)),
+                    end: Date(timeIntervalSinceReferenceDate: sqlite3_column_double(rows, 2))))
         }
         return spans
     }

@@ -34,7 +34,8 @@ final class WelcomeWindowController: NSObject, WKScriptMessageHandler, NSWindowD
     /// Hands the page what is allowed now. `answered` names the row whose question
     /// just ended, whatever the answer, so the page can stop showing it as waiting.
     func push(answered: String? = nil) {
-        let row = answered.flatMap { try? JSONSerialization.data(withJSONObject: [$0]) }
+        let row =
+            answered.flatMap { try? JSONSerialization.data(withJSONObject: [$0]) }
             .map { String(decoding: $0, as: UTF8.self) } ?? "[]"
         webView?.evaluateJavaScript("window.__tpWelcome && window.__tpWelcome(\(stateJSON()), \(row)[0])")
     }
@@ -87,8 +88,10 @@ extension AppDelegate {
     var welcomeState: [String: Any] {
         let browsers = BrowserTarget.all.filter { installed($0.bundleID) }.map { target -> [String: Any] in
             let allowed = siteReader.allowed(target.bundleID)
-            return ["id": target.bundleID, "app": target.bundleID, "name": target.appName,
-                    "state": allowed == true ? "on" : allowed == false ? "denied" : "off"]
+            return [
+                "id": target.bundleID, "app": target.bundleID, "name": target.appName,
+                "state": allowed == true ? "on" : allowed == false ? "denied" : "off",
+            ]
         }
         let planners = Self.planners.compactMap { planner -> [String: Any]? in
             var row: [String: Any] = ["id": planner.id, "name": planner.name, "app": planner.app]
@@ -105,8 +108,10 @@ extension AppDelegate {
             return row
         }
         // Someone who has been through it once is back for the permissions, not the hello.
-        return ["browsers": browsers, "planners": planners,
-                "returning": UserDefaults.standard.bool(forKey: Self.welcomedKey)]
+        return [
+            "browsers": browsers, "planners": planners,
+            "returning": UserDefaults.standard.bool(forKey: Self.welcomedKey),
+        ]
     }
 
     var welcomeStateJSON: String {
@@ -136,7 +141,8 @@ extension AppDelegate {
             }
             // The Mac can only ask about a browser that is running.
             guard NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty,
-                  let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+                let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+            else {
                 ask()
                 return
             }
@@ -165,7 +171,9 @@ extension AppDelegate {
             }
         case "task":
             let name = (body["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if !name.isEmpty { savePlannerTasks(localPlannerTasks + [Self.firstTask(name, minutes: body["minutes"] as? Int ?? 25, now: Date())]) }
+            if !name.isEmpty {
+                savePlannerTasks(localPlannerTasks + [Self.firstTask(name, minutes: body["minutes"] as? Int ?? 25, now: Date())])
+            }
             finishWelcome()
         case "done":
             finishWelcome()
@@ -178,10 +186,12 @@ extension AppDelegate {
     static func firstTask(_ name: String, minutes: Int, now: Date, calendar: Calendar = .current) -> [String: Any] {
         let clock = calendar.dateComponents([.hour, .minute, .weekday], from: now)
         let start = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
-        return ["id": "first-\(Int(now.timeIntervalSince1970))", "name": String(name.prefix(80)), "start": start,
-                "duration": min(720, max(5, min(minutes, 1440 - start))), "color": 0,
-                "date": ActivityTracker.dayKey(now, calendar: calendar), "weekday": (clock.weekday ?? 1) - 1,
-                "repeat": "none", "lane": "major", "scheduled": true, "done": false, "source": "local"]
+        return [
+            "id": "first-\(Int(now.timeIntervalSince1970))", "name": String(name.prefix(80)), "start": start,
+            "duration": min(720, max(5, min(minutes, 1440 - start))), "color": 0,
+            "date": ActivityTracker.dayKey(now, calendar: calendar), "weekday": (clock.weekday ?? 1) - 1,
+            "repeat": "none", "lane": "major", "scheduled": true, "done": false, "source": "local",
+        ]
     }
 
     private func finishWelcome() {

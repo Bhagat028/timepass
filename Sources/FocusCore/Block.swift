@@ -10,12 +10,14 @@ public struct Block: Codable, Equatable, Identifiable {
     /// Bundle identifiers. Always a deny-list — see `appVerdict`.
     public var blockedApps: [String]
 
-    public init(id: UUID = UUID(),
-                name: String,
-                durationMinutes: Int,
-                mode: BlockMode,
-                sites: [SitePattern],
-                blockedApps: [String] = []) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        durationMinutes: Int,
+        mode: BlockMode,
+        sites: [SitePattern],
+        blockedApps: [String] = []
+    ) {
         self.id = id
         self.name = name
         self.durationMinutes = durationMinutes

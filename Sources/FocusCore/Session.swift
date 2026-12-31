@@ -34,9 +34,11 @@ public struct Session: Codable, Equatable {
     /// first sample after launch crediting the entire gap.
     public internal(set) var lastSampleAt: Date?
 
-    public init(blockID: UUID, blockName: String, startedAt: Date, endsAt: Date,
-                origin: SessionOrigin = .manual, activeSeconds: TimeInterval = 0,
-                lastSampleAt: Date? = nil) {
+    public init(
+        blockID: UUID, blockName: String, startedAt: Date, endsAt: Date,
+        origin: SessionOrigin = .manual, activeSeconds: TimeInterval = 0,
+        lastSampleAt: Date? = nil
+    ) {
         self.blockID = blockID
         self.blockName = blockName
         self.startedAt = startedAt
@@ -76,8 +78,10 @@ public struct SessionRecord: Codable, Equatable {
     /// What the tree is grown from. See `Session.activeSeconds`.
     public let activeSeconds: TimeInterval
 
-    public init(blockName: String, startedAt: Date, endedAt: Date, outcome: SessionOutcome,
-                origin: SessionOrigin = .manual, activeSeconds: TimeInterval = 0) {
+    public init(
+        blockName: String, startedAt: Date, endedAt: Date, outcome: SessionOutcome,
+        origin: SessionOrigin = .manual, activeSeconds: TimeInterval = 0
+    ) {
         self.blockName = blockName
         self.startedAt = startedAt
         self.endedAt = endedAt
@@ -104,7 +108,8 @@ public struct SessionRecord: Codable, Equatable {
         endedAt = try container.decode(Date.self, forKey: .endedAt)
         outcome = try container.decode(SessionOutcome.self, forKey: .outcome)
         origin = try container.decodeIfPresent(SessionOrigin.self, forKey: .origin) ?? .manual
-        activeSeconds = try container.decodeIfPresent(TimeInterval.self, forKey: .activeSeconds)
+        activeSeconds =
+            try container.decodeIfPresent(TimeInterval.self, forKey: .activeSeconds)
             ?? endedAt.timeIntervalSince(startedAt)
     }
 }
@@ -144,9 +149,10 @@ public struct SessionEngine {
     /// The manual path: ends `durationMinutes` from now.
     @discardableResult
     public mutating func start(_ block: Block, now: Date) throws -> Session {
-        try start(block, now: now,
-                  endsAt: now.addingTimeInterval(TimeInterval(block.durationMinutes) * 60),
-                  origin: .manual)
+        try start(
+            block, now: now,
+            endsAt: now.addingTimeInterval(TimeInterval(block.durationMinutes) * 60),
+            origin: .manual)
     }
 
     /// The scheduled path, where the end is a clock boundary rather than a length.
@@ -155,12 +161,15 @@ public struct SessionEngine {
     /// boundary into whole minutes is wrong by up to fifty-nine seconds, and wrong
     /// in a way nothing would ever surface.
     @discardableResult
-    public mutating func start(_ block: Block, now: Date, endsAt: Date,
-                               origin: SessionOrigin) throws -> Session {
+    public mutating func start(
+        _ block: Block, now: Date, endsAt: Date,
+        origin: SessionOrigin
+    ) throws -> Session {
         guard case .idle = state else { throw SessionError.alreadyRunning }
-        let session = Session(blockID: block.id, blockName: block.name,
-                              startedAt: now, endsAt: endsAt, origin: origin,
-                              activeSeconds: 0, lastSampleAt: now)
+        let session = Session(
+            blockID: block.id, blockName: block.name,
+            startedAt: now, endsAt: endsAt, origin: origin,
+            activeSeconds: 0, lastSampleAt: now)
         state = .running(session)
         self.block = block
         return session
@@ -240,7 +249,8 @@ public struct SessionEngine {
     }
 
     private func record(_ s: Session, endedAt: Date, outcome: SessionOutcome) -> SessionRecord {
-        SessionRecord(blockName: s.blockName, startedAt: s.startedAt, endedAt: endedAt,
-                      outcome: outcome, origin: s.origin, activeSeconds: s.activeSeconds)
+        SessionRecord(
+            blockName: s.blockName, startedAt: s.startedAt, endedAt: endedAt,
+            outcome: outcome, origin: s.origin, activeSeconds: s.activeSeconds)
     }
 }

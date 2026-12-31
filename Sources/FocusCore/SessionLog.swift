@@ -90,7 +90,8 @@ public struct SessionLog {
     }
 
     private func ensureDirectory() {
-        try? FileManager.default.createDirectory(at: directory,
-                                                 withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true)
     }
 }

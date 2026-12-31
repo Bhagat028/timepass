@@ -17,21 +17,27 @@ public struct PlannedTask: Codable, Equatable {
     /// The tasks that fall on `date`, in order, from the planner's own records.
     /// A weekly task recurs from its first day on and is ticked off day by day —
     /// the same rule as `matches` in index.html.
-    public static func planned(_ tasks: [[String: Any]], on date: Date,
-                               calendar: Calendar = .current) -> [PlannedTask] {
+    public static func planned(
+        _ tasks: [[String: Any]], on date: Date,
+        calendar: Calendar = .current
+    ) -> [PlannedTask] {
         let key = ActivityTracker.dayKey(date, calendar: calendar)
         // Sunday is 1 here and 0 in the page.
         let weekday = calendar.component(.weekday, from: date) - 1
         return tasks.compactMap { task -> PlannedTask? in
             guard let first = task["date"] as? String, let start = task["start"] as? Int,
-                  let length = task["duration"] as? Int, length > 0,
-                  task["scheduled"] as? Bool != false else { return nil }
+                let length = task["duration"] as? Int, length > 0,
+                task["scheduled"] as? Bool != false
+            else { return nil }
             let weekly = task["repeat"] as? String == "weekly"
             guard weekly ? task["weekday"] as? Int == weekday && first <= key : first == key else { return nil }
-            let done = weekly ? (task["completions"] as? [String] ?? []).contains(key)
+            let done =
+                weekly
+                ? (task["completions"] as? [String] ?? []).contains(key)
                 : task["done"] as? Bool ?? false
-            return PlannedTask(start: start, end: start + length, name: task["name"] as? String ?? "Task", done: done,
-                               color: task["color"] as? String)
+            return PlannedTask(
+                start: start, end: start + length, name: task["name"] as? String ?? "Task", done: done,
+                color: task["color"] as? String)
         }
         .sorted { $0.start < $1.start }
     }
@@ -102,8 +108,10 @@ public struct PlanStore {
 
 /// Screen time written out for a language model to read.
 public enum TimeReport {
-    public static func day(_ day: ActivityDay, kinds: ActivityKinds, plan: [PlannedTask],
-                           now: Date, calendar: Calendar = .current) -> String {
+    public static func day(
+        _ day: ActivityDay, kinds: ActivityKinds, plan: [PlannedTask],
+        now: Date, calendar: Calendar = .current
+    ) -> String {
         let isToday = day.day == ActivityTracker.dayKey(now, calendar: calendar)
         var lines = ["# \(day.day)\(isToday ? " (today, up to \(clock(now, calendar)))" : "")"]
         guard day.total >= 60 else {
@@ -116,11 +124,14 @@ public enum TimeReport {
         return lines.joined(separator: "\n")
     }
 
-    public static func lastHour(_ today: ActivityDay, kinds: ActivityKinds, now: Date,
-                                calendar: Calendar = .current) -> String {
+    public static func lastHour(
+        _ today: ActivityDay, kinds: ActivityKinds, now: Date,
+        calendar: Calendar = .current
+    ) -> String {
         let hour = today.slice(from: now.addingTimeInterval(-3600), to: now)
         guard hour.total >= 60 else { return "# Last hour\nNo time recorded." }
-        return (["# Last hour, up to \(clock(now, calendar))"] + summary(hour, kinds: kinds)
+        return
+            (["# Last hour, up to \(clock(now, calendar))"] + summary(hour, kinds: kinds)
             + timeline(hour, kinds: kinds, calendar: calendar)).joined(separator: "\n")
     }
 
@@ -135,8 +146,9 @@ public enum TimeReport {
         lines.append("\nTogether:")
         lines += summary(all, kinds: kinds)
         if let worst = all.worstHour(kinds: kinds, calendar: calendar), worst.seconds >= 600 {
-            lines.append("Most distraction between \(DayReading.clock(worst.hour)) and \(DayReading.clock(worst.hour + 1)): "
-                + DayReading.text(worst.seconds))
+            lines.append(
+                "Most distraction between \(DayReading.clock(worst.hour)) and \(DayReading.clock(worst.hour + 1)): "
+                    + DayReading.text(worst.seconds))
         }
         return lines.joined(separator: "\n")
     }
@@ -159,30 +171,36 @@ public enum TimeReport {
             + (beside.isEmpty ? [] : ["\nVideo on another screen during the time above, not extra time:"] + beside)
     }
 
-    private static func planLines(_ day: ActivityDay, kinds: ActivityKinds, plan: [PlannedTask],
-                                  now: Date, calendar: Calendar) -> [String] {
+    private static func planLines(
+        _ day: ActivityDay, kinds: ActivityKinds, plan: [PlannedTask],
+        now: Date, calendar: Calendar
+    ) -> [String] {
         guard !plan.isEmpty else { return ["\nPlan: none known"] }
         let parts = day.day.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3, let midnight = calendar.date(
-            from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return [] }
-        return ["\nPlan, and what happened during each task:"] + plan.map { task in
-            let from = midnight.addingTimeInterval(Double(task.start) * 60)
-            let to = midnight.addingTimeInterval(Double(task.end) * 60)
-            let did = ActivityKind.allCases.compactMap { kind -> String? in
-                let seconds = day.seconds(kind, kinds: kinds, from: from, to: to)
-                return seconds >= 60 ? "\(DayReading.text(seconds)) \(word(kind))" : nil
+        guard parts.count == 3,
+            let midnight = calendar.date(
+                from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return [] }
+        return ["\nPlan, and what happened during each task:"]
+            + plan.map { task in
+                let from = midnight.addingTimeInterval(Double(task.start) * 60)
+                let to = midnight.addingTimeInterval(Double(task.end) * 60)
+                let did = ActivityKind.allCases.compactMap { kind -> String? in
+                    let seconds = day.seconds(kind, kinds: kinds, from: from, to: to)
+                    return seconds >= 60 ? "\(DayReading.text(seconds)) \(word(kind))" : nil
+                }
+                let result = from > now ? "not started yet" : did.isEmpty ? "nothing recorded at the Mac" : did.joined(separator: ", ")
+                return "- \(clock(from, calendar))–\(clock(to, calendar)) \(label(task.name))\(task.done ? " [done]" : ""): \(result)"
             }
-            let result = from > now ? "not started yet" : did.isEmpty ? "nothing recorded at the Mac" : did.joined(separator: ", ")
-            return "- \(clock(from, calendar))–\(clock(to, calendar)) \(label(task.name))\(task.done ? " [done]" : ""): \(result)"
-        }
     }
 
     private static func timeline(_ day: ActivityDay, kinds: ActivityKinds, calendar: Calendar) -> [String] {
         let rows = day.log(shortest: 60)
         guard !rows.isEmpty else { return [] }
-        return ["\nIn order:"] + rows.suffix(80).map {
-            "- \(clock($0.start, calendar))–\(clock($0.end, calendar)) \(label(day.apps[$0.key]?.name ?? $0.key)) (\(word(kinds.kind(of: $0.key))))"
-        }
+        return ["\nIn order:"]
+            + rows.suffix(80).map {
+                "- \(clock($0.start, calendar))–\(clock($0.end, calendar)) \(label(day.apps[$0.key]?.name ?? $0.key)) (\(word(kinds.kind(of: $0.key))))"
+            }
     }
 
     static func word(_ kind: ActivityKind) -> String {

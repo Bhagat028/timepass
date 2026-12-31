@@ -3,8 +3,10 @@ import Foundation
 extension ActivityDay {
     /// Days rebuilt from another app's usage records. Overlaps are cut so that
     /// no minute is counted twice, and a span crossing midnight is split.
-    public static func imported(_ spans: [ActivitySegment], name: (String) -> String,
-                                calendar: Calendar = .current) -> [ActivityDay] {
+    public static func imported(
+        _ spans: [ActivitySegment], name: (String) -> String,
+        calendar: Calendar = .current
+    ) -> [ActivityDay] {
         var days: [String: ActivityDay] = [:]
         var reached = Date.distantPast
         for span in spans.sorted(by: { $0.start < $1.start }) {
@@ -14,8 +16,7 @@ extension ActivityDay {
                 let end = min(span.end, midnight)
                 let day = ActivityTracker.dayKey(start, calendar: calendar)
                 var made = days[day] ?? ActivityDay(day: day)
-                made.apps[span.key, default: AppUse(name: name(span.key), seconds: 0)].seconds
-                    += end.timeIntervalSince(start)
+                made.apps[span.key, default: AppUse(name: name(span.key), seconds: 0)].seconds += end.timeIntervalSince(start)
                 made.segments.append(ActivitySegment(key: span.key, start: start, end: end))
                 days[day] = made
                 start = end
@@ -31,8 +32,10 @@ extension ActivityDay {
     /// Website records laid over app records. Where both cover the same minutes
     /// the website wins: "Safari" for an hour and "youtube.com" for twenty of
     /// those minutes is one hour, not eighty minutes.
-    public static func overlay(sites: [ActivitySegment], on apps: [ActivitySegment],
-                               browsers: Set<String>) -> [ActivitySegment] {
+    public static func overlay(
+        sites: [ActivitySegment], on apps: [ActivitySegment],
+        browsers: Set<String>
+    ) -> [ActivitySegment] {
         var clean: [ActivitySegment] = []
         // A page ends when the next one starts, whatever its record says: Screen
         // Time sometimes never closes one, and a single 55-hour visit would
@@ -62,7 +65,9 @@ extension ActivityDay {
     /// recorded itself, then its own record.
     public func preceded(by earlier: ActivityDay) -> ActivityDay {
         // What the user kept out of the record must not come back this way.
-        guard let first = [segments.first?.start, unsaved.first?.start].compactMap({ $0 }).min(), let last = segments.last?.end else { return self }
+        guard let first = [segments.first?.start, unsaved.first?.start].compactMap({ $0 }).min(), let last = segments.last?.end else {
+            return self
+        }
         var before = earlier.slice(from: .distantPast, to: first)
         let own = slice(from: first, to: last)
         before.segments += own.segments

@@ -55,12 +55,13 @@ public struct StillHere: Equatable {
 
     /// Apps that keep the screen on because someone looks or listens. Others do it for
     /// their own work, as an AI app does with nobody in the room, and prove nothing.
-    static let watched: Set<String> = Set(BrowserTarget.all.map(\.bundleID) + [
-        "net.whatsapp.WhatsApp", "com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams",
-        "com.tinyspeck.slackmacgap", "com.hnc.Discord", "ru.keepcoder.Telegram", "org.telegram.desktop",
-        "org.whispersystems.signal-desktop", "com.cisco.webexmeetingsapp", "org.mozilla.firefox",
-        "com.apple.TV", "com.apple.QuickTimePlayerX", "org.videolan.vlc", "com.colliderli.iina",
-    ])
+    static let watched: Set<String> = Set(
+        BrowserTarget.all.map(\.bundleID) + [
+            "net.whatsapp.WhatsApp", "com.apple.FaceTime", "us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams",
+            "com.tinyspeck.slackmacgap", "com.hnc.Discord", "ru.keepcoder.Telegram", "org.telegram.desktop",
+            "org.whispersystems.signal-desktop", "com.cisco.webexmeetingsapp", "org.mozilla.firefox",
+            "com.apple.TV", "com.apple.QuickTimePlayerX", "org.videolan.vlc", "com.colliderli.iina",
+        ])
 
     /// What an app's hold on the screen is worth.
     public static func hold(by bundleID: String, keepsScreenOn: Bool, fillsScreen: Bool) -> ScreenHold {
@@ -102,11 +103,12 @@ public struct BrowserPage: Equatable {
 
     /// Sites people sit and watch. A browser says that a video plays, not where, so
     /// with several windows only a page of one of these is taken to be the one.
-    static let videoSites: Set<String> = Set([
-        "youtube.com", "m.youtube.com", "netflix.com", "primevideo.com", "hotstar.com", "jiohotstar.com",
-        "twitch.tv", "vimeo.com", "disneyplus.com", "hulu.com", "max.com", "hbomax.com", "sonyliv.com",
-        "zee5.com", "crunchyroll.com", "dailymotion.com", "tv.apple.com",
-    ].map { "site:" + $0 })
+    static let videoSites: Set<String> = Set(
+        [
+            "youtube.com", "m.youtube.com", "netflix.com", "primevideo.com", "hotstar.com", "jiohotstar.com",
+            "twitch.tv", "vimeo.com", "disneyplus.com", "hulu.com", "max.com", "hbomax.com", "sonyliv.com",
+            "zee5.com", "crunchyroll.com", "dailymotion.com", "tv.apple.com",
+        ].map { "site:" + $0 })
 
     /// Reads the answer to `windowsScript`: an address line and a title line per
     /// window, front window first. Both are empty for a private window.
@@ -122,8 +124,10 @@ public struct BrowserPage: Equatable {
     /// player is on screen, as the tab it came from is often a hidden one. `tabs`
     /// holds every tab when the only window names no site: a browser can answer with
     /// its start page while a video fills the screen.
-    public static func video(in windows: [BrowserPage?], floating: [BrowserPage?]? = nil,
-                             tabs: [BrowserPage?] = []) -> (page: BrowserPage, window: Int?)? {
+    public static func video(
+        in windows: [BrowserPage?], floating: [BrowserPage?]? = nil,
+        tabs: [BrowserPage?] = []
+    ) -> (page: BrowserPage, window: Int?)? {
         for (index, page) in windows.enumerated() {
             if let page, videoSites.contains(page.site) { return (page, index) }
         }
@@ -160,27 +164,27 @@ extension BrowserTarget {
         let open = isSafari ? "true" : "mode of window i is not \"incognito\""
         let page = everyTab ? "tab j" : isSafari ? "current tab" : "active tab", title = isSafari ? "name" : "title"
         return """
-        tell application "\(appName)"
-            set found to ""
-            repeat with i from 1 to count of windows
-                set tabCount to 1
-                try
-                    \(everyTab ? "set tabCount to count of tabs of window i" : "")
-                end try
-                repeat with j from 1 to tabCount
-                    set pageURL to ""
-                    set pageTitle to ""
+            tell application "\(appName)"
+                set found to ""
+                repeat with i from 1 to count of windows
+                    set tabCount to 1
                     try
-                        if \(open) then
-                            set pageURL to (URL of \(page) of window i) as text
-                            set pageTitle to (\(title) of \(page) of window i) as text
-                        end if
+                        \(everyTab ? "set tabCount to count of tabs of window i" : "")
                     end try
-                    set found to found & pageURL & linefeed & pageTitle & linefeed
+                    repeat with j from 1 to tabCount
+                        set pageURL to ""
+                        set pageTitle to ""
+                        try
+                            if \(open) then
+                                set pageURL to (URL of \(page) of window i) as text
+                                set pageTitle to (\(title) of \(page) of window i) as text
+                            end if
+                        end try
+                        set found to found & pageURL & linefeed & pageTitle & linefeed
+                    end repeat
                 end repeat
-            end repeat
-            return found
-        end tell
-        """
+                return found
+            end tell
+            """
     }
 }

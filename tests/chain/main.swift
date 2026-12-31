@@ -52,11 +52,13 @@ func page(_ file: String, start: String) -> WKWebView {
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .nonPersistent()
     config.setURLSchemeHandler(AppIcons(), forURLScheme: AppIcons.scheme)
-    config.userContentController.addUserScript(WKUserScript(source: """
-    window.PAGE_ERRORS = [];
-    window.addEventListener('error', e => e.message && PAGE_ERRORS.push(e.message));
-    \(start)
-    """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    config.userContentController.addUserScript(
+        WKUserScript(
+            source: """
+                window.PAGE_ERRORS = [];
+                window.addEventListener('error', e => e.message && PAGE_ERRORS.push(e.message));
+                \(start)
+                """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 900), configuration: config)
     view.loadFileURL(repo.appendingPathComponent(file), allowingReadAccessTo: repo)
     wait(15) { !view.isLoading && view.estimatedProgress >= 1 }
@@ -94,8 +96,10 @@ func use(_ key: String, _ name: String, _ from: Double, _ to: Double, videoBesid
     let end = min(Date(), midnight.addingTimeInterval((Double(base) + to) * 60))
     let start = at, video = BrowserPage(site: tube, title: "A film - YouTube")
     func look() {
-        app.record(.init(now: at, idle: handsOff ? at.timeIntervalSince(start) : 0, key: key, name: name,
-                         video: videoBeside ? (video, "com.google.Chrome", false) : nil))
+        app.record(
+            .init(
+                now: at, idle: handsOff ? at.timeIntervalSince(start) : 0, key: key, name: name,
+                video: videoBeside ? (video, "com.google.Chrome", false) : nil))
     }
     // A look after a gap only says that the user is back.
     look()
@@ -122,10 +126,12 @@ func screenTime() -> [String: Any] {
 
 /// Each plant on a land: the task it belongs to and which picture it is.
 func plants(_ view: WKWebView, land: String) -> [String: String] {
-    ask(view, """
-    Object.fromEntries([...document.querySelectorAll('#\(land) .garden-tree')].map(tree =>
-      [tree.title.split(', ')[0], tree.style.backgroundPosition + (tree.dataset.state === 'dead' ? ' dead' : '')]))
-    """) as? [String: String] ?? [:]
+    ask(
+        view,
+        """
+        Object.fromEntries([...document.querySelectorAll('#\(land) .garden-tree')].map(tree =>
+          [tree.title.split(', ')[0], tree.style.backgroundPosition + (tree.dataset.state === 'dead' ? ' dead' : '')]))
+        """) as? [String: String] ?? [:]
 }
 /// The animals on a land, the newest one last.
 func animals(_ view: WKWebView, land: String) -> [String] {
@@ -152,32 +158,37 @@ func agree(_ step: String) {
     // Start, end and place in minutes, and the name of the page where one is known.
     let times = log.compactMap { row in row.prefix(2).compactMap { ($0 as? NSNumber)?.doubleValue } }.filter { $0.count == 2 }
     equal(times.count, log.count, "every visit has a start and an end")
-    let logged = times.reduce(0.0) { $0 + ($1[1] - $1[0]) * 60 }, total = Double((day["totals"] as? [String: Int] ?? [:]).values.reduce(0, +))
+    let logged = times.reduce(0.0) { $0 + ($1[1] - $1[0]) * 60 },
+        total = Double((day["totals"] as? [String: Int] ?? [:]).values.reduce(0, +))
     check(abs(total - expectedSeconds) <= 5, "the day holds what was used (\(Int(total)) of \(Int(expectedSeconds)) s)")
     check(abs(logged - total) <= Double(log.count) * 12 + 5, "the story of the day is as long as the day")
 
     let lost = text(timeMap, "aLost"), told = text(timeMap, "nLost")
     // "You lost 1h 37m." there is "1h 37m lost" here.
-    check(lost.isEmpty ? told.first?.isNumber != true : told.hasPrefix(lost.dropFirst("You lost ".count).dropLast() + " lost"),
-          "Today and Topics lost the same: \(told)")
+    check(
+        lost.isEmpty ? told.first?.isNumber != true : told.hasPrefix(lost.dropFirst("You lost ".count).dropLast() + " lost"),
+        "Today and Topics lost the same: \(told)")
 
     // What the day says, read off the page as a person would: in short, then every visit.
-    let sums = ask(timeMap, """
-        (() => {
-          const seconds = text => (/(\\d+)h/.exec(text)?.[1] || 0) * 3600 + (/(\\d+)m/.exec(text)?.[1] || 0) * 60 + +(/(\\d+)s/.exec(text)?.[1] || 0);
-          const add = nodes => [...nodes].reduce((all, node) => all + seconds(node.lastChild.textContent), 0);
-          const rows = [...document.querySelectorAll('#nDay .d-row:not(.left, .ahead)')];
-          const short = [rows.length, add(rows.map(row => row.querySelector('.d-long'))) / 60,
-            (document.getElementById('nMost').textContent.match(/(\\d+h ?)?(\\d+m)?(?= on the| hands| not)/g) || []).reduce((all, text) => all + seconds(text), 0) / 60];
-          document.getElementById('vAll').click();
-          for (let closed; closed = document.querySelector('#nVisits .v-hour[aria-expanded="false"]');) closed.click();
-          [...document.querySelectorAll('#nVisits .v-more')].find(node => node.textContent.startsWith('Show all'))?.click();
-          const list = ['.v-row:has(.v-dots) .v-long', '.v-hour i', '.place .v-long'].map(each => add(document.querySelectorAll('#nVisits ' + each)));
-          [...document.querySelectorAll('#nVisits .v-more')].find(node => node.textContent === 'Show fewer')?.click();
-          document.getElementById('vShort').click();
-          return [...short, ...list];
-        })()
-        """) as? [Int] ?? []
+    let sums =
+        ask(
+            timeMap,
+            """
+            (() => {
+              const seconds = text => (/(\\d+)h/.exec(text)?.[1] || 0) * 3600 + (/(\\d+)m/.exec(text)?.[1] || 0) * 60 + +(/(\\d+)s/.exec(text)?.[1] || 0);
+              const add = nodes => [...nodes].reduce((all, node) => all + seconds(node.lastChild.textContent), 0);
+              const rows = [...document.querySelectorAll('#nDay .d-row:not(.left, .ahead)')];
+              const short = [rows.length, add(rows.map(row => row.querySelector('.d-long'))) / 60,
+                (document.getElementById('nMost').textContent.match(/(\\d+h ?)?(\\d+m)?(?= on the| hands| not)/g) || []).reduce((all, text) => all + seconds(text), 0) / 60];
+              document.getElementById('vAll').click();
+              for (let closed; closed = document.querySelector('#nVisits .v-hour[aria-expanded="false"]');) closed.click();
+              [...document.querySelectorAll('#nVisits .v-more')].find(node => node.textContent.startsWith('Show all'))?.click();
+              const list = ['.v-row:has(.v-dots) .v-long', '.v-hour i', '.place .v-long'].map(each => add(document.querySelectorAll('#nVisits ' + each)));
+              [...document.querySelectorAll('#nVisits .v-more')].find(node => node.textContent === 'Show fewer')?.click();
+              document.getElementById('vShort').click();
+              return [...short, ...list];
+            })()
+            """) as? [Int] ?? []
     check(sums.count == 6, "the day can be read")
     if sums.count == 6, sums[0] > 0 {
         equal(sums[1], sums[2], "the rows add up to the day (\(sums[1]) min)")
@@ -209,15 +220,27 @@ func pastVisit(_ key: String, _ from: Double, _ to: Double) -> ActivitySegment {
 }
 let old = [pastVisit(code, 600, 690), pastVisit(code, 700, 720), pastVisit(tube, 800, 860)]
 var oldDay = ActivityDay(day: yesterdayKey, segments: old)
-for each in old { oldDay.apps[each.key, default: AppUse(name: each.key == code ? "Antigravity" : "youtube.com", seconds: 0)].seconds += each.end.timeIntervalSince(each.start) }
+for each in old {
+    oldDay.apps[each.key, default: AppUse(name: each.key == code ? "Antigravity" : "youtube.com", seconds: 0)].seconds += each.end
+        .timeIntervalSince(each.start)
+}
 app.activityStore.save(oldDay)
-app.planStore.save([PlannedTask(start: 600, end: 690, name: "Old tree", done: false), PlannedTask(start: 700, end: 720, name: "Old flower", done: false),
-                    PlannedTask(start: 800, end: 860, name: "Old loss", done: false)], day: yesterdayKey)
+app.planStore.save(
+    [
+        PlannedTask(start: 600, end: 690, name: "Old tree", done: false),
+        PlannedTask(start: 700, end: 720, name: "Old flower", done: false),
+        PlannedTask(start: 800, end: 860, name: "Old loss", done: false),
+    ], day: yesterdayKey)
 // What the sorting has named so far.
 defaults.set([effects: "Design", code: "Coding", "site:youtube.com": "Video & films", claude: "AI tools"], forKey: "activityTopics")
 
-app.webView = page("index.html", start: "window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440}; window.TIMEPASS_PANEL = 250; document.documentElement.classList.add('embed', 'framed');")
-timeMap = page("time-map.html", start: "window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440, sessions: []}; window.TIMEPASS_SCREENTIME = null;")
+app.webView = page(
+    "index.html",
+    start:
+        "window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440}; window.TIMEPASS_PANEL = 250; document.documentElement.classList.add('embed', 'framed');"
+)
+timeMap = page(
+    "time-map.html", start: "window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440, sessions: []}; window.TIMEPASS_SCREENTIME = null;")
 check(ask(app.webView, "typeof window.__tpSetActivity") as? String == "function", "the panel loads")
 check(ask(timeMap, "typeof window.__tpSetScreenTime") as? String == "function", "the time map loads")
 
@@ -299,20 +322,23 @@ check(mood == "asking" || mood == "lost", "the widget asks or says it is lost, t
 check(text(app.webView, "gardenStatus").contains("Antigravity"), "and names the app")
 equal(text(app.webView, "gardenDoing"), "Map study", "a warning leaves the current task visible")
 equal(text(app.webView, "gardenNext"), "Walk", "a warning leaves the next task visible")
-let miniAdd = ask(app.webView, """
-(() => {
-  const add = document.getElementById('gardenAdd'), form = document.getElementById('addTask');
-  document.getElementById('resizeLeft').ondblclick();
-  const visible = add.offsetWidth > 0;
-  add.click();
-  const expanded = !form.hidden && document.documentElement.dataset.stage !== 'mini';
-  form.querySelector('[data-add="cancel"]').click();
-  const restored = form.hidden && document.documentElement.dataset.stage === 'mini';
-  document.getElementById('resizeGrip').ondblclick();
-  __tpSetPanel(250);
-  return visible && expanded && restored;
-})()
-""") as? Bool
+let miniAdd =
+    ask(
+        app.webView,
+        """
+        (() => {
+          const add = document.getElementById('gardenAdd'), form = document.getElementById('addTask');
+          document.getElementById('resizeLeft').ondblclick();
+          const visible = add.offsetWidth > 0;
+          add.click();
+          const expanded = !form.hidden && document.documentElement.dataset.stage !== 'mini';
+          form.querySelector('[data-add="cancel"]').click();
+          const restored = form.hidden && document.documentElement.dataset.stage === 'mini';
+          document.getElementById('resizeGrip').ondblclick();
+          __tpSetPanel(250);
+          return visible && expanded && restored;
+        })()
+        """) as? Bool
 check(miniAdd == true, "+ works during a warning at mini size and Cancel restores the size")
 wait(1.2) { beeps > 0 }
 check(beeps > 0, "and beeps (\(beeps))")
@@ -345,10 +371,12 @@ check(abs(Double(distraction() - 1200) - (now + 10) * 60) <= 61, "the time since
 // MARK: - The user corrects the sorting
 
 func topicOnPage(_ name: String) -> String {
-    ask(timeMap, """
-    [...document.querySelectorAll('#aTopics .a-topic')].filter(row => [...row.querySelectorAll('.a-chip b')].some(app => app.textContent === '\(name)'))
-      .map(row => row.querySelector('.a-name').textContent).join()
-    """) as? String ?? ""
+    ask(
+        timeMap,
+        """
+        [...document.querySelectorAll('#aTopics .a-topic')].filter(row => [...row.querySelectorAll('.a-chip b')].some(app => app.textContent === '\(name)'))
+          .map(row => row.querySelector('.a-name').textContent).join()
+        """) as? String ?? ""
 }
 _ = ask(timeMap, "window.__tpShowTab('apps'), true")
 equal(topicOnPage("Adobe After Effects 2026"), "Design", "the topic the sorting gave")
@@ -368,10 +396,13 @@ equal(text(timeMap, "fOpensLeft"), "3 of 5 plants alive", "and no longer counted
 // Names stay whole on the narrow widget.
 setPlan([task(long, -10, 60)])
 agree("A long name on the narrow widget")
-let cut = ask(app.webView, """
-[...document.querySelectorAll('.day-overview :is(strong, p, button)')].filter(e => e.offsetParent && !e.closest('.garden-land')
-  && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)).map(e => e.textContent)
-""") as? [String]
+let cut =
+    ask(
+        app.webView,
+        """
+        [...document.querySelectorAll('.day-overview :is(strong, p, button)')].filter(e => e.offsetParent && !e.closest('.garden-land')
+          && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)).map(e => e.textContent)
+        """) as? [String]
 equal(cut, [], "nothing is cut off")
 // MARK: - The Week page
 
@@ -379,15 +410,22 @@ equal(cut, [], "nothing is cut off")
 for back in 1...14 {
     let date = calendar.date(byAdding: .day, value: -back, to: midnight)!, name = ActivityTracker.dayKey(date)
     func at(_ minute: Double) -> Date { date.addingTimeInterval(minute * 60) }
-    let visits = [ActivitySegment(key: code, start: at(540), end: at(720)), ActivitySegment(key: code, start: at(840), end: at(900)),
-                  ActivitySegment(key: tube, start: at(900), end: at(960)), ActivitySegment(key: code, start: at(960), end: at(1020))]
+    let visits = [
+        ActivitySegment(key: code, start: at(540), end: at(720)), ActivitySegment(key: code, start: at(840), end: at(900)),
+        ActivitySegment(key: tube, start: at(900), end: at(960)), ActivitySegment(key: code, start: at(960), end: at(1020)),
+    ]
     var day = ActivityDay(day: name, segments: visits)
-    for each in visits { day.apps[each.key, default: AppUse(name: each.key == code ? "Antigravity" : "youtube.com", seconds: 0)].seconds += each.end.timeIntervalSince(each.start) }
+    for each in visits {
+        day.apps[each.key, default: AppUse(name: each.key == code ? "Antigravity" : "youtube.com", seconds: 0)].seconds += each.end
+            .timeIntervalSince(each.start)
+    }
     app.activityStore.save(day)
 }
 print("\nThe Week page")
 _ = ask(timeMap, "window.__tpSetHabits(\(app.habitsJSON)), window.__tpShowTab('rules'), true")
-check(text(timeMap, "wStats").contains("worked") && text(timeMap, "wStats").contains("drift"), "last week in four numbers: \(text(timeMap, "wStats"))")
+check(
+    text(timeMap, "wStats").contains("worked") && text(timeMap, "wStats").contains("drift"),
+    "last week in four numbers: \(text(timeMap, "wStats"))")
 check(text(timeMap, "wTips").contains("Deep work, 9 to 10:30 AM"), "it names the best hours: \(text(timeMap, "wTips"))")
 check(text(timeMap, "wLong").contains("Antigravity") && text(timeMap, "wPlaces").contains("YouTube"), "with the real apps")
 /// The plan the panel saves, or nothing if it had no reason to.
@@ -397,12 +435,14 @@ _ = ask(app.webView, "window.webkit = { messageHandlers: { taskStore: { postMess
 /// Clicks the first button that begins with this text and hands the app the tasks the page
 /// asked for. Gives back the site rules it wanted, which are not saved: they would block.
 @discardableResult func click(_ button: String) -> [SiteRule] {
-    _ = ask(timeMap, """
-    window.SENT = null; window.RULES = [];
-    window.webkit = { messageHandlers: { screenTime: { postMessage: message => { SENT = message; } },
-                                         siteRules: { postMessage: message => { RULES = message.rules; } } } };
-    [...document.querySelectorAll('#wTips button')].find(node => node.textContent.startsWith('\(button)'))?.click(); true
-    """)
+    _ = ask(
+        timeMap,
+        """
+        window.SENT = null; window.RULES = [];
+        window.webkit = { messageHandlers: { screenTime: { postMessage: message => { SENT = message; } },
+                                             siteRules: { postMessage: message => { RULES = message.rules; } } } };
+        [...document.querySelectorAll('#wTips button')].find(node => node.textContent.startsWith('\(button)'))?.click(); true
+        """)
     guard let sent = ask(timeMap, "SENT") as? [String: Any] else { check(false, "\(button) asks the app for something"); return [] }
     app.handleScreenTime(sent)
     wait(0.2)
@@ -414,8 +454,12 @@ _ = ask(app.webView, "window.webkit = { messageHandlers: { taskStore: { postMess
 let before = [long]
 let rule = click("Add for").first { $0.name == "Deep work" }
 let after = ids(saved())
-check(Array(after.prefix(before.count)) == before && after.count > before.count, "a suggestion is in the panel's plan, and nothing else changed")
-check(rule?.sites == ["youtube.com"] && rule?.mode == .deny && rule?.window.startMin == 540, "YouTube is blocked with it: \(String(describing: rule))")
+check(
+    Array(after.prefix(before.count)) == before && after.count > before.count,
+    "a suggestion is in the panel's plan, and nothing else changed")
+check(
+    rule?.sites == ["youtube.com"] && rule?.mode == .deny && rule?.window.startMin == 540,
+    "YouTube is blocked with it: \(String(describing: rule))")
 equal(rule?.onlyOn, ids(saved()).last.map { String($0.dropFirst(5).prefix(10)) }, "on that date alone")
 check(text(timeMap, "wTips").contains("Added"), "and the Week page says so: \(text(timeMap, "wTips"))")
 check(!app.plannedAhead(from: Date(), days: 8).values.joined().filter { $0.name != long }.isEmpty, "the app plans with it")
@@ -429,7 +473,8 @@ equal(ids(saved()), before, "a task the page did not add stays")
 
 print("\nA page by its name")
 func visitsText() -> String {
-    ask(timeMap, "__tpShowTab('today'), document.getElementById('vAll').click(), document.getElementById('nVisits').textContent") as? String ?? ""
+    ask(timeMap, "__tpShowTab('today'), document.getElementById('vAll').click(), document.getElementById('nVisits').textContent") as? String
+        ?? ""
 }
 func seconds(_ key: String) -> Double { app.activity.today.apps[key]?.seconds ?? 0 }
 func visit(_ key: String, _ name: String, _ title: String?) {
@@ -450,12 +495,14 @@ check(!app.habitsJSON.contains("Desk setup tour"), "nor is the Week page")
 let file = home + "/Library/Application Support/TimepassPanel/activity/\(dayKey).json"
 func savedDay() -> String { (try? String(contentsOfFile: file, encoding: .utf8)) ?? "" }
 check(savedDay().contains("Desk setup tour"), "it is in the day's file")
-_ = ask(timeMap, """
-window.SENT = null;
-window.webkit = { messageHandlers: { screenTime: { postMessage: message => { SENT = message; } } } };
-[...document.querySelectorAll('#nVisits .v-row')].find(row => row.textContent.includes('Desk setup tour')).querySelector('.v-dots').click();
-[...document.querySelectorAll('.v-menu button')].find(node => node.textContent === 'Delete this visit').click(); true
-""")
+_ = ask(
+    timeMap,
+    """
+    window.SENT = null;
+    window.webkit = { messageHandlers: { screenTime: { postMessage: message => { SENT = message; } } } };
+    [...document.querySelectorAll('#nVisits .v-row')].find(row => row.textContent.includes('Desk setup tour')).querySelector('.v-dots').click();
+    [...document.querySelectorAll('.v-menu button')].find(node => node.textContent === 'Delete this visit').click(); true
+    """)
 if let sent = ask(timeMap, "SENT") as? [String: Any] { app.handleScreenTime(sent) } else { check(false, "the page asks to delete it") }
 push()
 check(!visitsText().contains("Desk setup tour"), "deleted, it is gone from the list")
@@ -489,33 +536,40 @@ final class Service: @unchecked Sendable {
             }
             answer = ["jsonrpc": "2.0", "id": asked["id"] ?? 0, "result": ["structuredContent": ["tasks": made]]]
         }
-        return (try JSONSerialization.data(withJSONObject: answer),
-                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        return (
+            try JSONSerialization.data(withJSONObject: answer),
+            HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        )
     }
 }
 let service = Service()
 var structuredKey: String? = "k"
-app.structuredAccount = StructuredAccount(keep: .init(
-    key: { structuredKey }, setKey: { structuredKey = $0 },
-    client: { ["id": "c", "token": "https://sign.example/token"] }, setClient: { _ in }
-), fetch: service.fetch) { _ in check(false, "no sign-in page opens") }
+app.structuredAccount = StructuredAccount(
+    keep: .init(
+        key: { structuredKey }, setKey: { structuredKey = $0 },
+        client: { ["id": "c", "token": "https://sign.example/token"] }, setClient: { _ in }
+    ), fetch: service.fetch
+) { _ in check(false, "no sign-in page opens") }
 setPlan([])
-let form = ask(app.webView, """
-(() => {
-  window.PLAN = null; window.ASKED = null;
-  window.webkit = { messageHandlers: { taskStore: { postMessage: message => { PLAN = message.tasks; } },
-                                       structuredTask: { postMessage: message => { ASKED = message; } } } };
-  const add = document.getElementById('gardenAdd');
-  if (!add.offsetWidth) return false;
-  add.click();
-  const field = name => document.querySelector(`[data-add="${name}"]`);
-  const open = !document.getElementById('addTask').hidden && field('send').disabled;
-  field('name').value = 'Cut the intro';
-  field('name').dispatchEvent(new Event('input'));
-  field('send').click();
-  return open && document.getElementById('addTask').hidden;
-})()
-""") as? Bool
+let form =
+    ask(
+        app.webView,
+        """
+        (() => {
+          window.PLAN = null; window.ASKED = null;
+          window.webkit = { messageHandlers: { taskStore: { postMessage: message => { PLAN = message.tasks; } },
+                                               structuredTask: { postMessage: message => { ASKED = message; } } } };
+          const add = document.getElementById('gardenAdd');
+          if (!add.offsetWidth) return false;
+          add.click();
+          const field = name => document.querySelector(`[data-add="${name}"]`);
+          const open = !document.getElementById('addTask').hidden && field('send').disabled;
+          field('name').value = 'Cut the intro';
+          field('name').dispatchEvent(new Event('input'));
+          field('send').click();
+          return open && document.getElementById('addTask').hidden;
+        })()
+        """) as? Bool
 check(form == true, "+ opens the form, and it closes when the task is sent")
 let asked = ask(app.webView, "ASKED") as? [String: Any], taskID = asked?["id"] as? String ?? ""
 app.savePlannerTasks(ask(app.webView, "PLAN") ?? [])
@@ -545,7 +599,9 @@ service.online = false
 setPlan([task("One", 0, 30), task("Two", 40, 30)])
 send("One")
 send("Two")
-check(app.unsentTaskJSON.contains("\"Two\"") && app.unsentTaskJSON.contains("failed"), "after a restart the panel still tells of an unsent task")
+check(
+    app.unsentTaskJSON.contains("\"Two\"") && app.unsentTaskJSON.contains("failed"),
+    "after a restart the panel still tells of an unsent task")
 setPlan([task("One", 0, 30)])
 check(app.unsentTaskJSON.contains("\"One\""), "with one of two deleted, it tells of the other")
 send("Two")
@@ -559,149 +615,179 @@ equal(app.unsentTaskJSON, "null", "Keep here ends it for good")
 setPlan([])
 // Exercise the widget's three live plant messages with a short countdown.
 // The two warning colours must override the white final-ten-minute cue.
-let stages = ask(app.webView, """
-(() => {
-  const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
-  __tpSetTasks([{id: "plant", name: "Map study", start: minute - 22, duration: 30}]);
-  return [0, 1, 2, 0].map(warning => {
-    __tpSetActivity({warning, distractedFor: warning * 120, distractedBy: "Example"});
-    const bubble = document.getElementById('gardenNow');
-    const ring = getComputedStyle(document.getElementById('dayOverview')).getPropertyValue('--left').trim();
-    return [bubble.offsetWidth ? bubble.textContent : 'hidden', ring].join(' ');
-  });
-})()
-""") as? [String]
-equal(stages, ["I am growing #ffffff", "Come back to me #ffc800",
-               "Go back, or I will wither #ff4b4b", "I am growing #ffffff"],
-      "plant messages and ring colours change and recover together")
+let stages =
+    ask(
+        app.webView,
+        """
+        (() => {
+          const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+          __tpSetTasks([{id: "plant", name: "Map study", start: minute - 22, duration: 30}]);
+          return [0, 1, 2, 0].map(warning => {
+            __tpSetActivity({warning, distractedFor: warning * 120, distractedBy: "Example"});
+            const bubble = document.getElementById('gardenNow');
+            const ring = getComputedStyle(document.getElementById('dayOverview')).getPropertyValue('--left').trim();
+            return [bubble.offsetWidth ? bubble.textContent : 'hidden', ring].join(' ');
+          });
+        })()
+        """) as? [String]
+equal(
+    stages,
+    [
+        "I am growing #ffffff", "Come back to me #ffc800",
+        "Go back, or I will wither #ff4b4b", "I am growing #ffffff",
+    ],
+    "plant messages and ring colours change and recover together")
 
 print("\nResizing the floating panel")
 let screenArea = NSRect(x: 0, y: 0, width: 1416, height: 922)
 let smallFrame = NSRect(x: 1258, y: 400, width: 158, height: 436)
-let largerFrame = AppDelegate.fittedFrame(smallFrame, size: NSSize(width: 388, height: 680),
-                                          visible: screenArea, fromLeft: true)
+let largerFrame = AppDelegate.fittedFrame(
+    smallFrame, size: NSSize(width: 388, height: 680),
+    visible: screenArea, fromLeft: true)
 equal(largerFrame, NSRect(x: 1028, y: 156, width: 388, height: 680), "expanding left keeps the top right fixed")
-equal(AppDelegate.fittedFrame(smallFrame, size: NSSize(width: 1456, height: 1600), visible: screenArea,
-                              fromLeft: false), screenArea, "a zoomed panel stays on the visible screen")
-equal(AppDelegate.draggedSize(largerFrame, scale: 2), NSSize(width: 227, height: 332),
-      "zoom cannot drag below the normal width")
-equal(AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 2000, height: 2000), scale: 1),
-      NSSize(width: 540, height: 640), "edge drags stop at the Garden maximum")
-equal(AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 10, height: 10), scale: 1),
-      NSSize(width: 227, height: 150), "edge drags stop at the Garden minimum")
-equal(AppDelegate.panelMaximum(visible: screenArea.size, scale: 2), NSSize(width: 540, height: 453),
-      "zoomed limits account for the menu bar, Dock and panel padding")
-equal(AppDelegate.panelMaximum(visible: NSSize(width: 760, height: 675), scale: 1.5),
-      NSSize(width: 498, height: 442), "fractional zoom rounds down inside the display")
-equal(AppDelegate.draggedSize(largerFrame.insetBy(dx: 0, dy: 30), scale: 1), NSSize(width: 380, height: 612),
-      "a vertical edge drag changes only height")
-let drags = ask(app.webView, """
-(() => {
-  __tpSetPanel(380, false, 500);
-  const saved = [], frames = [], handlers = window.webkit.messageHandlers;
-  handlers.panelScale = {postMessage: m => saved.push([m.size, m.height])};
-  handlers.panelSize = {postMessage: m => frames.push(m)};
-  const right = document.getElementById('resizeGrip'), left = document.getElementById('resizeLeft');
-  function drag(grip, x, y) {
-    grip.setPointerCapture = () => {};
-    const e = {pointerId: 7, button: 0, screenX: 0, screenY: 0, preventDefault() {}};
-    grip.onpointerdown(e);
-    // Move and release before the queued animation frame has run.
-    grip.onpointermove({...e, screenX: x / 2, screenY: y / 2});
-    grip.onpointerup({...e, type: 'pointerup', screenX: x, screenY: y});
-  }
-  drag(right, -70, 0);
-  drag(right, 0, -80);
-  drag(left, -120, 0);
-  window.TIMEPASS_ZOOM = 2;
-  drag(right, 120, 0);
-  window.TIMEPASS_ZOOM = 1;
-  right.ondblclick();
-  left.ondblclick();
-  drag(right, -900, 0);
-  drag(left, -900, 0);
-  drag(right, -160, -39);
-  drag(left, 900, -900);
-  left.ondblclick();
-  right.ondblclick();
-  drag(right, 900, 900);
-  if (frames.length !== saved.length || frames.some((m, i) => !m.committed || m.w !== saved[i][0] + 8 || m.h !== saved[i][1] + 8)
-      || !frames[2].fromLeft || frames[0].fromLeft) return [];
-  return saved;
-})()
-""") as? [[Int]]
-equal(drags, [[310,500], [310,420], [430,420], [490,420], [150,150], [490,420], [227,420], [540,420], [380,381], [227,150], [150,150], [227,150], [540,640]],
-      "corner drags support zoom and preserve both dimensions even near a square")
-let squares = ask(app.webView, """
-(() => {
-  const el = id => document.getElementById(id), panel = document.querySelector('.panel');
-  for (const width of [227, 230, 260, 320, 380, 540]) {
-    __tpSetPanel(width);
-    el('gardenMenuButton').click();
-    el('makeSquare').click();
-    __tpRepaint();
-    if (panel.offsetHeight !== width || panel.offsetWidth !== width) return 'size ' + width;
-    for (const id of ['gardenAdd', 'resizeGrip', 'resizeLeft', 'gardenMenuButton']) {
-      const rect = el(id).getBoundingClientRect();
-      if (document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== el(id))
-        return 'covered ' + id + ' ' + width;
-    }
-  }
-  const limits = {minWidth:227, minHeight:150, maxWidth:540, maxHeight:640, mini:150};
-  __tpSetLimits({...limits,maxHeight:453}, 2);
-  if (panel.offsetWidth !== 453 || panel.offsetHeight !== 453) return 'zoom lost square';
-  __tpSetLimits(limits,1);
-  if (panel.offsetWidth !== 540 || panel.offsetHeight !== 540) return 'zoom reset lost size';
-  __tpSetPanel(351, true, 351);
-  el('resizeLeft').ondblclick();
-  el('gardenAdd').click();
-  if (panel.offsetWidth < 250 || panel.offsetHeight <= 150) return 'add did not expand';
-  el('addTask').querySelector('[data-add="cancel"]').click();
-  if (panel.offsetWidth !== 150 || panel.offsetHeight !== 150) return 'cancel changed square';
-  el('resizeGrip').ondblclick();
-  if (panel.offsetWidth !== 351 || panel.offsetHeight !== 351) return 'mini did not restore square';
-  __tpSetPanel(351, false, 300);
-  __tpSetPanel(351, true, null);
-  if (panel.offsetHeight !== 351) return 'returning to start changed height';
-  el('gardenMenuButton').click();
-  el('fitHeight').click();
-  return panel.offsetHeight > 150 ? 'ok' : 'fit content';
-})()
-""") as? String
+equal(
+    AppDelegate.fittedFrame(
+        smallFrame, size: NSSize(width: 1456, height: 1600), visible: screenArea,
+        fromLeft: false), screenArea, "a zoomed panel stays on the visible screen")
+equal(
+    AppDelegate.draggedSize(largerFrame, scale: 2), NSSize(width: 227, height: 332),
+    "zoom cannot drag below the normal width")
+equal(
+    AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 2000, height: 2000), scale: 1),
+    NSSize(width: 540, height: 640), "edge drags stop at the Garden maximum")
+equal(
+    AppDelegate.draggedSize(NSRect(x: 0, y: 0, width: 10, height: 10), scale: 1),
+    NSSize(width: 227, height: 150), "edge drags stop at the Garden minimum")
+equal(
+    AppDelegate.panelMaximum(visible: screenArea.size, scale: 2), NSSize(width: 540, height: 453),
+    "zoomed limits account for the menu bar, Dock and panel padding")
+equal(
+    AppDelegate.panelMaximum(visible: NSSize(width: 760, height: 675), scale: 1.5),
+    NSSize(width: 498, height: 442), "fractional zoom rounds down inside the display")
+equal(
+    AppDelegate.draggedSize(largerFrame.insetBy(dx: 0, dy: 30), scale: 1), NSSize(width: 380, height: 612),
+    "a vertical edge drag changes only height")
+let drags =
+    ask(
+        app.webView,
+        """
+        (() => {
+          __tpSetPanel(380, false, 500);
+          const saved = [], frames = [], handlers = window.webkit.messageHandlers;
+          handlers.panelScale = {postMessage: m => saved.push([m.size, m.height])};
+          handlers.panelSize = {postMessage: m => frames.push(m)};
+          const right = document.getElementById('resizeGrip'), left = document.getElementById('resizeLeft');
+          function drag(grip, x, y) {
+            grip.setPointerCapture = () => {};
+            const e = {pointerId: 7, button: 0, screenX: 0, screenY: 0, preventDefault() {}};
+            grip.onpointerdown(e);
+            // Move and release before the queued animation frame has run.
+            grip.onpointermove({...e, screenX: x / 2, screenY: y / 2});
+            grip.onpointerup({...e, type: 'pointerup', screenX: x, screenY: y});
+          }
+          drag(right, -70, 0);
+          drag(right, 0, -80);
+          drag(left, -120, 0);
+          window.TIMEPASS_ZOOM = 2;
+          drag(right, 120, 0);
+          window.TIMEPASS_ZOOM = 1;
+          right.ondblclick();
+          left.ondblclick();
+          drag(right, -900, 0);
+          drag(left, -900, 0);
+          drag(right, -160, -39);
+          drag(left, 900, -900);
+          left.ondblclick();
+          right.ondblclick();
+          drag(right, 900, 900);
+          if (frames.length !== saved.length || frames.some((m, i) => !m.committed || m.w !== saved[i][0] + 8 || m.h !== saved[i][1] + 8)
+              || !frames[2].fromLeft || frames[0].fromLeft) return [];
+          return saved;
+        })()
+        """) as? [[Int]]
+equal(
+    drags,
+    [
+        [310, 500], [310, 420], [430, 420], [490, 420], [150, 150], [490, 420], [227, 420], [540, 420], [380, 381], [227, 150], [150, 150],
+        [227, 150], [540, 640],
+    ],
+    "corner drags support zoom and preserve both dimensions even near a square")
+let squares =
+    ask(
+        app.webView,
+        """
+        (() => {
+          const el = id => document.getElementById(id), panel = document.querySelector('.panel');
+          for (const width of [227, 230, 260, 320, 380, 540]) {
+            __tpSetPanel(width);
+            el('gardenMenuButton').click();
+            el('makeSquare').click();
+            __tpRepaint();
+            if (panel.offsetHeight !== width || panel.offsetWidth !== width) return 'size ' + width;
+            for (const id of ['gardenAdd', 'resizeGrip', 'resizeLeft', 'gardenMenuButton']) {
+              const rect = el(id).getBoundingClientRect();
+              if (document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) !== el(id))
+                return 'covered ' + id + ' ' + width;
+            }
+          }
+          const limits = {minWidth:227, minHeight:150, maxWidth:540, maxHeight:640, mini:150};
+          __tpSetLimits({...limits,maxHeight:453}, 2);
+          if (panel.offsetWidth !== 453 || panel.offsetHeight !== 453) return 'zoom lost square';
+          __tpSetLimits(limits,1);
+          if (panel.offsetWidth !== 540 || panel.offsetHeight !== 540) return 'zoom reset lost size';
+          __tpSetPanel(351, true, 351);
+          el('resizeLeft').ondblclick();
+          el('gardenAdd').click();
+          if (panel.offsetWidth < 250 || panel.offsetHeight <= 150) return 'add did not expand';
+          el('addTask').querySelector('[data-add="cancel"]').click();
+          if (panel.offsetWidth !== 150 || panel.offsetHeight !== 150) return 'cancel changed square';
+          el('resizeGrip').ondblclick();
+          if (panel.offsetWidth !== 351 || panel.offsetHeight !== 351) return 'mini did not restore square';
+          __tpSetPanel(351, false, 300);
+          __tpSetPanel(351, true, null);
+          if (panel.offsetHeight !== 351) return 'returning to start changed height';
+          el('gardenMenuButton').click();
+          el('fitHeight').click();
+          return panel.offsetHeight > 150 ? 'ok' : 'fit content';
+        })()
+        """) as? String
 equal(squares, "ok", "square survives updates, keeps grips and + usable, and can return to auto height")
-let clipped = ask(app.webView, """
-(() => {
-  const errors = [], el = id => document.getElementById(id);
-  const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
-  __tpSetTasks([{id: "plant", name: "Reading a book", start: minute - 22, duration: 30},
-                {id: "later", name: "Write down what I did today and plan tomorrow", start: minute + 15, duration: 10}]);
-  __tpSetActivity({warning: 2, distractedFor: 240, distractedBy: "Example"});
-  for (const width of [227, 229, 230, 250, 299, 300, 359, 360, 380, 540]) {
-    __tpSetPanel(width);
-    const panel = document.querySelector('.panel').getBoundingClientRect();
-    const content = el('dayOverview'), scroller = content.parentElement;
-    scroller.scrollTop = 0;
-    if (panel.bottom > innerHeight) errors.push(width + ' off screen');
-    for (const id of ['shortDate','clockTime','gardenDoing','gardenTimer','gardenNext','gardenNow',
-                      'gardenFace','gardenAdd','gardenHours','resizeLeft','resizeGrip']) {
-      const node = el(id), box = node.getBoundingClientRect();
-      if (!box.width || box.left < panel.left - 1 || box.right > panel.right + 1 ||
-          box.bottom > (content.contains(node) ? content.getBoundingClientRect().bottom : panel.bottom) + 1 ||
-          node.scrollWidth > node.clientWidth + 1)
-        errors.push(width + ' ' + id);
-      if (id.startsWith('resize') && document.elementFromPoint(box.x + 16, box.y + 15) !== node)
-        errors.push(width + ' blocked grip ' + id);
-    }
-    if (el('gardenTimer').getBoundingClientRect().bottom > el('gardenNow').getBoundingClientRect().top)
-      errors.push(width + ' timer overlaps bubble');
-    scroller.scrollTop = scroller.scrollHeight;
-    if (el('gardenHours').getBoundingClientRect().bottom > el('resizeGrip').getBoundingClientRect().top + 1)
-      errors.push(width + ' day strip unreachable');
-    scroller.scrollTop = 0;
-  }
-  return errors;
-})()
-""") as? [String]
+let clipped =
+    ask(
+        app.webView,
+        """
+        (() => {
+          const errors = [], el = id => document.getElementById(id);
+          const now = new Date(), minute = now.getHours() * 60 + now.getMinutes();
+          __tpSetTasks([{id: "plant", name: "Reading a book", start: minute - 22, duration: 30},
+                        {id: "later", name: "Write down what I did today and plan tomorrow", start: minute + 15, duration: 10}]);
+          __tpSetActivity({warning: 2, distractedFor: 240, distractedBy: "Example"});
+          for (const width of [227, 229, 230, 250, 299, 300, 359, 360, 380, 540]) {
+            __tpSetPanel(width);
+            const panel = document.querySelector('.panel').getBoundingClientRect();
+            const content = el('dayOverview'), scroller = content.parentElement;
+            scroller.scrollTop = 0;
+            if (panel.bottom > innerHeight) errors.push(width + ' off screen');
+            for (const id of ['shortDate','clockTime','gardenDoing','gardenTimer','gardenNext','gardenNow',
+                              'gardenFace','gardenAdd','gardenHours','resizeLeft','resizeGrip']) {
+              const node = el(id), box = node.getBoundingClientRect();
+              if (!box.width || box.left < panel.left - 1 || box.right > panel.right + 1 ||
+                  box.bottom > (content.contains(node) ? content.getBoundingClientRect().bottom : panel.bottom) + 1 ||
+                  node.scrollWidth > node.clientWidth + 1)
+                errors.push(width + ' ' + id);
+              if (id.startsWith('resize') && document.elementFromPoint(box.x + 16, box.y + 15) !== node)
+                errors.push(width + ' blocked grip ' + id);
+            }
+            if (el('gardenTimer').getBoundingClientRect().bottom > el('gardenNow').getBoundingClientRect().top)
+              errors.push(width + ' timer overlaps bubble');
+            scroller.scrollTop = scroller.scrollHeight;
+            if (el('gardenHours').getBoundingClientRect().bottom > el('resizeGrip').getBoundingClientRect().top + 1)
+              errors.push(width + ' day strip unreachable');
+            scroller.scrollTop = 0;
+          }
+          return errors;
+        })()
+        """) as? [String]
 equal(clipped, [], "clock, countdown, next task, garden, + and grips fit at every size boundary")
 equal(ask(app.webView, "PAGE_ERRORS") as? [String], [], "no page errors")
 

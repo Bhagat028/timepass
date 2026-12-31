@@ -23,12 +23,15 @@ final class AppWatcher {
             object: nil, queue: .main
         ) { [weak self] note in
             guard let self,
-                  let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  let bundleID = app.bundleIdentifier,
-                  let block = self.block else { return }
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                let bundleID = app.bundleIdentifier,
+                let block = self.block
+            else { return }
 
-            if appVerdict(bundleID: bundleID, mode: block.mode,
-                          blockedBundleIDs: block.blockedApps) == .blocked {
+            if appVerdict(
+                bundleID: bundleID, mode: block.mode,
+                blockedBundleIDs: block.blockedApps) == .blocked
+            {
                 self.onViolation(bundleID)
             } else {
                 self.remember(app)
@@ -50,8 +53,9 @@ final class AppWatcher {
 
     private func isAllowed(_ app: NSRunningApplication) -> Bool {
         guard let block, let bundleID = app.bundleIdentifier else { return false }
-        return appVerdict(bundleID: bundleID, mode: block.mode,
-                          blockedBundleIDs: block.blockedApps) == .allowed
+        return appVerdict(
+            bundleID: bundleID, mode: block.mode,
+            blockedBundleIDs: block.blockedApps) == .allowed
     }
 
     func disarm() {

@@ -29,8 +29,10 @@ final class BrowserWatchers {
     private var deniedThisCycle: [BrowserTarget] = []
     private var reportedThisCycle = false
 
-    init(targets: [BrowserTarget] = BrowserTarget.all,
-         onPermissionDenied: @escaping ([BrowserTarget]) -> Void) {
+    init(
+        targets: [BrowserTarget] = BrowserTarget.all,
+        onPermissionDenied: @escaping ([BrowserTarget]) -> Void
+    ) {
         self.targets = targets
         self.onPermissionDenied = onPermissionDenied
         self.watchers = targets.map(BrowserWatcher.init)
@@ -87,8 +89,10 @@ final class BrowserWatchers {
                 URLQueryItem(name: "started", value: String(ms(session.startedAt))),
                 URLQueryItem(name: "active", value: String(Int(session.activeSeconds * 1000))),
                 URLQueryItem(name: "asof", value: String(ms(now))),
-                URLQueryItem(name: "total", value: String(
-                    Int(session.endsAt.timeIntervalSince(session.startedAt) * 1000))),
+                URLQueryItem(
+                    name: "total",
+                    value: String(
+                        Int(session.endsAt.timeIntervalSince(session.startedAt) * 1000))),
             ]
         }
         components?.queryItems = items

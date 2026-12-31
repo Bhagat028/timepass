@@ -56,7 +56,9 @@ func text(_ id: String) -> String { ask("document.getElementById('\(id)').textCo
 func onPage(_ source: String) -> [String] {
     (ask("HANDED.filter(task => task.source === '\(source)').map(task => task.name).sort()") as? [String]) ?? ["(no answer)"]
 }
-func buttons() -> [String] { (ask("[...document.querySelectorAll('#gardenAnswers button')].map(button => button.textContent)") as? [String]) ?? [] }
+func buttons() -> [String] {
+    (ask("[...document.querySelectorAll('#gardenAnswers button')].map(button => button.textContent)") as? [String]) ?? []
+}
 /// Lets what was asked for come back, and the page draw it.
 func settle() {
     wait(0.4)
@@ -89,15 +91,17 @@ func stamp(_ date: Date) -> String {
 }
 func json(_ value: Any) -> Data { try! JSONSerialization.data(withJSONObject: value) }
 func todo(_ id: String, _ name: String, _ start: Date?, minutes: Int? = nil) -> [String: Any] {
-    ["id": id, "content": name, "checked": false,
-     "due": start.map { ["date": stamp($0), "is_recurring": false, "lang": "en", "string": "today"] as [String: Any] } ?? NSNull(),
-     "duration": minutes.map { ["amount": $0, "unit": "minute"] as [String: Any] } ?? NSNull()]
+    [
+        "id": id, "content": name, "checked": false,
+        "due": start.map { ["date": stamp($0), "is_recurring": false, "lang": "en", "string": "today"] as [String: Any] } ?? NSNull(),
+        "duration": minutes.map { ["amount": $0, "unit": "minute"] as [String: Any] } ?? NSNull(),
+    ]
 }
 
 /// Todoist as its API answers, with every question it was asked kept.
 final class FakeTodoist {
     var status = 200
-    var open: [[[String: Any]]] = [[]]          // one list for each part of the answer
+    var open: [[[String: Any]]] = [[]]  // one list for each part of the answer
     var ticked = [[String: Any]]()
     var requests = [URLRequest]()
 
@@ -129,16 +133,18 @@ app.outsidePlans.todoistToken = { token }
 let config = WKWebViewConfiguration()
 config.websiteDataStore = .nonPersistent()
 config.setURLSchemeHandler(AppIcons(), forURLScheme: AppIcons.scheme)
-config.userContentController.addUserScript(WKUserScript(source: """
-window.PAGE_ERRORS = [];
-window.addEventListener('error', e => e.message && PAGE_ERRORS.push(e.message));
-window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440}; window.TIMEPASS_PANEL = 380;
-// Keeps what the app hands the page, on its way in.
-window.HANDED = [];
-let take = null;
-Object.defineProperty(window, '__tpSetTasks', {set: value => { take = value; }, get: () => take && (value => { window.HANDED = value; return take(value); })});
-document.documentElement.classList.add('embed', 'framed');
-""", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+config.userContentController.addUserScript(
+    WKUserScript(
+        source: """
+            window.PAGE_ERRORS = [];
+            window.addEventListener('error', e => e.message && PAGE_ERRORS.push(e.message));
+            window.TIMEPASS_PROPS = {dayStartMin: 0, dayEndMin: 1440}; window.TIMEPASS_PANEL = 380;
+            // Keeps what the app hands the page, on its way in.
+            window.HANDED = [];
+            let take = null;
+            Object.defineProperty(window, '__tpSetTasks', {set: value => { take = value; }, get: () => take && (value => { window.HANDED = value; return take(value); })});
+            document.documentElement.classList.add('embed', 'framed');
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 app.webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 800, height: 900), configuration: config)
 app.webView.loadFileURL(repo.appendingPathComponent("index.html"), allowingReadAccessTo: repo)
 wait(15) { !app.webView.isLoading && app.webView.estimatedProgress >= 1 }
@@ -155,7 +161,8 @@ check(mac.asked.isEmpty, "nor the Mac for a permission")
 
 print("\nThe calendar is turned on")
 mac.eventList = [
-    OutsidePlan.task(.calendar, id: "now", name: "Design review", start: startedAt, end: startedAt.addingTimeInterval(1800), color: "#FF9600")!,
+    OutsidePlan.task(
+        .calendar, id: "now", name: "Design review", start: startedAt, end: startedAt.addingTimeInterval(1800), color: "#FF9600")!,
     OutsidePlan.task(.calendar, id: "next", name: "Dentist", start: tomorrow, end: tomorrow.addingTimeInterval(3600))!,
 ]
 var isOn: Bool?
@@ -206,10 +213,14 @@ todoist.open = [
 ]
 app.outsidePlans.refresh()
 settle()
-equal(todoist.requests.first?.url?.absoluteString, "https://api.todoist.com/api/v1/tasks?limit=200", "the open tasks are asked for at Todoist's address")
+equal(
+    todoist.requests.first?.url?.absoluteString, "https://api.todoist.com/api/v1/tasks?limit=200",
+    "the open tasks are asked for at Todoist's address")
 equal(todoist.requests.first?.value(forHTTPHeaderField: "Authorization"), "Bearer \(token!)", "with the token, as a bearer")
 check(todoist.requests.contains { $0.url?.query?.contains("cursor=part1") == true }, "a long answer is read to its end")
-check(todoist.requests.contains { $0.url?.path == "/api/v1/tasks/completed/by_completion_date" }, "and what was ticked off today is asked for too")
+check(
+    todoist.requests.contains { $0.url?.path == "/api/v1/tasks/completed/by_completion_date" },
+    "and what was ticked off today is asked for too")
 equal(onPage("todoist"), ["Design review", "Write launch notes"], "tasks with a time come in; one with no date does not")
 equal(onPage("calendar"), [], "the event that Todoist also holds is there once")
 equal(app.plannedToday.filter { $0.name == "Design review" }.count, 1, "so it is one task in the plan, and one plant")

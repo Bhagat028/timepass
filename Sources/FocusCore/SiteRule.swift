@@ -37,8 +37,9 @@ public struct ClockPoint: Equatable {
     /// shifts by a day, so it lives here and nowhere else.
     public static func at(_ date: Date, calendar: Calendar = .current) -> ClockPoint {
         let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
-        return ClockPoint(minuteOfDay: (parts.hour ?? 0) * 60 + (parts.minute ?? 0),
-                          weekday: (parts.weekday ?? 1) - 1)
+        return ClockPoint(
+            minuteOfDay: (parts.hour ?? 0) * 60 + (parts.minute ?? 0),
+            weekday: (parts.weekday ?? 1) - 1)
     }
 }
 
@@ -70,9 +71,10 @@ public struct RuleWindow: Codable, Equatable {
     /// what someone hand-writing a rule meant.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(startMin: try container.decode(Int.self, forKey: .startMin),
-                  endMin: try container.decode(Int.self, forKey: .endMin),
-                  days: try container.decodeIfPresent([Int].self, forKey: .days) ?? Array(0...6))
+        self.init(
+            startMin: try container.decode(Int.self, forKey: .startMin),
+            endMin: try container.decode(Int.self, forKey: .endMin),
+            days: try container.decodeIfPresent([Int].self, forKey: .days) ?? Array(0...6))
     }
 
     /// 1...1440. A window that crosses midnight measures the wrapped span.
@@ -129,8 +131,9 @@ public struct RuleWindow: Codable, Equatable {
         let start = isActive(at: point)
         for offset in 1...(7 * 1440) {
             let total = point.minuteOfDay + offset
-            let candidate = ClockPoint(minuteOfDay: total % 1440,
-                                       weekday: point.weekday + (total / 1440))
+            let candidate = ClockPoint(
+                minuteOfDay: total % 1440,
+                weekday: point.weekday + (total / 1440))
             if isActive(at: candidate) != start { return offset }
         }
         return nil
@@ -167,11 +170,13 @@ public struct SiteRule: Codable, Equatable, Identifiable {
     /// the day: the part of a window past midnight is another date, and stays off.
     public var onlyOn: String?
 
-    public init(id: UUID = UUID(), name: String, enabled: Bool = true,
-                window: RuleWindow, activation: RuleActivation = .insideWindow,
-                mode: BlockMode, sites: [String],
-                blockedApps: [String] = [], tracksFocus: Bool? = nil,
-                onlyOn: String? = nil) {
+    public init(
+        id: UUID = UUID(), name: String, enabled: Bool = true,
+        window: RuleWindow, activation: RuleActivation = .insideWindow,
+        mode: BlockMode, sites: [String],
+        blockedApps: [String] = [], tracksFocus: Bool? = nil,
+        onlyOn: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.enabled = enabled
@@ -215,14 +220,16 @@ public struct SiteRule: Codable, Equatable, Identifiable {
         name = try container.decodeIfPresent(String.self, forKey: .name) ?? "Rule"
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         window = try container.decode(RuleWindow.self, forKey: .window)
-        activation = try container.decodeIfPresent(RuleActivation.self, forKey: .activation)
+        activation =
+            try container.decodeIfPresent(RuleActivation.self, forKey: .activation)
             ?? .insideWindow
         mode = try container.decode(BlockMode.self, forKey: .mode)
         sites = try container.decodeIfPresent([String].self, forKey: .sites) ?? []
         blockedApps = try container.decodeIfPresent([String].self, forKey: .blockedApps) ?? []
         // Omitted means "the obvious thing for this shape of rule": a window you
         // enter is work, a guardrail you live inside is not.
-        tracksFocus = try container.decodeIfPresent(Bool.self, forKey: .tracksFocus)
+        tracksFocus =
+            try container.decodeIfPresent(Bool.self, forKey: .tracksFocus)
             ?? (activation == .insideWindow)
         onlyOn = try container.decodeIfPresent(String.self, forKey: .onlyOn)
     }

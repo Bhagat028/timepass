@@ -38,7 +38,9 @@ func runVisitsTests() {
     r.look(at(57), youtube, "Lo-fi mix", "b")
     r.look(at(60), claude)
     r.look(at(75), claude)
-    equal(told(r.tracker.today), ["\(claude) 0-20", "Desk tour 20-41", "Lo-fi mix 41-60", "\(claude) 60-75"], "each page by name, from the moment it opened")
+    equal(
+        told(r.tracker.today), ["\(claude) 0-20", "Desk tour 20-41", "Lo-fi mix 41-60", "\(claude) 60-75"],
+        "each page by name, from the moment it opened")
     equal(r.tracker.today.apps[youtube]?.seconds, 40, "and the site has the time of its pages")
     equal(length(r.tracker.today), r.tracker.today.total, "the visits are as long as the day")
 

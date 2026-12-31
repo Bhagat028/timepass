@@ -37,8 +37,9 @@ public struct SiteRuleStore {
     public func status() -> SiteRuleStoreStatus { read().status }
 
     public func save(_ rules: [SiteRule]) throws {
-        try FileManager.default.createDirectory(at: directory,
-                                                withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(rules).write(to: fileURL, options: .atomic)
@@ -61,17 +62,19 @@ public struct SiteRuleStore {
     /// did not write would be alarming.
     public static var exampleRules: [SiteRule] {
         [
-            SiteRule(name: "Learning",
-                     window: RuleWindow(startMin: 6 * 60, endMin: 9 * 60, days: [1, 2, 3, 4, 5]),
-                     activation: .insideWindow,
-                     mode: .allow,
-                     sites: ["arxiv.org", "github.com"],
-                     blockedApps: ["com.apple.MobileSMS"]),
-            SiteRule(name: "Social",
-                     window: RuleWindow(startMin: 20 * 60, endMin: 21 * 60, days: Array(0...6)),
-                     activation: .outsideWindow,
-                     mode: .deny,
-                     sites: ["x.com", "instagram.com", "reddit.com"]),
+            SiteRule(
+                name: "Learning",
+                window: RuleWindow(startMin: 6 * 60, endMin: 9 * 60, days: [1, 2, 3, 4, 5]),
+                activation: .insideWindow,
+                mode: .allow,
+                sites: ["arxiv.org", "github.com"],
+                blockedApps: ["com.apple.MobileSMS"]),
+            SiteRule(
+                name: "Social",
+                window: RuleWindow(startMin: 20 * 60, endMin: 21 * 60, days: Array(0...6)),
+                activation: .outsideWindow,
+                mode: .deny,
+                sites: ["x.com", "instagram.com", "reddit.com"]),
         ]
     }
 }

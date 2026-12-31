@@ -17,8 +17,10 @@ public actor StructuredAccount {
         public var client: () -> [String: String]?
         public var setClient: ([String: String]?) -> Void
 
-        public init(key: @escaping () -> String?, setKey: @escaping (String?) -> Void,
-                    client: @escaping () -> [String: String]?, setClient: @escaping ([String: String]?) -> Void) {
+        public init(
+            key: @escaping () -> String?, setKey: @escaping (String?) -> Void,
+            client: @escaping () -> [String: String]?, setClient: @escaping ([String: String]?) -> Void
+        ) {
             self.key = key; self.setKey = setKey; self.client = client; self.setClient = setClient
         }
     }
@@ -40,8 +42,10 @@ public actor StructuredAccount {
     private var lastID = 0
     private var door: BrowserDoor?
 
-    public init(keep: Keep, fetch: @escaping Fetch = StructuredAccount.overTheNet,
-                patience: TimeInterval = 300, openBrowser: @escaping (URL) -> Void) {
+    public init(
+        keep: Keep, fetch: @escaping Fetch = StructuredAccount.overTheNet,
+        patience: TimeInterval = 300, openBrowser: @escaping (URL) -> Void
+    ) {
         self.keep = keep; self.fetch = fetch; self.patience = patience; self.openBrowser = openBrowser
     }
 
@@ -59,7 +63,7 @@ public actor StructuredAccount {
     /// try: the first may have arrived with only its answer lost.
     public func add(_ task: [String: Any], mayBeThere: Bool) async throws -> String {
         guard let arguments = SentTasks.arguments(for: task), let title = arguments["title"] as? String,
-              let day = arguments["day"] as? String, let start = arguments["start_time"] as? Double
+            let day = arguments["day"] as? String, let start = arguments["start_time"] as? Double
         else { throw Problem.refused("The task has no name or time") }
         if mayBeThere {
             let there = try await call("get_tasks_for_day", ["day": day, "timezone": TimeZone.current.identifier])
@@ -86,8 +90,12 @@ public actor StructuredAccount {
 
     private func callOnce(_ tool: String, _ arguments: [String: Any]) async throws -> Any? {
         if !greeted {
-            _ = try await ask("initialize", ["protocolVersion": Self.version, "capabilities": [String: Any](),
-                                             "clientInfo": ["name": "Timepass Panel", "version": "1.0"]])
+            _ = try await ask(
+                "initialize",
+                [
+                    "protocolVersion": Self.version, "capabilities": [String: Any](),
+                    "clientInfo": ["name": "Timepass Panel", "version": "1.0"],
+                ])
             _ = try await post(["jsonrpc": "2.0", "method": "notifications/initialized"])
             greeted = true
         }
@@ -149,24 +157,33 @@ public actor StructuredAccount {
         defer { door.close(); if self.door === door { self.door = nil } }
         let back = "http://localhost:\(try await door.open())/callback"
 
-        let known = try await json(places.register, body: try JSONSerialization.data(withJSONObject: [
-            "client_name": "Timepass Panel", "redirect_uris": [back], "token_endpoint_auth_method": "none",
-            "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
-        ] as [String: Any]), type: "application/json")
+        let known = try await json(
+            places.register,
+            body: try JSONSerialization.data(
+                withJSONObject: [
+                    "client_name": "Timepass Panel", "redirect_uris": [back], "token_endpoint_auth_method": "none",
+                    "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
+                ] as [String: Any]), type: "application/json")
         guard let client = known["client_id"] as? String else { throw Problem.refused("Structured did not accept Timepass") }
 
         let secret = Self.random(), state = Self.random()
         var page = URLComponents(url: places.authorize, resolvingAgainstBaseURL: false)!
-        page.queryItems = (page.queryItems ?? []) + [
-            "response_type": "code", "client_id": client, "redirect_uri": back, "scope": "email", "state": state,
-            "code_challenge": Self.base64url(Data(SHA256.hash(data: Data(secret.utf8)))), "code_challenge_method": "S256",
-            "resource": Self.service.absoluteString,
-        ].sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        page.queryItems =
+            (page.queryItems ?? [])
+            + [
+                "response_type": "code", "client_id": client, "redirect_uri": back, "scope": "email", "state": state,
+                "code_challenge": Self.base64url(Data(SHA256.hash(data: Data(secret.utf8)))), "code_challenge_method": "S256",
+                "resource": Self.service.absoluteString,
+            ].sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         openBrowser(page.url!)
 
         let answer = try await door.answer(state: state, within: patience)
-        let given = try await form(places.token, ["grant_type": "authorization_code", "code": answer, "redirect_uri": back,
-                                                  "client_id": client, "code_verifier": secret])
+        let given = try await form(
+            places.token,
+            [
+                "grant_type": "authorization_code", "code": answer, "redirect_uri": back,
+                "client_id": client, "code_verifier": secret,
+            ])
         keep.setClient(["id": client, "token": places.token.absoluteString])
         try take(given)
     }
@@ -185,7 +202,8 @@ public actor StructuredAccount {
     private func token() async throws -> String {
         if let pass, pass.until > Date() { return pass.token }
         guard let key = keep.key(), let client = keep.client(), let id = client["id"],
-              let place = client["token"].flatMap(URL.init), place.scheme == "https" else { throw Problem.signedOut }
+            let place = client["token"].flatMap(URL.init), place.scheme == "https"
+        else { throw Problem.signedOut }
         do {
             try take(try await form(place, ["grant_type": "refresh_token", "refresh_token": key, "client_id": id]))
         } catch Problem.refused(let why) {
@@ -209,11 +227,14 @@ public actor StructuredAccount {
     private func signInPlaces() async throws -> (authorize: URL, token: URL, register: URL) {
         let about = try await json(Self.about)
         guard let issuer = (about["authorization_servers"] as? [String])?.first.flatMap(URL.init),
-              issuer.scheme == "https", let host = issuer.host else { throw Problem.refused("No sign-in page found") }
+            issuer.scheme == "https", let host = issuer.host
+        else { throw Problem.refused("No sign-in page found") }
         let path = issuer.path == "/" ? "" : issuer.path
-        let guesses = ["https://\(host)/.well-known/oauth-authorization-server\(path)",
-                       "https://\(host)\(path)/.well-known/oauth-authorization-server",
-                       "https://\(host)\(path)/.well-known/openid-configuration"]
+        let guesses = [
+            "https://\(host)/.well-known/oauth-authorization-server\(path)",
+            "https://\(host)\(path)/.well-known/oauth-authorization-server",
+            "https://\(host)\(path)/.well-known/openid-configuration",
+        ]
         for guess in guesses {
             let found: [String: Any]
             do { found = try await json(URL(string: guess)!) } catch Problem.refused { continue }
@@ -221,7 +242,10 @@ public actor StructuredAccount {
                 (found[name] as? String).flatMap(URL.init).flatMap { $0.scheme == "https" ? $0 : nil }
             }
             if let authorize = place("authorization_endpoint"), let token = place("token_endpoint"),
-               let register = place("registration_endpoint") { return (authorize, token, register) }
+                let register = place("registration_endpoint")
+            {
+                return (authorize, token, register)
+            }
         }
         throw Problem.refused("No sign-in page found")
     }
@@ -347,10 +371,11 @@ final class BrowserDoor: @unchecked Sendable {
 
     private func reply(_ status: String, _ words: String, on connection: NWConnection) {
         let page = """
-        <!doctype html><meta charset="utf-8"><title>Timepass</title>\
-        <body style="margin:0;height:100vh;display:grid;place-items:center;background:#2f5c4c;color:#fff;font:600 20px -apple-system,sans-serif"><p>\(words)</p>
-        """
-        let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(page.utf8.count)\r\nConnection: close\r\n\r\n"
+            <!doctype html><meta charset="utf-8"><title>Timepass</title>\
+            <body style="margin:0;height:100vh;display:grid;place-items:center;background:#2f5c4c;color:#fff;font:600 20px -apple-system,sans-serif"><p>\(words)</p>
+            """
+        let head =
+            "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(page.utf8.count)\r\nConnection: close\r\n\r\n"
         connection.send(content: Data((head + page).utf8), completion: .contentProcessed { _ in connection.cancel() })
     }
 }

@@ -14,8 +14,11 @@ public struct TaskApps: Codable, Equatable {
 
     /// Places passed through on the way to anything: never held against a task. A
     /// browser is one too, as it only stands here when its site could not be read.
-    public static let neutral = Set(["com.apple.finder", "com.apple.systempreferences", "com.leomehlig.today",
-                                     "com.bhagat.timepasspanel"] + BrowserTarget.all.map(\.bundleID))
+    public static let neutral = Set(
+        [
+            "com.apple.finder", "com.apple.systempreferences", "com.leomehlig.today",
+            "com.bhagat.timepasspanel",
+        ] + BrowserTarget.all.map(\.bundleID))
 
     public init() {}
 
@@ -62,8 +65,10 @@ extension ActivityDay {
     /// One tree for each task that is over by `minute`. A task spent away from the
     /// Mac was not seen, so it has a tree only if it was ticked off. The panel asks
     /// the same of the same slots, in `plantings` in garden.js: change both.
-    public func trees(plan: [PlannedTask], taskApps: TaskApps, kinds: ActivityKinds, until minute: Int = 24 * 60,
-                      calendar: Calendar = .current) -> [TaskTree] {
+    public func trees(
+        plan: [PlannedTask], taskApps: TaskApps, kinds: ActivityKinds, until minute: Int = 24 * 60,
+        calendar: Calendar = .current
+    ) -> [TaskTree] {
         let slots = Array(self.slots(kinds: kinds, plan: plan, taskApps: taskApps, calendar: calendar))
         return plan.filter { task in
             if task.done { return true }
@@ -71,8 +76,9 @@ extension ActivityDay {
             return stride(from: task.start + Self.slotMinutes / 2, to: task.end, by: Self.slotMinutes)
                 .contains { slots.indices.contains($0 / Self.slotMinutes) && slots[$0 / Self.slotMinutes] != "." }
         }.map {
-            TaskTree(name: $0.name, minutes: $0.end - $0.start, color: $0.color ?? "",
-                     dead: Self.killsTree(slots, start: $0.start, end: $0.end))
+            TaskTree(
+                name: $0.name, minutes: $0.end - $0.start, color: $0.color ?? "",
+                dead: Self.killsTree(slots, start: $0.start, end: $0.end))
         }
     }
 }

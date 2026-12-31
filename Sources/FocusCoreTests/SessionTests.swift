@@ -4,8 +4,9 @@ import FocusCore
 func runSessionTests() {
     print("\n-- session --")
 
-    let block = Block(name: "Learning", durationMinutes: 45, mode: .deny,
-                      sites: [SitePattern(host: "youtube.com")])
+    let block = Block(
+        name: "Learning", durationMinutes: 45, mode: .deny,
+        sites: [SitePattern(host: "youtube.com")])
     let t0 = Date(timeIntervalSince1970: 1_770_000_000)
 
     // Starting
@@ -21,8 +22,7 @@ func runSessionTests() {
 
     // Double start
     var threw = false
-    do { _ = try engine.start(block, now: t0.addingTimeInterval(60)) }
-    catch { threw = (error as? SessionError) == .alreadyRunning }
+    do { _ = try engine.start(block, now: t0.addingTimeInterval(60)) } catch { threw = (error as? SessionError) == .alreadyRunning }
     check(threw, "starting while running throws alreadyRunning")
 
     // Remaining
@@ -69,8 +69,9 @@ func runSessionTests() {
     // 2026-03-08 01:30 America/New_York — 30 min before the spring-forward jump
     let dstEve = Date(timeIntervalSince1970: 1_772_951_400)
     let dstSession = try! e5.start(block, now: dstEve)
-    equal(dstSession.endsAt.timeIntervalSince(dstSession.startedAt), 45 * 60,
-          "45 minutes across a DST boundary is still 45 real minutes")
+    equal(
+        dstSession.endsAt.timeIntervalSince(dstSession.startedAt), 45 * 60,
+        "45 minutes across a DST boundary is still 45 real minutes")
 
     print("\n-- scheduled sessions --")
 
@@ -80,8 +81,9 @@ func runSessionTests() {
     var e6 = SessionEngine()
     let windowEnd = t0.addingTimeInterval(20 * 60)
     let scheduled = try! e6.start(block, now: t0, endsAt: windowEnd, origin: .scheduled)
-    equal(scheduled.endsAt, windowEnd,
-          "a scheduled session ends at the window boundary, ignoring durationMinutes")
+    equal(
+        scheduled.endsAt, windowEnd,
+        "a scheduled session ends at the window boundary, ignoring durationMinutes")
     equal(scheduled.origin, .scheduled, "and carries its origin")
 
     var manualEngine = SessionEngine()
@@ -92,8 +94,9 @@ func runSessionTests() {
     // Precedence lives in the core, not only in the caller.
     var e7 = SessionEngine()
     _ = try! e7.start(block, now: t0)
-    check(e7.endScheduled(now: t0.addingTimeInterval(60)) == nil,
-          "endScheduled REFUSES a manual session — a manual block outranks the schedule")
+    check(
+        e7.endScheduled(now: t0.addingTimeInterval(60)) == nil,
+        "endScheduled REFUSES a manual session — a manual block outranks the schedule")
     if case .running = e7.state {
         check(true, "and leaves it running")
     } else {
@@ -103,24 +106,28 @@ func runSessionTests() {
     var e8 = SessionEngine()
     _ = try! e8.start(block, now: t0, endsAt: windowEnd, origin: .scheduled)
     let ended = e8.endScheduled(now: t0.addingTimeInterval(60))
-    equal(ended?.outcome, .completed,
-          "ending a scheduled session because the schedule changed costs nothing")
+    equal(
+        ended?.outcome, .completed,
+        "ending a scheduled session because the schedule changed costs nothing")
     equal(e8.state, .idle, "and returns to idle")
 
     // Presence accrues into the session and rides through into the record.
     var e9 = SessionEngine()
     _ = try! e9.start(block, now: t0, endsAt: windowEnd, origin: .scheduled)
-    equal(e9.samplePresence(now: t0.addingTimeInterval(15), present: true), 15,
-          "presence accrues into a running session")
-    equal(e9.samplePresence(now: t0.addingTimeInterval(30), present: false), 0,
-          "and stops while the user is away")
+    equal(
+        e9.samplePresence(now: t0.addingTimeInterval(15), present: true), 15,
+        "presence accrues into a running session")
+    equal(
+        e9.samplePresence(now: t0.addingTimeInterval(30), present: false), 0,
+        "and stops while the user is away")
     var idle = SessionEngine()
     equal(idle.samplePresence(now: t0, present: true), 0, "sampling an idle engine is a no-op")
 
     let closed = e9.tick(now: windowEnd)
     equal(closed?.outcome, .completed, "a scheduled window completes itself at its boundary")
-    equal(closed?.endedAt, windowEnd,
-          "and records the boundary exactly, with no smear from the tick interval")
+    equal(
+        closed?.endedAt, windowEnd,
+        "and records the boundary exactly, with no smear from the tick interval")
     equal(closed?.origin, .scheduled, "the record carries the origin")
     equal(closed?.activeSeconds, 15, "and the banked focus, which is what the tree grows from")
 }

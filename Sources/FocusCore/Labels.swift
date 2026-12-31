@@ -14,8 +14,10 @@ public struct TimeLabel: Codable, Equatable {
     public var from: Int?
     public var to: Int?
 
-    public init(id: Int, key: String, name: String, kind: ActivityKind, task: String? = nil,
-                day: String? = nil, from: Int? = nil, to: Int? = nil) {
+    public init(
+        id: Int, key: String, name: String, kind: ActivityKind, task: String? = nil,
+        day: String? = nil, from: Int? = nil, to: Int? = nil
+    ) {
         self.id = id; self.key = ActivityDay.plainKey(key); self.name = name; self.kind = kind
         self.task = task; self.day = day; self.from = from; self.to = to
     }
@@ -33,8 +35,10 @@ public struct Labels: Codable, Equatable {
         let label = make(next)
         next += 1
         // The newest word on the very same time replaces the one before.
-        all.removeAll { $0.key == label.key && $0.day == label.day && $0.from == label.from && $0.to == label.to
-            && Self.same($0.task, label.task) }
+        all.removeAll {
+            $0.key == label.key && $0.day == label.day && $0.from == label.from && $0.to == label.to
+                && Self.same($0.task, label.task)
+        }
         all.append(label)
         return label
     }
@@ -60,8 +64,11 @@ public struct Labels: Codable, Equatable {
     private func windows(_ day: String, plan: [PlannedTask], midnight: Date) -> [String: [Window]] {
         var found: [String: [Window]] = [:]
         func add(_ label: TimeLabel, _ from: Int, _ to: Int, forTask: Bool) {
-            found[label.key, default: []].append((midnight.addingTimeInterval(Double(from) * 60),
-                                                  midnight.addingTimeInterval(Double(to) * 60), label.kind, forTask))
+            found[label.key, default: []].append(
+                (
+                    midnight.addingTimeInterval(Double(from) * 60),
+                    midnight.addingTimeInterval(Double(to) * 60), label.kind, forTask
+                ))
         }
         for label in all where label.day == nil && label.task != nil {
             plan.filter { Self.same($0.name, label.task) }.forEach { add(label, $0.start, $0.end, forTask: true) }
@@ -92,9 +99,12 @@ public struct Labels: Codable, Equatable {
         told.segments = []
         for segment in day.segments {
             guard let windows = byKey[ActivityDay.plainKey(segment.key)] else { told.segments.append(segment); continue }
-            let cuts = Set(windows.flatMap { [$0.from, $0.to] }.filter { $0 > segment.start && $0 < segment.end } + [segment.start, segment.end]).sorted()
+            let cuts = Set(
+                windows.flatMap { [$0.from, $0.to] }.filter { $0 > segment.start && $0 < segment.end } + [segment.start, segment.end]
+            ).sorted()
             for (start, end) in zip(cuts, cuts.dropFirst()) {
-                let key = windows.last { $0.from <= start && end <= $0.to && Self.holds($0, for: segment.key) }
+                let key =
+                    windows.last { $0.from <= start && end <= $0.to && Self.holds($0, for: segment.key) }
                     .map { ActivityDay.labeledKey(segment.key, $0.kind) } ?? segment.key
                 if let last = told.segments.last, last.key == key, last.end == start {
                     told.segments[told.segments.count - 1].end = end

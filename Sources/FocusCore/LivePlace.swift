@@ -30,8 +30,10 @@ public struct LivePlace: Equatable {
 
     /// Notes what is in front, and says what the time up to `now` belongs to. `shown` is
     /// false for what the panel must not speak of: itself, and what is not saved.
-    public mutating func move(to key: String, name: String, title: String? = nil, address: String? = nil,
-                              shown: Bool = true, now: Date) -> Visit {
+    public mutating func move(
+        to key: String, name: String, title: String? = nil, address: String? = nil,
+        shown: Bool = true, now: Date
+    ) -> Visit {
         let before = filing
         var next: Visit
         if var visit = before, visit.key == key {
@@ -46,7 +48,11 @@ public struct LivePlace: Equatable {
             // The same page, judged differently or with a new name, is still one visit.
             next.pageSince = before.pageSince
             next.title = title ?? before.title
-            if title != nil, title == stale, now.timeIntervalSince(before.pageSince) < Self.titleLag { next.title = nil } else { stale = nil }
+            if title != nil, title == stale, now.timeIntervalSince(before.pageSince) < Self.titleLag {
+                next.title = nil
+            } else {
+                stale = nil
+            }
         } else {
             next.pageSince = now
             stale = samePlace ? before?.title : nil

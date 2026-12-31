@@ -7,8 +7,9 @@ public enum SentTasks {
     /// so the task keeps its clock time wherever the Mac is.
     public static func arguments(for task: [String: Any]) -> [String: Any]? {
         guard let name = (task["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
-              let day = task["date"] as? String, let start = number(task["start"]),
-              let duration = number(task["duration"]) else { return nil }
+            let day = task["date"] as? String, let start = number(task["start"]),
+            let duration = number(task["duration"])
+        else { return nil }
         var sent: [String: Any] = [
             "title": name, "day": day, "start_time": start / 60,
             "duration": Int(min(1439, max(5, duration))),
@@ -16,7 +17,10 @@ public enum SentTasks {
             "symbol": "checklist",
         ]
         if let color = task["color"] as? String,
-           color.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil { sent["color"] = color }
+            color.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil
+        {
+            sent["color"] = color
+        }
         return sent
     }
 
@@ -48,8 +52,9 @@ public enum SentTasks {
         guard let object = answer as? [String: Any] else { return nil }
         let wanted = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if let id = object["id"] as? String, UUID(uuidString: id) != nil,
-           (object["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) == wanted,
-           start == nil || number(object["start_time"]).map({ abs($0 - start!) < 0.01 }) == true {
+            (object["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) == wanted,
+            start == nil || number(object["start_time"]).map({ abs($0 - start!) < 0.01 }) == true
+        {
             return id.lowercased()
         }
         for value in object.values { if let id = taskID(in: value, title: title, start: start) { return id } }

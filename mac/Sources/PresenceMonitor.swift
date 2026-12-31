@@ -74,8 +74,9 @@ class PresenceMonitor {
     /// Swift offers here would compile, behave correctly, and read like a bug to
     /// everyone who saw it afterwards.
     var idleSeconds: TimeInterval {
-        CGEventSource.secondsSinceLastEventType(.combinedSessionState,
-                                                eventType: CGEventType(rawValue: ~0)!)
+        CGEventSource.secondsSinceLastEventType(
+            .combinedSessionState,
+            eventType: CGEventType(rawValue: ~0)!)
     }
 
     /// Whether something that can change a browser's tab just happened: a click, or keys
@@ -102,11 +103,13 @@ class PresenceMonitor {
         guard let id = app.bundleIdentifier else { return .none }
         var found: Unmanaged<CFDictionary>?, keepsScreenOn = false
         if IOPMCopyAssertionsByProcess(&found) == kIOReturnSuccess,
-           let byProcess = found?.takeRetainedValue() as? [NSNumber: [[String: Any]]] {
+            let byProcess = found?.takeRetainedValue() as? [NSNumber: [[String: Any]]]
+        {
             let types = [kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionTypeNoDisplaySleep]
             keepsScreenOn = byProcess.contains { pid, notes in
                 guard notes.contains(where: { types.contains($0[kIOPMAssertionTypeKey] as? String ?? "") }),
-                      let owner = NSRunningApplication(processIdentifier: pid.int32Value)?.bundleIdentifier else { return false }
+                    let owner = NSRunningApplication(processIdentifier: pid.int32Value)?.bundleIdentifier
+                else { return false }
                 // A helper leaves the note for some apps: com.example.app.helper.
                 return owner == id || owner.hasPrefix(id + ".")
             }
@@ -115,7 +118,8 @@ class PresenceMonitor {
         let screens = NSScreen.screens.map(\.frame.size)
         let fills = windows.contains {
             guard $0[kCGWindowOwnerPID as String] as? pid_t == app.processIdentifier, $0[kCGWindowLayer as String] as? Int == 0,
-                  let size = $0[kCGWindowBounds as String] as? [String: Double] else { return false }
+                let size = $0[kCGWindowBounds as String] as? [String: Double]
+            else { return false }
             return screens.contains { $0.width == size["Width"] && $0.height == size["Height"] }
         }
         return StillHere.hold(by: id, keepsScreenOn: keepsScreenOn, fillsScreen: fills)

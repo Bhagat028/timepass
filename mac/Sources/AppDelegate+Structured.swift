@@ -14,11 +14,13 @@ extension AppDelegate {
     }
 
     func makeStructuredAccount() -> StructuredAccount {
-        StructuredAccount(keep: .init(
-            key: Secrets.structuredKey, setKey: Secrets.saveStructuredKey,
-            client: { UserDefaults.standard.dictionary(forKey: Self.clientKey) as? [String: String] },
-            setClient: { UserDefaults.standard.set($0, forKey: Self.clientKey) }
-        )) { page in DispatchQueue.main.async { NSWorkspace.shared.open(page) } }
+        StructuredAccount(
+            keep: .init(
+                key: Secrets.structuredKey, setKey: Secrets.saveStructuredKey,
+                client: { UserDefaults.standard.dictionary(forKey: Self.clientKey) as? [String: String] },
+                setClient: { UserDefaults.standard.set($0, forKey: Self.clientKey) }
+            )
+        ) { page in DispatchQueue.main.async { NSWorkspace.shared.open(page) } }
     }
 
     /// Tasks Structured has, until this Mac's copy of Structured shows them too.

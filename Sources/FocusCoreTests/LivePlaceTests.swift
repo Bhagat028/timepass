@@ -16,8 +16,11 @@ func runLivePlaceTests() {
             let now = t0.addingTimeInterval(second), front = switches.last { $0.at <= second }!
             let filed = place.move(to: front.to, name: front.to, now: now)
             t.sample(now: now, present: true, idleSeconds: 0, bundleID: filed.key, name: filed.name)
-            if place.current?.key == front.to { late = max(late, place.current!.since.timeIntervalSince(t0) - front.at) }
-            else { late = .infinity }
+            if place.current?.key == front.to {
+                late = max(late, place.current!.since.timeIntervalSince(t0) - front.at)
+            } else {
+                late = .infinity
+            }
         }
         return (t.today, late)
     }

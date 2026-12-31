@@ -21,8 +21,10 @@ public struct BrowserTarget: Equatable {
     /// Exactly one `%@`, for the already-escaped destination URL.
     public let writeScriptTemplate: String
 
-    public init(bundleID: String, appName: String, readScript: String,
-                writeScriptTemplate: String) {
+    public init(
+        bundleID: String, appName: String, readScript: String,
+        writeScriptTemplate: String
+    ) {
         self.bundleID = bundleID
         self.appName = appName
         self.readScript = readScript
@@ -36,22 +38,23 @@ public struct BrowserTarget: Equatable {
     /// that is merely installed — belt and braces with the running-app check on
     /// the calling side.
     private static func target(bundleID: String, appName: String, tabKeyword: String)
-        -> BrowserTarget {
+        -> BrowserTarget
+    {
         BrowserTarget(
             bundleID: bundleID,
             appName: appName,
             readScript: """
-            tell application "\(appName)"
-                if not (exists front window) then return ""
-                return URL of \(tabKeyword) tab of front window
-            end tell
-            """,
+                tell application "\(appName)"
+                    if not (exists front window) then return ""
+                    return URL of \(tabKeyword) tab of front window
+                end tell
+                """,
             writeScriptTemplate: """
-            tell application "\(appName)"
-                if not (exists front window) then return
-                set URL of \(tabKeyword) tab of front window to "%@"
-            end tell
-            """)
+                tell application "\(appName)"
+                    if not (exists front window) then return
+                    set URL of \(tabKeyword) tab of front window to "%@"
+                end tell
+                """)
     }
 
     /// Address of the front tab, for time tracking. Empty for a Chromium
@@ -68,12 +71,12 @@ public struct BrowserTarget: Equatable {
     private func script(safari: String, chromium: String) -> String {
         let isSafari = bundleID == Self.safari.bundleID
         return """
-        tell application "\(appName)"
-            if not (exists front window) then return ""
-            \(isSafari ? "" : "if mode of front window is \"incognito\" then return \"\"")
-            return \(isSafari ? safari : chromium) tab of front window
-        end tell
-        """
+            tell application "\(appName)"
+                if not (exists front window) then return ""
+                \(isSafari ? "" : "if mode of front window is \"incognito\" then return \"\"")
+                return \(isSafari ? safari : chromium) tab of front window
+            end tell
+            """
     }
 
     public static func webkit(bundleID: String, appName: String) -> BrowserTarget {

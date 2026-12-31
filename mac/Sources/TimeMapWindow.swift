@@ -23,12 +23,14 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     /// Kept per view: asking for the week must not drop the answer about the day.
     private var dashboardTickets: [String: Int] = [:]
 
-    init(propsJSON: @escaping () -> String,
-         rulesJSON: @escaping () -> String,
-         onRules: @escaping ([SiteRule]) -> Void,
-         screenTimeJSON: @escaping () -> String,
-         habitsJSON: @escaping () -> String,
-         onScreenTime: @escaping ([String: Any]) -> Void) {
+    init(
+        propsJSON: @escaping () -> String,
+        rulesJSON: @escaping () -> String,
+        onRules: @escaping ([SiteRule]) -> Void,
+        screenTimeJSON: @escaping () -> String,
+        habitsJSON: @escaping () -> String,
+        onScreenTime: @escaping ([String: Any]) -> Void
+    ) {
         self.propsJSON = propsJSON
         self.rulesJSON = rulesJSON
         self.onRules = onRules
@@ -108,8 +110,9 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
     }
 
     private func buildPanel() {
-        panel = InteractivePanel(contentRect: NSRect(x: 0, y: 0, width: 1170, height: 430),
-                                 styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
+        panel = InteractivePanel(
+            contentRect: NSRect(x: 0, y: 0, width: 1170, height: 430),
+            styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = true
         panel.level = .floating
@@ -132,8 +135,9 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
 
         panel.contentView = container
         restoreOrigin()
-        NotificationCenter.default.addObserver(self, selector: #selector(moved),
-                                               name: NSWindow.didMoveNotification, object: panel)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(moved),
+            name: NSWindow.didMoveNotification, object: panel)
     }
 
     private func loadPage() {
@@ -144,14 +148,16 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
         let script = """
-        window.TIMEPASS_PROPS = \(propsJSON());
-        window.TIMEPASS_RULES = \(rulesJSON());
-        window.TIMEPASS_SCREENTIME = \(screenTimeJSON());
-        window.TIMEPASS_HABITS = \(habitsJSON());
-        """
-        controller.addUserScript(WKUserScript(source: script,
-                                              injectionTime: .atDocumentStart,
-                                              forMainFrameOnly: true))
+            window.TIMEPASS_PROPS = \(propsJSON());
+            window.TIMEPASS_RULES = \(rulesJSON());
+            window.TIMEPASS_SCREENTIME = \(screenTimeJSON());
+            window.TIMEPASS_HABITS = \(habitsJSON());
+            """
+        controller.addUserScript(
+            WKUserScript(
+                source: script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true))
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
     }
 
@@ -165,8 +171,10 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
         }
         guard let screen = NSScreen.main else { return }
         let visible = screen.visibleFrame
-        panel.setFrameOrigin(NSPoint(x: visible.midX - panel.frame.width / 2,
-                                     y: visible.midY - panel.frame.height / 2))
+        panel.setFrameOrigin(
+            NSPoint(
+                x: visible.midX - panel.frame.width / 2,
+                y: visible.midY - panel.frame.height / 2))
     }
 
     @objc private func moved() {
@@ -210,22 +218,27 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
             frame.origin.y = min(max(visible.minY, frame.origin.y), visible.maxY - frame.height)
         }
         panel.setFrame(frame, display: true)
-        dragOverlay.frame = NSRect(x: 70, y: cappedHeight - 24,
-                                   width: max(320, cappedWidth - 148), height: 24)
+        dragOverlay.frame = NSRect(
+            x: 70, y: cappedHeight - 24,
+            width: max(320, cappedWidth - 148), height: 24)
     }
 
-    func userContentController(_ controller: WKUserContentController,
-                               didReceive message: WKScriptMessage) {
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
         switch message.name {
         case "timeMapSize":
             guard let body = message.body as? [String: Any],
-                  let width = body["w"] as? Double,
-                  let height = body["h"] as? Double else { return }
+                let width = body["w"] as? Double,
+                let height = body["h"] as? Double
+            else { return }
             resize(width: width, height: height)
 
         case "timeMapAction":
             guard let body = message.body as? [String: Any],
-                  let action = body["action"] as? String else { return }
+                let action = body["action"] as? String
+            else { return }
             switch action {
             case "close": panel.orderOut(nil)
             case "minimise": panel.miniaturize(nil)
@@ -241,14 +254,16 @@ final class TimeMapWindowController: NSObject, WKScriptMessageHandler {
 
         case "siteRules":
             guard let body = message.body as? [String: Any],
-                  body["action"] as? String == "save",
-                  let raw = body["rules"] else { return }
+                body["action"] as? String == "save",
+                let raw = body["rules"]
+            else { return }
             // Round-tripped through JSON rather than unpacked by hand: the page's
             // objects use exactly the property names SiteRule encodes, so the
             // decoder is the whole bridge and there is one place to get it wrong.
             guard JSONSerialization.isValidJSONObject(raw),
-                  let data = try? JSONSerialization.data(withJSONObject: raw),
-                  let rules = try? JSONDecoder().decode([SiteRule].self, from: data) else {
+                let data = try? JSONSerialization.data(withJSONObject: raw),
+                let rules = try? JSONDecoder().decode([SiteRule].self, from: data)
+            else {
                 NSLog("TimepassPanel: the rules editor sent something undecodable")
                 return
             }

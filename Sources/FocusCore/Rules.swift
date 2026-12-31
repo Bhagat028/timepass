@@ -77,16 +77,17 @@ public struct SitePattern: Codable, Equatable {
 /// Safari window that isn't there — is exempt.
 public func siteVerdict(urlString: String, mode: BlockMode, patterns: [SitePattern]) -> Verdict {
     guard let url = URL(string: urlString),
-          let scheme = url.scheme?.lowercased(),
-          scheme == "http" || scheme == "https",
-          let rawHost = url.host else { return .allowed }
+        let scheme = url.scheme?.lowercased(),
+        scheme == "http" || scheme == "https",
+        let rawHost = url.host
+    else { return .allowed }
 
     let host = normalizeHost(rawHost)
     let path = url.path.isEmpty ? "/" : url.path
     let hit = patterns.contains { $0.matches(host: host, path: path) }
 
     switch mode {
-    case .deny:  return hit ? .blocked : .allowed
+    case .deny: return hit ? .blocked : .allowed
     case .allow: return hit ? .allowed : .blocked
     }
 }

@@ -2,6 +2,31 @@
 
 [Back to the README](../README.md)
 
+## Run the tests
+
+```bash
+./mac/test.sh
+```
+
+This runs every test there is. It uses a spare home folder, so it can run beside an
+installed Timepass without touching its data.
+
+| What | How to run it alone |
+| --- | --- |
+| The logic in `Sources/FocusCore` | `swift run FocusCoreTests` |
+| The Garden at every panel size, over a week | `swift tests/garden-week/main.swift` |
+| The numbers behind Week and planning | `node tests/habits/check.js`, `node tests/planner/check.js` |
+| The charts on Day and Week | `node tests/dashboard/check.js` |
+| Plans read from Calendar, Reminders and Todoist | part of `./mac/test.sh` |
+| The whole chain, from a made-up day to what the pages show | part of `./mac/test.sh` |
+
+The Swift tests are a plain program with a small harness
+(`Sources/FocusCoreTests/Harness.swift`), so they need only the command line tools. The
+three `node` checks are skipped when Node is not installed.
+
+The whole-chain test builds its made-up day around the time it is now. It needs a few
+hours behind it and one ahead, so run it between 5am and 10:10pm.
+
 ## Review the Garden across a week
 
 Run `swift tests/garden-week/main.swift` from the project root, then open

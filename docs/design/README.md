@@ -1,6 +1,8 @@
 # Design
 
-These are the final screens. Build from these and from nothing else.
+These are design drafts for the next version, made on 25 December 2026. The app has moved
+on in places since then: the time map now has a different look, as the pictures in the
+[README](../../README.md) show.
 
 | Screen | Picture |
 | --- | --- |
@@ -35,7 +37,7 @@ The third tab is called **Garden**.
   up does not count, and takes nothing away.
 - **Flowers are for short tasks, trees for long ones**, as the app does now.
 
-## Not built yet
+## Not built when this was written
 
 - A moment when a new stage opens.
 - Saving each plant once, with its kind and what took it. Today plants are worked out

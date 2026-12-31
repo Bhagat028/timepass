@@ -133,7 +133,7 @@ Topic and button icons are [Phosphor Icons](https://phosphoricons.com), MIT. Bra
 from [Simple Icons](https://simpleicons.org). The notices are at the top of `icons.js`. Brand
 marks belong to their owners and only show which app or site is meant.
 
-The design for the next version is in [docs/design](docs/design/README.md).
+Design drafts for the next version are in [docs/design](docs/design/README.md).
 
 ## Licence
 

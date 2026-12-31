@@ -30,6 +30,13 @@ it again for the usual size).
   then by app and website. Click an app there to change its topic,
   or to say if it is work or a distraction. Your choice always wins over the AI's.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/time-map-week-dark.webp">
+  <img src="screens/time-map-week-light.webp" alt="The Week tab: time by kind of work, interruptions by day, and a heat map of focus and drift for each day">
+</picture>
+
+The week in the picture is made up.
+
 The app sees apps and hours, not which task the work was for, so the pages never say
 that a task was finished; "done" is only what you ticked off. The panel and the time map
 share `garden.js` (trees and land), `story.js` (the day in words, topic colours) and

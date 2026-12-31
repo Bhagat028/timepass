@@ -61,6 +61,18 @@ regenerates the preview from the project version.
 
 Open `index.html`. No build step, no dependencies.
 
+## Make a release
+
+```bash
+./mac/release.sh
+```
+
+This builds the app for Apple silicon and Intel Macs in one, zips it as
+`build/TimepassPanel.zip` and prints its checksum. Tag the commit, then attach the zip to a
+GitHub release under that same name, so the download address in the README keeps working.
+
+Design drafts for a later version are in [docs/design](design/README.md).
+
 ## Layout
 
 ```
@@ -78,6 +90,7 @@ Sources/TimepassMCP/              the MCP server
 mac/Sources/                      AppKit + WKWebView host (main.swift, AppDelegate.swift)
 mac/Info.plist                    LSUIElement bundle: menu bar only, no Dock icon
 mac/build.sh                      builds the menu bar app
+mac/release.sh                    builds it for Apple silicon and Intel, and zips it for a release
 mac/test.sh                       runs every test, beside the app and without its data
 mac/format.sh                     formats the Swift code; with --check it only reports
 tests/                            the tests of the pages, of plans from other planners, and of the whole chain

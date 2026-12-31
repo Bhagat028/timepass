@@ -203,10 +203,10 @@ final class AutoSorter {
             struct Choice: Decodable { struct Message: Decodable { let content: String? }; let message: Message }
             let choices: [Choice]
         }
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let text = data.flatMap { try? JSONDecoder().decode(Reply.self, from: $0) }?.choices.first?.message.content
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 if status == 200 { self?.spend.add(reply: data ?? Data(), on: ActivityTracker.dayKey(Date())) }
                 if status == 200, let text, !text.isEmpty { done(text, true) } else {
                     done("No answer: \(Self.reason(status)).", false)
@@ -222,10 +222,10 @@ final class AutoSorter {
         request.httpBody = body
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let answer = status == 200 ? data.flatMap(read) : nil
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 if status == 200 { self?.spend.add(reply: data ?? Data(), on: ActivityTracker.dayKey(Date())) }
                 done(answer, status)
             }

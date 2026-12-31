@@ -115,6 +115,7 @@ has every control, setting and plant rule.
 - [Where your plan comes from](docs/planners.md)
 - [Timepass and AI](docs/ai.md)
 - [Working on Timepass](docs/development.md): tests, the browser version and the file layout
+- [Contributing](.github/CONTRIBUTING.md) and [reporting a security problem](.github/SECURITY.md)
 
 ## Where the garden idea comes from
 

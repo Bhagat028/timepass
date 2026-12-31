@@ -53,7 +53,7 @@ line tools and nothing else: no Xcode, no project file and no signing certificat
 
 An hourglass appears in the menu bar and the panel opens. Timepass opens at login by
 itself; **Open at login** in the menu turns that off.
-[Installing and updating](docs/install.md) has the rest.
+[Installing, updating and uninstalling](docs/install.md) has the rest.
 
 ## What it connects to
 
@@ -108,7 +108,7 @@ has every control, setting and plant rule.
 
 ## More
 
-- [Installing and updating](docs/install.md)
+- [Installing, updating and uninstalling](docs/install.md)
 - [Using the panel](docs/panel.md)
 - [The time map](docs/time-map.md)
 - [What Timepass sees and saves](docs/tracking.md)

@@ -1,4 +1,4 @@
-# Installing and updating
+# Installing, updating and uninstalling
 
 [Back to the README](../README.md)
 
@@ -16,3 +16,35 @@ To try a build without installing it, run `./mac/build.sh && open build/Timepass
 
 To update, quit Timepass (right-click the hourglass and choose **Quit Timepass Panel**),
 run `git pull` in the `timepass` folder, then `./mac/build.sh` and step 3 again.
+
+## Uninstalling
+
+1. Turn off **Open at login** in the menu, then quit Timepass.
+2. Delete the app:
+
+   ```bash
+   rm -rf /Applications/TimepassPanel.app
+   ```
+
+3. Delete what it saved, which is your recorded days and your settings:
+
+   ```bash
+   rm -rf ~/Library/Application\ Support/TimepassPanel
+   defaults delete com.bhagat.timepasspanel
+   ```
+
+4. If you gave it a key for OpenRouter, Structured or Todoist, take it out of the Keychain:
+
+   ```bash
+   security delete-generic-password -s "TimepassPanel OpenRouter" -a openrouter
+   security delete-generic-password -s "TimepassPanel Structured" -a structured
+   security delete-generic-password -s "TimepassPanel Todoist" -a todoist
+   ```
+
+5. Take back the permissions you gave it:
+
+   ```bash
+   tccutil reset All com.bhagat.timepasspanel
+   ```
+
+If an AI assistant was pointed at `TimepassMCP`, remove that entry from its settings too.
